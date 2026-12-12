@@ -1,8 +1,8 @@
 import pytest
 
 from evals.dataset import Question, Source
-from evals.score import (citation_scores, format_summary, key_fact_coverage, retrieval_recall, score_question,
-                         summarise)
+from evals.score import (citation_scores, format_summary, key_fact_coverage, meets_target, retrieval_recall,
+                         score_question, summarise)
 
 ACT = Source("act", (13,), "Every person is competent to contract")
 CASE = Source("case", (2, 9), "notice to engage another counsel")
@@ -87,3 +87,17 @@ def test_retrieval_only_run_reports_only_retrieval():
     s = summarise([{"type": "single", "found": None, "retrieval@5": 1, "retrieval@20": 1},
                    {"type": "unanswerable", "found": None}])
     assert s["retrieval@5"] == 1 and s["answer_correct"] is None and s["wrongly_refused"] is None
+
+
+def test_targets_are_minimums_or_maximums():
+    assert meets_target("retrieval@5", 0.90) and not meets_target("retrieval@5", 0.89)
+    assert meets_target("wrongly_refused", 0.10) and not meets_target("wrongly_refused", 0.11)
+    assert meets_target("retrieval@20", 0.5) is None  # no target
+    assert meets_target("citation_precision", None) is None  # not measured
+
+
+def test_summary_marks_each_target_pass_or_fail():
+    lines = format_summary({"retrieval@5": 0.93, "wrongly_refused": 0.29}).splitlines()
+
+    assert "pass" in next(line for line in lines if line.startswith("retrieval@5"))
+    assert "FAIL" in next(line for line in lines if line.startswith("wrongly_refused"))

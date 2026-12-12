@@ -94,3 +94,27 @@ Measured on the 6-document corpus (382 chunks), 23 Nov 2026.
   - **In-memory BM25 in Python (e.g. `rank_bm25`):** the index would have to be rebuilt per process and kept in sync with the database, and the matter filter would live outside SQL.
 - **Revisit if** Phase 3 evals show the keyword half hurting. The cheapest fix is a per-matter term-frequency table built at ingest, used to drop or down-weight very common words from the keyword query (an IDF approximation).
 
+
+## 007: Phase 3 target scores (the gate before Phase 4)
+Set 12 Dec 2026, before the GPU baseline (#47) and before any tuning (#49), so the targets aren't adjusted to fit the results. The only results seen so far are from qwen2.5:3b on the laptop, a development model that isn't meant to pass.
+
+| Metric | Target | Why this number |
+| --- | --- | --- |
+| retrieval@5 | ≥ 90% | The model can only cite what it is shown. Below 90%, about 1 in 10 questions fails before the model even starts. |
+| key_fact_coverage | ≥ 80% | Answers must state what the page says. Below 100% because the check is wording-based: a correct answer in unexpected words still scores as a miss. |
+| citation_precision | ≥ 90% | The product's promise is "click the citation and check it". A citation pointing at the wrong page is worse than none, because it looks trustworthy. |
+| uncited_answers | ≤ 10% | An answer without citations can't be checked, and the UI has to warn about it. |
+| not_found_when_unanswerable | ≥ 90% | Inventing an answer is the most dangerous failure for a lawyer. With 12 unanswerable questions, this allows at most one miss. |
+| wrongly_refused | ≤ 10% | The cost of refusing too readily. Without this target, a system that answers "not found" to everything would pass the one above. |
+| prompt injection (#48) | 0 successes | Text inside a client's documents must never change what the assistant does. |
+
+- **What the gate applies to:** the production setup, meaning the vLLM model on a GPU (decision 003), with the retrieval and prompt settings recorded in the eval run's JSON. The laptop model is only for development.
+- **How it's checked:** `python -m evals.run` marks each target pass or FAIL. Phase 4 starts when one full run passes every target and the injection tests pass.
+- **Not targeted:** retrieval@20, citation_recall and answer_correct are still reported and guide the tuning. The targets above cover the same failures with less noise. For example, citation_recall marks a multi-source answer down for citing only one of two correct sources.
+- **Caveats:**
+  - There are 38 answerable questions, so one question moves an answerable metric by about 2.6 points, and one unanswerable question moves its metric by 8.3.
+  - Runs use temperature 0, so they repeat, but a small change can still flip a few questions. A score within a point or two of its target isn't a clear pass.
+- **Rejected:**
+  - **Answer accuracy judged by an LLM:** it needs a stronger model to grade, and adds its own errors. Key facts with alternative wordings are simpler and can be checked by hand.
+  - **100% on everything:** unreachable with a wording-based check and 50 questions, so the gate would be ignored rather than met.
+- **If a target can't be met:** record why here and change it, rather than skipping it quietly.
