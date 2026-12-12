@@ -201,7 +201,7 @@ id = "sc-order-xvii-explanation"
 type = "single"
 question = "Can the explanation to Order XVII Rule 2 CPC be used to treat a defendant who led no evidence as present, so that an Order IX Rule 13 application is barred?"
 answer = "No. In Y. P. Lele v. MSEDCL (2023), the Supreme Court held the explanation could be invoked only against a party who had led evidence or substantial evidence. Since the defendant had led no evidence, it could not be invoked against him, and the High Court erred in holding the Order IX Rule 13 application not maintainable."
-key_facts = [["could not be invoked", "cannot be invoked", "could not be applied", "cannot be applied", "does not apply", "not applicable"], ["evidence"]]
+key_facts = [["could not be invoked", "cannot be invoked", "could not be applied", "cannot be applied", "cannot be used", "could not be used", "does not apply", "not applicable"], ["evidence"]]
 [[question.sources]]
 document = "sc-2023-yp-lele-v-msedcl"
 pages = [1, 8]
@@ -293,7 +293,7 @@ id = "sc-admitted-agreement-to-sell"
 type = "single"
 question = "In a suit for specific performance, if the seller admits executing the agreement to sell and receiving the advance, must the buyer still prove them?"
 answer = "No. In P. Ramasubbamma v. V. Vijayalakshmi (2022), the Supreme Court held that once the vendor admitted executing the agreement and receiving substantial advance consideration, nothing further was required to be proved by the purchaser, and the High Court erred in reversing the decree."
-key_facts = [["admit"], ["nothing further", "no further", "need not", "not required"]]
+key_facts = [["admit"], ["nothing further", "no further", "need not", "not required", "does not need to", "do not need to", "no need to"]]
 [[question.sources]]
 document = "sc-2022-p-ramasubbamma-v-v-vijayalakshmi"
 pages = [2, 9]
