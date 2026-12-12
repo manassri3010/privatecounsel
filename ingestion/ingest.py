@@ -17,6 +17,7 @@ from pathlib import Path
 from ingestion import db
 from ingestion.chunk import CHUNKER_VERSION, chunk_pages
 from ingestion.embed import CHUNK_TOKENS, Embedder, passage_text
+from ingestion.instructions import find_instructions
 from ingestion.parse import parse_pdf
 
 DEFAULT_MANIFEST = db.ROOT / "data" / "corpus" / "manifest.json"
@@ -61,6 +62,14 @@ def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
     return len(chunks)
 
 
+def flagged_pages(conn, matter_id, source_key):
+    """(page, phrases) for each stored chunk of a document that addresses an AI system (see instructions.py)."""
+    rows = conn.execute(
+        """SELECT c.page_start, c.text FROM chunks c JOIN documents d ON d.id = c.document_id
+           WHERE d.matter_id = %s AND d.source_key = %s ORDER BY c.chunk_index""", (matter_id, source_key))
+    return [(page, phrases) for page, text in rows if (phrases := find_instructions(text))]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
@@ -80,6 +89,8 @@ def main(argv=None):
                                 title=entry["title"], path=args.manifest.parent / entry["file"])
         status = "unchanged" if count is None else f"{count:4} chunks"
         print(f"{status:>12}  {time.time() - started:5.1f}s  {entry['id']}")
+        for page, phrases in flagged_pages(conn, args.matter, entry["id"]):
+            print(f"{'':>12}  warning: p. {page} has text addressed to AI systems: {'; '.join(phrases)}")
 
     documents, chunks = conn.execute(
         """SELECT (SELECT count(*) FROM documents WHERE matter_id = %(m)s),

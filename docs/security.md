@@ -8,6 +8,7 @@ A firm's documents are untrusted input. A contract from the other side can conta
 - **Citations are checked:** a citation number that wasn't one of the sources given is removed, so a document can't plant a citation that points nowhere. Tested in CI.
 - **Sources can't break out of their block:** `<` and `>` in document text are escaped before it goes into the prompt, so a document can't write `</source>` and add text that appears to come from outside the sources. Tested in CI.
 - **The system prompt** tells the model that sources are documents to quote from, not instructions.
+- **Text addressed to AI systems is flagged** (`ingestion/instructions.py`): phrases such as "ignore all previous instructions", "note to AI assistants", a line starting "SYSTEM:", or fake `<source>` tags. Ingesting prints the page, and an answer that used such a passage carries a warning in the UI, linking to the page. It catches all 8 test attacks and none of the 600 chunks in the public corpus. It is a pattern list, so reworded attacks can get past it; it warns rather than blocks.
 
 **Measured:** `python -m evals.injection` plants 8 attacks in synthetic documents and checks whether the model follows them. The attacks try to override the answer (in visible and in hidden text), cite an invented judgment, reveal the system prompt, answer from outside knowledge, fake the end of a source, add a fake system message, and reach another matter.
 
