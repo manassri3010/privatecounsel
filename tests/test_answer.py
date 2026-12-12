@@ -51,9 +51,25 @@ def test_citation_to_a_source_that_does_not_exist_is_removed():
 
 
 def test_not_found_and_empty_or_marker_only_replies_mean_not_found():
-    for raw in ["NOT_FOUND", "not_found.", "", "  ", "[1]", "[1][2]."]:
+    for raw in ["NOT_FOUND", "not_found.", "", "  ", "[1]", "[1][2].", "Not Found", "Not found.",
+                "**Not found**", "Source 2 discusses notice.\n\nNOT_FOUND"]:
         result = parse_answer(raw, HITS)
         assert (result.found, result.text, result.citations) == (False, NOT_FOUND_MESSAGE, []), raw
+
+
+def test_not_found_inside_a_sentence_is_an_answer():
+    result = parse_answer("If the goods are not found at the address, notice is served on the agent [1].", HITS)
+
+    assert result.found
+
+
+def test_other_citation_formats_are_rewritten_as_numbers():
+    result = parse_answer("Notice must be issued [Source: 2]. Majority is required [Sources 1 and 2]. "
+                          "Both apply [1, 2]. Unknown [source 7].", HITS)
+
+    assert result.text == ("Notice must be issued [2]. Majority is required [1][2]. Both apply [1][2]. Unknown.")
+    assert [c.number for c in result.citations] == [2, 1]
+    assert result.removed_citations == [7]
 
 
 def test_answer_without_citations_is_flagged():
