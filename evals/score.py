@@ -105,12 +105,33 @@ METRICS = {
 }
 
 
+# The Phase 3 gate (decision 007): (at least, value) or (at most, value).
+TARGETS = {
+    "retrieval@5": (">=", 0.90),
+    "key_fact_coverage": (">=", 0.80),
+    "citation_precision": (">=", 0.90),
+    "uncited_answers": ("<=", 0.10),
+    "not_found_when_unanswerable": (">=", 0.90),
+    "wrongly_refused": ("<=", 0.10),
+}
+
+
+def meets_target(name, value):
+    """True or False against the target, None if the metric has no target or wasn't measured."""
+    if name not in TARGETS or value is None:
+        return None
+    op, target = TARGETS[name]
+    return value >= target if op == ">=" else value <= target
+
+
 def format_summary(summary):
     width = max(map(len, METRICS))
     lines = []
     for name, meaning in METRICS.items():
         value = summary.get(name)
         shown = "  n/a" if value is None else f"{value:5.0%}"
-        lines.append(f"{name:<{width}}  {shown}   {meaning}")
+        target = f"{TARGETS[name][0]} {TARGETS[name][1]:.0%}" if name in TARGETS else ""
+        mark = {True: "pass", False: "FAIL", None: ""}[meets_target(name, value)]
+        lines.append(f"{name:<{width}}  {shown}  {target:<6} {mark:<4}  {meaning}")
     return "\n".join(lines)
 
