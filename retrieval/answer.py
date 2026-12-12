@@ -27,6 +27,10 @@ Rules:
 5. Be concise and precise. Quote the exact words of a provision or holding when they matter."""
 
 CITATION = re.compile(r"\[(\d+)\]")
+# Other ways small models write citations: [1, 2], [Source: 1], [Sources 1 and 3]. Rewritten as [1][2].
+CITATION_VARIANT = re.compile(r"\[\s*(?:sources?\s*:?\s*)?(\d+(?:\s*(?:,|and|&)\s*\d+)*)\s*\]", re.IGNORECASE)
+# NOT_FOUND anywhere (e.g. after the model echoes a source), or a line saying only "Not found".
+NOT_FOUND_REPLY = re.compile(rf"{NOT_FOUND}|^\W*not found\W*$", re.IGNORECASE | re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -70,9 +74,9 @@ def build_messages(question, hits):
 
 
 def parse_answer(raw, hits):
-    text = raw.strip()
+    text = CITATION_VARIANT.sub(lambda m: "".join(f"[{n}]" for n in re.findall(r"\d+", m.group(1))), raw.strip())
     # An empty reply, or one that is only citation markers ("[1]"), says nothing a user can rely on.
-    if not CITATION.sub("", text).strip(" .") or text.upper().startswith(NOT_FOUND):
+    if not CITATION.sub("", text).strip(" .") or NOT_FOUND_REPLY.search(text):
         return Answer(NOT_FOUND_MESSAGE, False, [], [])
 
     cited = list(dict.fromkeys(int(n) for n in CITATION.findall(text)))  # unique, first-appearance order
