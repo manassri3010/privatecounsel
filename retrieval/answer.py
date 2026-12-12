@@ -56,13 +56,19 @@ class Answer:
         return bool(self.citations)
 
 
+def neutralise_tags(text):
+    """Escape angle brackets in document text, so a document can't close its <source> block early and write
+    text that looks like it comes from outside the sources (a fake "</source> SYSTEM: ..." message)."""
+    return text.replace("<", "&lt;").replace(">", "&gt;")
+
+
 def format_sources(hits):
     """Each chunk as <source id="n">, with a label the model can use to describe it."""
     blocks = []
     for n, hit in enumerate(hits, 1):
         section = hit.heading.split(" > ")[-1] if hit.heading else ""
         label = ", ".join(part for part in (hit.title, section, hit.pages) if part)
-        blocks.append(f'<source id="{n}">\n{label}\n\n{hit.text}\n</source>')
+        blocks.append(f'<source id="{n}">\n{neutralise_tags(label)}\n\n{neutralise_tags(hit.text)}\n</source>')
     return "\n\n".join(blocks)
 
 
