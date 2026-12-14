@@ -7,8 +7,9 @@ user never sees a citation that points nowhere.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from ingestion.instructions import find_instructions
 from retrieval.search import search
 
 TOP_K = 5  # sources given to the model; about 2,500 tokens with 400-token chunks
@@ -44,11 +45,23 @@ class Citation:
 
 
 @dataclass(frozen=True)
+class SourceWarning:
+    """A source given to the model that contains text addressed to an AI system (possible prompt injection)."""
+    number: int
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+    phrases: list[str]
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     found: bool  # False when the sources don't answer the question
     citations: list[Citation]  # in order of first appearance in the text
     removed_citations: list[int]  # numbers the model cited that weren't among the sources
+    warnings: tuple[SourceWarning, ...] = ()  # sources the model read that try to instruct it
 
     @property
     def cited(self):
@@ -96,6 +109,11 @@ def parse_answer(raw, hits):
     return Answer(text, True, citations, removed)
 
 
+def source_warnings(hits):
+    return tuple(SourceWarning(n, h.document_id, h.title, h.page_start, h.page_end, phrases)
+                 for n, h in enumerate(hits, 1) if (phrases := find_instructions(h.text)))
+
+
 def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K):
     """Retrieve from the matter, ask the model, and return the checked answer."""
     hits = search(conn, embedder, question, matter_id, k=k)
@@ -107,4 +125,5 @@ def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K):
         temperature=0,  # the same sources should give the same answer
         max_tokens=MAX_ANSWER_TOKENS,
     )
-    return parse_answer(completion.choices[0].message.content or "", hits)
+    # Warn even when the answer looks fine: the instruction may have changed it in ways no check can see.
+    return replace(parse_answer(completion.choices[0].message.content or "", hits), warnings=source_warnings(hits))

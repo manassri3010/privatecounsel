@@ -54,11 +54,22 @@ class Citation(BaseModel):
     page_end: int
 
 
+class SourceWarning(BaseModel):
+    """A source the model read that contains text addressed to an AI system (possible prompt injection)."""
+    number: int
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+    phrases: list[str]
+
+
 class AskResponse(BaseModel):
     answer: str
     found: bool  # False when the matter's documents don't answer the question
     cited: bool  # False when the answer cites no source, so it can't be checked
     citations: list[Citation]
+    warnings: list[SourceWarning]
     model: str
 
 
@@ -75,6 +86,7 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder)) -
         found=result.found,
         cited=result.cited,
         citations=[Citation(**vars(c)) for c in result.citations],
+        warnings=[SourceWarning(**vars(w)) for w in result.warnings],
         model=settings.llm_model,
     )
 

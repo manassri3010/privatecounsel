@@ -110,6 +110,13 @@ function show(matter, data) {
     result.append(el("div", { class: "warning" },
       "This answer doesn't cite any source, so it can't be checked against the documents. Treat it with caution."));
   }
+  (data.warnings || []).forEach(w => {
+    const box = el("div", { class: "warning" },
+      `Possible prompt injection: a source used for this answer contains text addressed to AI systems ` +
+      `("${w.phrases[0]}"). Check the answer against the cited pages. Source: ${w.title}, `);
+    box.append(el("a", { href: documentLink(matter, w), target: "_blank", rel: "noopener" }, pages(w)));
+    result.append(box);
+  });
   const links = {};
   data.citations.forEach(c => { links[c.number] = documentLink(matter, c); });
   result.append(answerWithLinks(data.answer, links));
