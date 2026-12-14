@@ -9,4 +9,5 @@ data/
 # Benchmark results are committed as evidence, except the large vLLM server log.
 !benchmarks/results/*/*.log
 benchmarks/results/*/vllm.log
+benchmarks/results/serve/
 .DS_Store

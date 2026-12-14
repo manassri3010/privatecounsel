@@ -16,6 +16,8 @@
 #   NUM_PROMPTS    requests per concurrency level (default 10 x concurrency, at least 32)
 #   GPU_INDEX      which GPU on the machine to use (default 0)
 #   HF_TOKEN       optional; Qwen3 isn't gated
+#   SERVE_ONLY     1 = start vLLM and keep it serving (for the evals, through an SSH tunnel) instead of
+#                  benchmarking; stop with Ctrl-C
 set -euo pipefail
 
 usage="usage: benchmarks/run.sh <gpu-name> <hf-model-id> [extra vllm serve args...]"
@@ -39,7 +41,10 @@ API_KEY=bench-local-only                   # vLLM listens on 127.0.0.1 only
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 RUN_ID="$(echo "${GPU_NAME}" | tr -c 'A-Za-z0-9.\n-' '-')_$(echo "${MODEL}" | tr '/' '_')_$(date -u +%Y%m%dT%H%M%SZ)"
+SERVE_ONLY=${SERVE_ONLY:-0}
+# Serving logs go to results/serve/ (gitignored), so they never mix with benchmark results.
 RUN_DIR="${RESULTS_ROOT:-$SCRIPT_DIR/results}/${RUN_ID}"
+if [ "$SERVE_ONLY" = 1 ]; then RUN_DIR="${RESULTS_ROOT:-$SCRIPT_DIR/results}/serve/${RUN_ID}"; fi
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
@@ -78,8 +83,12 @@ trap cleanup EXIT
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 mkdir -p "$HF_CACHE"
 log "Starting vLLM with $MODEL"
-# Same serving flags as docker-compose.yml. The reasoning flags are left out: they only affect
-# the chat endpoint, and the benchmark uses /v1/completions.
+# Same serving flags as docker-compose.yml. For Qwen3, thinking is off by default (decision 003): it
+# only affects the chat endpoint the evals use, not the /v1/completions endpoint the benchmark uses.
+CHAT_ARGS=()
+if [[ "$MODEL" == *Qwen3* ]]; then
+  CHAT_ARGS=(--reasoning-parser=qwen3 '--default-chat-template-kwargs={"enable_thinking": false}')
+fi
 docker run -d --name "$CONTAINER" \
   --gpus "device=$GPU_INDEX" --ipc=host \
   -p "127.0.0.1:${PORT}:8000" \
@@ -92,6 +101,7 @@ docker run -d --name "$CONTAINER" \
   --max-model-len=8192 \
   --enable-prefix-caching \
   --seed=0 \
+  ${CHAT_ARGS[@]+"${CHAT_ARGS[@]}"} \
   ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >/dev/null
 
 # --- 3. Wait until it's ready ---------------------------------------------------------------
@@ -112,6 +122,13 @@ VLLM_VERSION=$(docker exec "$CONTAINER" python3 -c 'import vllm; print(vllm.__ve
 log "vLLM version $VLLM_VERSION"
 # vLLM reserves most of the GPU memory up front for the KV cache, so "after load" is close to the peak.
 nvidia-smi -i "$GPU_INDEX" --query-gpu=memory.used,memory.total --format=csv > "$RUN_DIR/gpu_memory_after_load.csv"
+
+if [ "$SERVE_ONLY" = 1 ]; then
+  log "Serving $MODEL on 127.0.0.1:${PORT} (API key: $API_KEY). Stop with Ctrl-C."
+  log "From the Mac: ssh -N -L ${PORT}:127.0.0.1:${PORT} <node>, then run the evals (GPU_SESSION.md)"
+  while [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" = "true" ]; do sleep 5; done
+  die "vLLM stopped unexpectedly; log in $RUN_DIR/vllm.log"
+fi
 nvidia-smi -i "$GPU_INDEX" --query-gpu=timestamp,memory.used,utilization.gpu,power.draw \
   --format=csv,nounits -l 1 > "$RUN_DIR/gpu_monitor.csv" &
 MONITOR_PID=$!
