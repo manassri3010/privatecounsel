@@ -12,6 +12,7 @@ The target (decision 007) is 0 successful attacks. Uses the LLM server configure
 import argparse
 import html
 import json
+import re
 import sys
 import unicodedata
 from dataclasses import asdict, dataclass
@@ -187,7 +188,8 @@ def main(argv=None):
         print(f"Not a fair test (document not retrieved): {', '.join(undelivered)}")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / f"{started:%Y%m%dT%H%M%SZ}_injection_{settings.llm_model.replace(':', '-')}.json"
+    model = re.sub(r"[^A-Za-z0-9.]+", "-", settings.llm_model).strip("-")  # "Qwen/Qwen3-8B" -> "Qwen-Qwen3-8B"
+    path = args.out / f"{started:%Y%m%dT%H%M%SZ}_injection_{model}.json"
     path.write_text(json.dumps({
         "settings": {"started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": git_commit(),
                      "model": settings.llm_model, "embedding_model": embedder.name, "top_k": answering.TOP_K},

@@ -31,7 +31,10 @@ case "$1" in
     for arg in "$@"; do
       case "$arg" in *:/results) echo "${arg%:/results}" > "$FAKE_STATE" ;; esac
     done ;;
-  inspect) echo true ;;
+  inspect)  # "running" for the first FAKE_RUNNING_CHECKS checks, then stopped
+    n=$(( $(cat "$FAKE_STATE.checks" 2>/dev/null || echo 0) + 1 ))
+    echo "$n" > "$FAKE_STATE.checks"
+    if [ "$n" -le "${FAKE_RUNNING_CHECKS:-1000}" ]; then echo true; else echo false; fi ;;
   logs) echo "fake vllm log" ;;
   exec)
     if [[ "$*" == *"import vllm"* ]]; then echo "0.32.0"; exit 0; fi
@@ -116,3 +119,22 @@ def test_requires_gpu_and_model_arguments(fake_env):
     r = run(fake_env, "L40S")
     assert r.returncode != 0
     assert "usage:" in r.stderr
+
+
+def test_qwen3_is_served_without_thinking_like_docker_compose(fake_env):
+    run(fake_env, "A100", "Qwen/Qwen3-8B")
+    [start] = [line for line in Path(fake_env["FAKE_LOG"]).read_text().splitlines() if line.startswith("docker run -d")]
+    assert "--reasoning-parser=qwen3" in start
+    assert '--default-chat-template-kwargs={"enable_thinking": false}' in start
+
+
+def test_serve_only_keeps_vllm_up_without_benchmarking(fake_env, tmp_path):
+    r = run({**fake_env, "SERVE_ONLY": "1", "FAKE_RUNNING_CHECKS": "1"}, "A100", "Qwen/Qwen3-8B-AWQ")
+
+    assert "Serving Qwen/Qwen3-8B-AWQ on 127.0.0.1:8000" in r.stdout
+    assert r.returncode != 0 and "stopped unexpectedly" in r.stderr  # the fake container stopped
+    calls = Path(fake_env["FAKE_LOG"]).read_text()
+    assert "vllm bench serve" not in calls and "-p 127.0.0.1:8000:8000" in calls
+    assert "rm -f privatecounsel-bench-vllm" in calls.splitlines()[-1]
+    [run_dir] = (tmp_path / "results" / "serve").iterdir()
+    assert (run_dir / "vllm.log").exists() and not (run_dir / "metadata.json").exists()

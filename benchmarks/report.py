@@ -1,7 +1,7 @@
 """Turn benchmarks/results/ into markdown tables with latency, throughput and cost.
 
 Usage:
-    python benchmarks/report.py --price L40S=102 --price L4=49 --inr-per-usd 88.5 > benchmarks/results.md
+    python benchmarks/report.py --price A100=189 --price L4=49 --inr-per-usd 88.5 > benchmarks/results.md
 
 Prices are INR per GPU-hour excluding GST, keyed by the <gpu-name> given to run.sh.
 One table per GPU and model; if the same pair was run more than once, the newest run is used.
