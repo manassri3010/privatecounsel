@@ -1,48 +1,62 @@
 # GPU session checklist (E2E Networks)
 
-A step-by-step plan for one rented-GPU benchmark session. The meter runs from **Launch** until **Delete**, so everything that can be done on the Mac is done before launching.
+A step-by-step plan for one rented-GPU session. The meter runs from **Launch** until **Delete**, so everything that can be done on the Mac is done before launching.
 
-Plan: main benchmarks on **L40S**, budget comparison on **L4** (one session per GPU type). The optional H100 run is not covered here: on E2E, H100s are served through the separate TIR platform, not as a normal GPU node.
+One **A100 80 GB** session produces two sets of results:
+- **Phase 1:** speed benchmarks (TTFT, ITL, throughput, cost per million tokens) for Qwen3-8B in BF16, FP8 and AWQ.
+- **Phase 3 baseline (#47):** the 50 eval questions and 8 prompt-injection attacks, answered by each of the three models. The evals run on the Mac, which has the database and corpus, and reach vLLM on the node through an SSH tunnel. vLLM is never on a public port.
+
+A budget comparison on an **L4** (what a small firm could afford) can be a later session: run sections B–H with `L4` as the GPU name, benchmarks only.
+
+## A100 and FP8
+
+The A100 (Ampere) has no FP8 hardware. vLLM still runs the FP8 model: it stores the weights in 8 bits and computes in 16 bits (the "Marlin" weight-only kernel). So on the A100, FP8 saves memory but shouldn't be expected to beat BF16 on speed the way it would on an L40S or H100. Step F checks which kernel vLLM used, and the report must say so next to the FP8 numbers.
 
 ## Time and cost
 
-Prices are on-demand, per GPU-hour, excluding 18% GST (checked 17 Nov 2026). E2E's docs don't say how billing is rounded, so plan as if every started hour is charged in full.
+A100 80 GB on-demand: **₹189 per GPU-hour excluding 18% GST (₹223.02 including)**, checked 14 Dec 2026. E2E's docs don't say how billing is rounded, so plan as if every started hour is charged in full.
 
-| Step | Time | L40S (₹102/h) | L4 (₹49/h) |
-| --- | --- | --- | --- |
-| A. Prepare on the Mac | 10 min | free | free |
-| B. Launch the node | 5–10 min | ₹9–17 | ₹4–8 |
-| C. Check the machine | 5 min | ₹9 | ₹4 |
-| D. Copy the code over | 2 min | ₹3 | ₹2 |
-| E. Smoke test (AWQ, tiny run) | 10 min | ₹17 | ₹8 |
-| F. Full runs | 35 min (L40S, 3 models) / 30–50 min (L4, 2–3 models) | ₹60 | ₹25–41 |
-| G. Copy results to the Mac | 3 min | ₹5 | ₹2 |
-| H. **Delete the node** | 2 min | ₹3 | ₹2 |
-| **Session total** | **about 1–1.5 h** | **₹102–153 (₹120–181 with GST)** | **₹49–74 (₹58–87 with GST)** |
+| Step | Time | Cost at ₹189/h |
+| --- | --- | --- |
+| A. Prepare on the Mac | 15 min | free |
+| B. Launch the node | 5–10 min | ₹16–32 |
+| C. Check the machine | 5 min | ₹16 |
+| D. Copy the code over | 2 min | ₹6 |
+| E. Smoke test (AWQ, tiny run) | 10 min | ₹32 |
+| F. Benchmarks, 3 models | 35–40 min | ₹110–126 |
+| G. Evals, 3 models | 25–30 min | ₹79–95 |
+| H. Copy results to the Mac | 3 min | ₹9 |
+| I. **Delete the node** | 2 min | ₹6 |
+| **Session total** | **about 1.5–2 h** | **₹284–342; plan for 2 full hours: ₹378 (₹446 with GST)** |
 
-Both sessions together come to roughly ₹180–270 including GST, well inside the ₹2,000 credit, which leaves room for a re-run.
-
-Rough benchmark time per model: L40S about 4 min startup and 5–8 min benchmark. On the L4 the BF16 model is slow (about 15 tokens/s for one user) and only has room for about 13 users' worth of KV cache at once. Running FP8 and AWQ on the L4 is enough for the budget comparison; add BF16 only if time allows.
+That leaves most of the ₹2,000 credit for a re-run or the L4 session.
 
 ---
 
 ## A. Prepare on the Mac (before launching; free)
 
 - [ ] `main` is up to date and CI is green: `git switch main && git pull && gh run list -L1`
+- [ ] Docker Desktop is running (not paused) and the database is up: `docker compose up -d db`
+- [ ] The eval corpus is exactly as the questions expect (21 documents, 583 chunks):
+  ```bash
+  docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -c "select count(distinct document_id), count(*) from chunks where matter_id = '\''public-corpus'\''"'
+  ```
+- [ ] The evals work locally and the embedding model is downloaded (seconds): `.venv/bin/python -m evals.run --retrieval-only --out /tmp/evalcheck`, which should show retrieval@5 93%.
+- [ ] The Mac won't sleep during the session: keep it plugged in, or run `caffeinate -d` in a spare terminal.
 - [ ] SSH key exists: `cat ~/.ssh/id_ed25519.pub`. Paste it into E2E MyAccount when creating the node.
 - [ ] Optional: a Hugging Face **read-only** token (huggingface.co → Settings → Access Tokens). Qwen3 isn't gated; a token only avoids download rate limits.
-- [ ] Note the time you'll launch and set a phone timer for 1 hour.
+- [ ] Note the launch time and set a phone timer for 2 hours.
 - [ ] Have this file open.
 
 ## B. Launch the node (5–10 min)
 
-- [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab. The GPU tab only appears in the **Delhi** region; switch from Chennai if needed.
-- [ ] Pick the card (**L40S** or **L4**), single-GPU plan (not 2x/4x/8x).
+- [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab, in the region that lists the A100.
+- [ ] Pick **A100 80 GB**, single-GPU plan (not 2x/4x/8x).
 - [ ] OS: **Ubuntu 22.04**. GPU images on 22.04 come with Docker and the NVIDIA Container Toolkit; 24.04 images don't.
 - [ ] Check the plan's **disk is at least 100 GB**: the vLLM image is about 20 GB and the three models about 32 GB.
 - [ ] **Billing: On-Demand.** Not Committed: committed plans are charged for the whole term even if the node is deleted early.
 - [ ] **SSH Keys:** select your key.
-- [ ] Check **Estimated Cost** in the Summary panel, then **Launch**.
+- [ ] Check **Estimated Cost** in the Summary panel (₹189/h), then **Launch**.
 - [ ] Wait for **Running**; the public IP is on the same row. The username and password arrive by email.
 
 On the Mac, save the address for the commands below (use the username from the email):
@@ -78,7 +92,7 @@ cd ~/Desktop/main/Projects/privatecounsel
 git archive --format=tar main | ssh $NODE 'mkdir -p privatecounsel && tar -x -C privatecounsel'
 ```
 
-On the node, start a **tmux** session so the benchmarks keep running if the SSH connection drops (reconnect with `tmux attach`):
+On the node, start a **tmux** session so runs keep going if the SSH connection drops (reconnect with `tmux attach`):
 
 ```bash
 tmux new -s bench
@@ -98,52 +112,90 @@ rm -rf benchmarks/results/smoke_*       # keep it out of the report
 
 If this fails, read the last lines it prints and `benchmarks/results/smoke_*/vllm.log`. Fix, re-run. Don't start the full runs until it passes.
 
-## F. Full runs (L40S about 35 min, L4 30–50 min)
+## F. Benchmarks (35–40 min)
 
-Use exactly `L40S` or `L4` as the GPU name; `report.py` matches prices by it. Smallest model first, so a problem shows up early and cheaply.
-
-**L40S:**
+Use exactly `A100` as the GPU name; `report.py` matches the price by it. Smallest model first, so a problem shows up early and cheaply.
 
 ```bash
-benchmarks/run.sh L40S Qwen/Qwen3-8B-AWQ
-benchmarks/run.sh L40S Qwen/Qwen3-8B-FP8
-benchmarks/run.sh L40S Qwen/Qwen3-8B
-```
-
-**L4:**
-
-```bash
-benchmarks/run.sh L4 Qwen/Qwen3-8B-AWQ
-benchmarks/run.sh L4 Qwen/Qwen3-8B-FP8
-benchmarks/run.sh L4 Qwen/Qwen3-8B      # optional: slow, and short of KV-cache memory at 32 users
+benchmarks/run.sh A100 Qwen/Qwen3-8B-AWQ
+benchmarks/run.sh A100 Qwen/Qwen3-8B-FP8
+benchmarks/run.sh A100 Qwen/Qwen3-8B
 ```
 
 Each run prints the median TTFT, ITL and output throughput per concurrency level as it goes. If a run fails, it says why and removes the container; fix and re-run just that model.
 
-## G. Copy results to the Mac (3 min)
+After the FP8 run, record which kernel vLLM used (see "A100 and FP8" above), and note the line for the results PR:
 
-On the Mac:
+```bash
+grep -i -m5 "fp8\|marlin" benchmarks/results/A100_Qwen_Qwen3-8B-FP8_*/vllm.log
+```
+
+## G. Evals (25–30 min)
+
+For each model: serve it on the node, answer the questions from the Mac, stop it. The weights are already downloaded from step F, so each model starts in a few minutes.
+
+**1. On the node** (in tmux), serve the first model. It prints `Serving ...` when ready:
+
+```bash
+SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B-AWQ
+```
+
+Serving uses the same settings as `docker-compose.yml`, including Qwen3's thinking turned off (decision 003). vLLM listens on the node's 127.0.0.1 only.
+
+**2. On the Mac, terminal 2:** open the tunnel and leave it open for the whole of step G. Local port 8001 avoids a clash with the API if it's running on 8000.
+
+```bash
+ssh -N -L 8001:127.0.0.1:8000 $NODE
+```
+
+**3. On the Mac, terminal 3:** check that the tunnel reaches vLLM, then run both evals:
 
 ```bash
 cd ~/Desktop/main/Projects/privatecounsel
-rsync -av $NODE:privatecounsel/benchmarks/results/ benchmarks/results/
-ls benchmarks/results/
-python benchmarks/report.py --price L40S=102 --price L4=49 --inr-per-usd <today's rate>
+export LLM_BASE_URL=http://localhost:8001/v1 VLLM_API_KEY=bench-local-only
+curl -s -H "Authorization: Bearer $VLLM_API_KEY" $LLM_BASE_URL/models | head -c 200; echo   # lists the model
+
+export LLM_MODEL=Qwen/Qwen3-8B-AWQ
+.venv/bin/python -m evals.run; .venv/bin/python -m evals.injection
 ```
 
-Check that every run folder is there and the report shows every model **before** deleting the node. After deletion, the data is gone.
+The environment variables override `.env`, which stays pointed at Ollama. Results are saved to `evals/results/`.
 
-## H. Delete the node (2 min)
+**4. On the node:** stop the server with **Ctrl-C** and serve the next model. Repeat steps 1 and 3 (the tunnel stays open) for:
+
+```bash
+SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B-FP8      # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B-FP8
+SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B          # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B
+```
+
+If an answer looks like it contains `<think>` text, stop: thinking isn't turned off, and the scores would be wrong.
+
+## H. Copy results to the Mac (3 min)
+
+Eval results are already on the Mac. Copy the benchmark results:
+
+```bash
+cd ~/Desktop/main/Projects/privatecounsel
+rsync -av --exclude serve/ $NODE:privatecounsel/benchmarks/results/ benchmarks/results/
+ls benchmarks/results/ evals/results/
+.venv/bin/python benchmarks/report.py --price A100=189 --inr-per-usd <today's rate>
+```
+
+Check that there are 3 benchmark folders, the report shows every model, and there are 6 eval files (3 × `evals.run`, 3 × `evals.injection`) **before** deleting the node. After deletion, the node's data is gone.
+
+## I. Delete the node (2 min)
 
 **Powering off does not stop billing. Only deleting does.**
 
 - [ ] MyAccount → **Nodes** → the node's **Actions** → **Delete Node** → confirm. If it says accidental protection is enabled, turn that off in **Actions** first.
 - [ ] The node is gone from the list.
 - [ ] Nothing else is left billing: saved images, reserved IPs, volumes.
+- [ ] Close the tunnel (Ctrl-C in terminal 2) and stop `caffeinate`.
 - [ ] Later that day: **Billing** in MyAccount shows the session cost and no ongoing charge.
 
 ## After the session (on the Mac, free)
 
-- [ ] Branch, commit the results folders (`vllm.log` stays local; it's gitignored), open a PR: `git switch -c bench/results-<gpu>-<date>`
-- [ ] Save the report as `benchmarks/results.md` and update the Results table in `README.md`.
+- [ ] Branch, commit the benchmark folders and the eval results (`vllm.log` stays local; it's gitignored), open a PR: `git switch -c results/a100-<date>`
+- [ ] Save the report as `benchmarks/results.md`, with the FP8 kernel note, and update the Results table in `README.md`.
+- [ ] Compare the eval results with the targets (decision 007); this closes #47 and decides what #49 tunes.
 - [ ] Note anything that went wrong or took longer than planned in this file, so the next session is faster.
