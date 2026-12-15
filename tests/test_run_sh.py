@@ -31,6 +31,7 @@ case "$1" in
     for arg in "$@"; do
       case "$arg" in *:/results) echo "${arg%:/results}" > "$FAKE_STATE" ;; esac
     done ;;
+  image) [ -n "$FAKE_LOCAL_IMAGE" ] ;;  # docker image inspect: is the image already on the machine?
   inspect)  # "running" for the first FAKE_RUNNING_CHECKS checks, then stopped
     n=$(( $(cat "$FAKE_STATE.checks" 2>/dev/null || echo 0) + 1 ))
     echo "$n" > "$FAKE_STATE.checks"
@@ -127,6 +128,18 @@ def test_old_driver_stops_before_pulling_and_suggests_cu129(fake_env):
     assert r.returncode != 0
     assert "VLLM_TAG=v0.32.0-cu129" in r.stderr
     assert not Path(fake_env["FAKE_LOG"]).exists()
+
+
+def test_a_local_image_is_used_without_pulling(fake_env, tmp_path):
+    image = "privatecounsel/vllm-openai:v0.32.0-cu129-notorchcodec"
+    r = run({**fake_env, "FAKE_DRIVER": "570.133.20", "VLLM_IMAGE": image, "FAKE_LOCAL_IMAGE": "1"},
+            "L4", "Qwen/Qwen3-8B-AWQ")
+    assert r.returncode == 0, r.stderr  # "cu129" in the image name passes the old-driver check
+
+    calls = Path(fake_env["FAKE_LOG"]).read_text()
+    assert "docker pull" not in calls and f" {image} --model=" in calls
+    [run_dir] = (tmp_path / "results").iterdir()
+    assert json.loads((run_dir / "metadata.json").read_text())["vllm_image"] == image
 
 
 def test_requires_gpu_and_model_arguments(fake_env):

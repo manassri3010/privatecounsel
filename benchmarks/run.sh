@@ -10,6 +10,7 @@
 #
 # Settings (environment variables):
 #   VLLM_TAG       vLLM image tag (default v0.32.0, decision 004)
+#   VLLM_IMAGE     full image name, overriding VLLM_TAG; for a locally built image (GPU_SESSION.md, step C)
 #   INPUT_LEN      prompt tokens per request (default 1024)
 #   OUTPUT_LEN     generated tokens per request (default 256, EOS ignored so every request is exact)
 #   CONCURRENCIES  concurrent users to test (default "1 8 32")
@@ -29,7 +30,7 @@ shift 2
 EXTRA_ARGS=("$@")
 
 VLLM_TAG=${VLLM_TAG:-v0.32.0}
-IMAGE="vllm/vllm-openai:${VLLM_TAG}"
+IMAGE=${VLLM_IMAGE:-"vllm/vllm-openai:${VLLM_TAG}"}
 INPUT_LEN=${INPUT_LEN:-1024}
 OUTPUT_LEN=${OUTPUT_LEN:-256}
 CONCURRENCIES=${CONCURRENCIES:-"1 8 32"}
@@ -66,12 +67,14 @@ GPU_MEMORY_TOTAL=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=memory.total --format=
 log "GPU $GPU_INDEX: $GPU_MODEL, ${GPU_MEMORY_TOTAL} MiB, driver $DRIVER"
 
 # The default vLLM image is built for CUDA 13.0, which needs driver 580+.
-if [ "${DRIVER%%.*}" -lt 580 ] && [[ "$VLLM_TAG" != *cu12* ]]; then
+if [ "${DRIVER%%.*}" -lt 580 ] && [[ "$IMAGE" != *cu12* ]]; then
   die "driver $DRIVER is older than 580; rerun with VLLM_TAG=${VLLM_TAG}-cu129"
 fi
 
-log "Pulling $IMAGE (first time only, about 10 GB)"
-docker pull -q "$IMAGE" >/dev/null
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  log "Pulling $IMAGE (first time only, about 10 GB)"
+  docker pull -q "$IMAGE" >/dev/null
+fi
 docker run --rm --gpus "device=$GPU_INDEX" --entrypoint nvidia-smi "$IMAGE" -L >/dev/null \
   || die "containers can't see the GPU: install or fix the NVIDIA Container Toolkit"
 
