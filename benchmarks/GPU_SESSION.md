@@ -68,7 +68,7 @@ That's under a tenth of the ₹2,000 credit, which leaves room for a re-run and 
 
 - [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab, in the region that lists the L4.
 - [ ] Pick **L4 24 GB**, single-GPU plan (not 2x/4x).
-- [ ] OS: **Ubuntu 22.04**. GPU images on 22.04 come with Docker and the NVIDIA Container Toolkit; 24.04 images don't.
+- [ ] OS: **Ubuntu 22.04** if offered. GPU images on 22.04 come with Docker and the NVIDIA Container Toolkit; 24.04 images don't (step C installs them in about 3 minutes).
 - [ ] Check the plan's **disk is at least 100 GB**: the vLLM image is about 20 GB and the three models about 32 GB.
 - [ ] **Billing: On-Demand.** Not Committed: committed plans are charged for the whole term even if the node is deleted early.
 - [ ] **SSH Keys:** select your key.
@@ -94,7 +94,21 @@ which tmux || sudo apt install -y tmux
 ```
 
 - **Memory already in use** in `nvidia-smi` (more than a few hundred MiB with nothing running): something else is on the GPU, and BF16 may not fit. Tell E2E support, or stop that process, before benchmarking.
-- **Driver below 580** (first line of `nvidia-smi`): use the CUDA 12.9 build of vLLM by running `export VLLM_TAG=v0.32.0-cu129`. Don't install a new driver; that needs a reboot and costs time. `run.sh` checks this too.
+- **`docker: command not found`** (Ubuntu 24.04 images): install Docker from Ubuntu's packages and the NVIDIA Container Toolkit from NVIDIA's repository, then re-run the `docker run --gpus` check:
+  ```bash
+  curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+  curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
+    | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+    > /etc/apt/sources.list.d/nvidia-container-toolkit.list
+  apt-get update -qq && apt-get install -y -qq docker.io nvidia-container-toolkit
+  nvidia-ctk runtime configure --runtime=docker && systemctl restart docker
+  ```
+- **Driver below 580** (first line of `nvidia-smi`): the default vLLM image needs CUDA 13. Don't install a new driver; that needs a reboot and costs time. Use the CUDA 12.9 build instead, with one fix: v0.32.0-cu129 ships a `torchcodec` built for CUDA 13, and vLLM crashes at startup with `libnvrtc.so.13: cannot open shared object file`. After step D, build the image without it (a few minutes) and use it for every run:
+  ```bash
+  docker build -t privatecounsel/vllm-openai:v0.32.0-cu129-notorchcodec -f benchmarks/Dockerfile.vllm-cu129 benchmarks
+  export VLLM_IMAGE=privatecounsel/vllm-openai:v0.32.0-cu129-notorchcodec
+  ```
+  `run.sh` uses an image already on the machine without pulling it, and records its name in `metadata.json`.
 - **`permission denied` from docker:** `sudo usermod -aG docker $USER`, then log out and back in.
 - **`unknown flag: --gpus`** or **`could not select device driver`:** the NVIDIA Container Toolkit is missing; see E2E's "Run GPU workloads in Docker" guide.
 
@@ -115,10 +129,12 @@ On the node, start a **tmux** session so runs keep going if the SSH connection d
 tmux new -s bench
 cd ~/privatecounsel
 export GPU_MEMORY_UTILIZATION=0.92 MAX_MODEL_LEN=8192   # see "L4: FP8 and memory"
+# driver below 580 only: build the image from step C, then
+# export VLLM_IMAGE=privatecounsel/vllm-openai:v0.32.0-cu129-notorchcodec
 read -rs HF_TOKEN && export HF_TOKEN    # optional: paste the token (not saved in shell history), press Enter
 ```
 
-If you open a new tmux window or reconnect with a new shell, run the `export` line again.
+If you open a new tmux window or reconnect with a new shell, run the `export` lines again.
 
 ## E. Smoke test (10 min)
 
