@@ -10,7 +10,7 @@ The L4 is also what a small firm could afford to run the product on, so these ar
 
 ## L4: FP8 and memory
 
-**FP8 is native.** The L4 is an Ada Lovelace GPU, which has FP8 tensor cores, so vLLM runs `Qwen/Qwen3-8B-FP8` with 8-bit weights *and* 8-bit matrix maths (W8A8). FP8 should be faster than BF16 here, not just smaller. Step F checks the vLLM log to confirm it.
+**FP8 is not native in practice.** The L4 is an Ada Lovelace GPU with FP8 tensor cores, but on 15 Dec vLLM 0.32.0 (CUDA 12.9 build) chose the weight-only Marlin kernel for `Qwen/Qwen3-8B-FP8` anyway: 8-bit weights, 16-bit maths. FP8 was then slower than AWQ, and faster than BF16 only because it reads fewer bytes per token. Step F checks the vLLM log, so a newer vLLM or driver that does use FP8 maths will show up there.
 
 **24 GB is tight for BF16.** vLLM loads the weights first, then turns the rest of its share of GPU memory into the KV cache: the memory that holds each request's context while it's generated. Approximate numbers for the three models:
 
