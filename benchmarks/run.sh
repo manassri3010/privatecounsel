@@ -2,7 +2,7 @@
 # Benchmark one model on one GPU with vLLM.
 #
 # Usage:   benchmarks/run.sh <gpu-name> <hf-model-id> [extra vllm serve args...]
-# Example: benchmarks/run.sh L40S Qwen/Qwen3-8B-FP8
+# Example: benchmarks/run.sh L4 Qwen/Qwen3-8B-FP8
 #
 # Starts the pinned vLLM image with the model, waits for /health, runs `vllm bench serve`
 # at each concurrency level, and writes everything to
@@ -15,6 +15,8 @@
 #   CONCURRENCIES  concurrent users to test (default "1 8 32")
 #   NUM_PROMPTS    requests per concurrency level (default 10 x concurrency, at least 32)
 #   GPU_INDEX      which GPU on the machine to use (default 0)
+#   GPU_MEMORY_UTILIZATION  share of GPU memory vLLM may use for weights + KV cache (default 0.90, vLLM's own)
+#   MAX_MODEL_LEN  longest request in tokens (default 8192, as in docker-compose.yml)
 #   HF_TOKEN       optional; Qwen3 isn't gated
 #   SERVE_ONLY     1 = start vLLM and keep it serving (for the evals, through an SSH tunnel) instead of
 #                  benchmarking; stop with Ctrl-C
@@ -32,6 +34,8 @@ INPUT_LEN=${INPUT_LEN:-1024}
 OUTPUT_LEN=${OUTPUT_LEN:-256}
 CONCURRENCIES=${CONCURRENCIES:-"1 8 32"}
 GPU_INDEX=${GPU_INDEX:-0}
+GPU_MEMORY_UTILIZATION=${GPU_MEMORY_UTILIZATION:-0.90}
+MAX_MODEL_LEN=${MAX_MODEL_LEN:-8192}
 PORT=${PORT:-8000}
 STARTUP_TIMEOUT=${STARTUP_TIMEOUT:-1800}   # seconds; the first run downloads 5-17 GB of weights
 HF_CACHE=${HF_CACHE:-$HOME/.cache/huggingface}
@@ -98,7 +102,8 @@ docker run -d --name "$CONTAINER" \
   "$IMAGE" \
   --model="$MODEL" \
   --api-key="$API_KEY" \
-  --max-model-len=8192 \
+  --max-model-len="$MAX_MODEL_LEN" \
+  --gpu-memory-utilization="$GPU_MEMORY_UTILIZATION" \
   --enable-prefix-caching \
   --seed=0 \
   ${CHAT_ARGS[@]+"${CHAT_ARGS[@]}"} \
@@ -120,6 +125,13 @@ log "vLLM ready after ~${waited}s"
 
 VLLM_VERSION=$(docker exec "$CONTAINER" python3 -c 'import vllm; print(vllm.__version__)')
 log "vLLM version $VLLM_VERSION"
+# The KV cache is what's left after the weights. If it holds fewer tokens than the concurrent requests
+# need, the extra requests wait in vLLM's queue, and the benchmark measures memory, not compute.
+KV_CACHE_TOKENS=$(docker logs "$CONTAINER" 2>&1 | grep -oE "GPU KV cache size: [0-9,]+ tokens" | tail -1 \
+  | grep -oE "[0-9,]+" | tr -d , || true)
+if [ -n "$KV_CACHE_TOKENS" ]; then
+  log "KV cache: $KV_CACHE_TOKENS tokens, $(( KV_CACHE_TOKENS / (INPUT_LEN + OUTPUT_LEN) )) requests of $(( INPUT_LEN + OUTPUT_LEN )) tokens at once"
+fi
 # vLLM reserves most of the GPU memory up front for the KV cache, so "after load" is close to the peak.
 nvidia-smi -i "$GPU_INDEX" --query-gpu=memory.used,memory.total --format=csv > "$RUN_DIR/gpu_memory_after_load.csv"
 
@@ -168,7 +180,8 @@ MONITOR_PID=""
 PEAK_MIB=$(awk -F', ' 'NR > 1 && $2 > max { max = $2 } END { print max + 0 }' "$RUN_DIR/gpu_monitor.csv")
 
 GPU_NAME="$GPU_NAME" GPU_MODEL="$GPU_MODEL" DRIVER="$DRIVER" GPU_MEMORY_TOTAL="$GPU_MEMORY_TOTAL" \
-PEAK_MIB="$PEAK_MIB" MODEL="$MODEL" IMAGE="$IMAGE" VLLM_VERSION="$VLLM_VERSION" \
+PEAK_MIB="$PEAK_MIB" KV_CACHE_TOKENS="${KV_CACHE_TOKENS:-}" GPU_MEMORY_UTILIZATION="$GPU_MEMORY_UTILIZATION" \
+MAX_MODEL_LEN="$MAX_MODEL_LEN" MODEL="$MODEL" IMAGE="$IMAGE" VLLM_VERSION="$VLLM_VERSION" \
 INPUT_LEN="$INPUT_LEN" OUTPUT_LEN="$OUTPUT_LEN" CONCURRENCIES="$CONCURRENCIES" STARTED="$STARTED" \
 EXTRA="${EXTRA_ARGS[*]:-}" python3 - > "$RUN_DIR/metadata.json" <<'EOF'
 import json, os
@@ -180,6 +193,9 @@ print(json.dumps({
     "driver_version": e["DRIVER"],
     "gpu_memory_total_mib": int(e["GPU_MEMORY_TOTAL"]),
     "gpu_memory_peak_mib": int(float(e["PEAK_MIB"])),
+    "gpu_memory_utilization": float(e["GPU_MEMORY_UTILIZATION"]),
+    "kv_cache_tokens": int(e["KV_CACHE_TOKENS"]) if e["KV_CACHE_TOKENS"] else None,
+    "max_model_len": int(e["MAX_MODEL_LEN"]),
     "model": e["MODEL"],
     "vllm_image": e["IMAGE"],
     "vllm_version": e["VLLM_VERSION"],

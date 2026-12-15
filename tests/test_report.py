@@ -5,13 +5,13 @@ from report import cost_per_million_tokens, latest_per_gpu_and_model, load_runs,
 
 
 def write_run(root, name, *, gpu="L40S", model="Qwen/Qwen3-8B-FP8", started="2026-12-08T10:00:00Z",
-              output_throughput=1000.0):
+              output_throughput=1000.0, kv_cache_tokens=None):
     run = root / name
     run.mkdir(parents=True)
     (run / "metadata.json").write_text(json.dumps({
         "gpu": gpu, "model": model, "started": started, "input_len": 1024, "output_len": 256,
         "vllm_version": "0.32.0", "driver_version": "580.65.06",
-        "gpu_memory_peak_mib": 42500, "gpu_memory_total_mib": 46068,
+        "gpu_memory_peak_mib": 42500, "gpu_memory_total_mib": 46068, "kv_cache_tokens": kv_cache_tokens,
     }))
     (run / "c8.json").write_text(json.dumps({
         "max_concurrency": 8, "output_throughput": output_throughput, "failed": 0,
@@ -72,3 +72,13 @@ def test_latest_run_per_gpu_and_model_wins(tmp_path):
 def test_unfinished_run_without_metadata_is_ignored(tmp_path, capsys):
     (tmp_path / "crashed").mkdir()
     assert main(["--results", str(tmp_path)]) == 1
+
+
+def test_report_warns_when_the_kv_cache_cant_hold_every_user(tmp_path, capsys):
+    write_run(tmp_path, "small", gpu="L4", kv_cache_tokens=6400)  # 5 requests of 1,280 tokens
+    write_run(tmp_path, "big", gpu="L40S", kv_cache_tokens=200_000)
+    main(["--results", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert "KV cache 6,400 tokens (5 requests at once)" in out
+    assert "Memory-limited at 8 users: the KV cache holds 5 requests of 1280 tokens" in out
+    assert out.count("Memory-limited") == 1
