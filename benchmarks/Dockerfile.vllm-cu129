@@ -1,0 +1,4 @@
+# vLLM v0.32.0-cu129 ships torchcodec built for CUDA 13; it fails to load (OSError) on CUDA 12 drivers.
+# Text-only serving does not need it, and vLLM falls back cleanly when it is not installed.
+FROM vllm/vllm-openai:v0.32.0-cu129
+RUN pip uninstall -y torchcodec
