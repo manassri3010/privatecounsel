@@ -35,7 +35,7 @@ case "$1" in
     n=$(( $(cat "$FAKE_STATE.checks" 2>/dev/null || echo 0) + 1 ))
     echo "$n" > "$FAKE_STATE.checks"
     if [ "$n" -le "${FAKE_RUNNING_CHECKS:-1000}" ]; then echo true; else echo false; fi ;;
-  logs) echo "fake vllm log" ;;
+  logs) echo "INFO [kv_cache_utils.py:1087] GPU KV cache size: 29,312 tokens" ;;
   exec)
     if [[ "$*" == *"import vllm"* ]]; then echo "0.32.0"; exit 0; fi
     results=$(cat "$FAKE_STATE")
@@ -91,6 +91,20 @@ def test_full_run_writes_results_and_metadata(fake_env, tmp_path):
     assert meta["vllm_version"] == "0.32.0"
     assert meta["gpu_memory_peak_mib"] == 42500
     assert meta["concurrencies"] == [1, 8]
+    assert meta["kv_cache_tokens"] == 29312
+    assert meta["gpu_memory_utilization"] == 0.90 and meta["max_model_len"] == 8192
+    assert "KV cache: 29312 tokens, 22 requests of 1280 tokens at once" in r.stdout
+
+
+def test_memory_settings_are_passed_to_vllm_and_recorded(fake_env, tmp_path):
+    r = run({**fake_env, "GPU_MEMORY_UTILIZATION": "0.92", "MAX_MODEL_LEN": "4096"}, "L4", "Qwen/Qwen3-8B")
+    assert r.returncode == 0, r.stderr
+
+    [start] = [line for line in Path(fake_env["FAKE_LOG"]).read_text().splitlines() if line.startswith("docker run -d")]
+    assert "--gpu-memory-utilization=0.92" in start and "--max-model-len=4096" in start
+    [run_dir] = (tmp_path / "results").iterdir()
+    meta = json.loads((run_dir / "metadata.json").read_text())
+    assert meta["gpu_memory_utilization"] == 0.92 and meta["max_model_len"] == 4096
 
 
 def test_starts_pinned_vllm_with_model_and_extra_args(fake_env):
@@ -122,14 +136,14 @@ def test_requires_gpu_and_model_arguments(fake_env):
 
 
 def test_qwen3_is_served_without_thinking_like_docker_compose(fake_env):
-    run(fake_env, "A100", "Qwen/Qwen3-8B")
+    run(fake_env, "L4", "Qwen/Qwen3-8B")
     [start] = [line for line in Path(fake_env["FAKE_LOG"]).read_text().splitlines() if line.startswith("docker run -d")]
     assert "--reasoning-parser=qwen3" in start
     assert '--default-chat-template-kwargs={"enable_thinking": false}' in start
 
 
 def test_serve_only_keeps_vllm_up_without_benchmarking(fake_env, tmp_path):
-    r = run({**fake_env, "SERVE_ONLY": "1", "FAKE_RUNNING_CHECKS": "1"}, "A100", "Qwen/Qwen3-8B-AWQ")
+    r = run({**fake_env, "SERVE_ONLY": "1", "FAKE_RUNNING_CHECKS": "1"}, "L4", "Qwen/Qwen3-8B-AWQ")
 
     assert "Serving Qwen/Qwen3-8B-AWQ on 127.0.0.1:8000" in r.stdout
     assert r.returncode != 0 and "stopped unexpectedly" in r.stderr  # the fake container stopped

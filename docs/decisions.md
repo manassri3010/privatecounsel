@@ -118,3 +118,17 @@ Set 12 Dec 2026, before the GPU baseline (#47) and before any tuning (#49), so t
   - **Answer accuracy judged by an LLM:** it needs a stronger model to grade, and adds its own errors. Key facts with alternative wordings are simpler and can be checked by hand.
   - **100% on everything:** unreachable with a wording-based check and 50 questions, so the gate would be ignored rather than met.
 - **If a target can't be met:** record why here and change it, rather than skipping it quietly.
+
+## 008: Run the first GPU session on an L4 24 GB
+Set 15 Dec 2026, before the session.
+- **What:** the Phase 1 benchmarks and the Phase 3 eval baseline (#47) both run on one E2E **L4 24 GB** (₹49 per GPU-hour excl. GST), with the same vLLM memory settings for all three models: `--gpu-memory-utilization=0.92`, `--max-model-len=8192`.
+- **Why:**
+  - **Cost:** a 3-hour session is about ₹173 with GST, well within the ₹2,000 credit, so a failed run can be repeated without thinking twice.
+  - **It's the GPU a small firm would buy:** the product is sold as self-hosted, and an L4 is the cheapest datacentre GPU that serves an 8B model. Numbers measured on it are the ones a client would see.
+  - **Native FP8:** the L4 is Ada Lovelace, with FP8 tensor cores, so the FP8 model computes in 8 bits. On an A100 (Ampere) vLLM would fall back to weight-only FP8, and the FP8-versus-BF16 comparison would mostly show memory savings.
+- **The cost of the choice:** BF16 Qwen3-8B takes about 16.4 GB of the 24, leaving roughly 4 GiB of KV cache, about 22 requests of 1,280 tokens at once. At 32 users the rest queue, so BF16's TTFT at that level measures memory, not compute. `run.sh` records the KV cache size and `report.py` marks such rows "memory-limited", so the report says so rather than hiding it.
+- **Memory settings:** 0.92 rather than vLLM's default 0.90 because each 1% of 24 GB is about 1,600 more BF16 KV-cache tokens, and the node runs nothing else on the GPU. Not 0.95, because vLLM's estimate doesn't count everything (CUDA context, CUDA graphs) and could run out at startup. `--max-model-len` stays at 8192, as in `docker-compose.yml`: lowering it doesn't free memory, because vLLM gives the KV cache whatever is left after the weights.
+- **Rejected:**
+  - **A100 80 GB (₹189/h):** about four times the price, and no FP8 hardware (above). Kept for a later comparison session.
+  - **RunPod:** dollar billing on a separate account, and the credit is with E2E.
+  - **Dropping BF16 on the L4:** it's the baseline the quantized models are compared against, and "doesn't fit well on 24 GB" is itself a useful result for a client choosing hardware.

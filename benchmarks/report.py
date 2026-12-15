@@ -1,7 +1,7 @@
 """Turn benchmarks/results/ into markdown tables with latency, throughput and cost.
 
 Usage:
-    python benchmarks/report.py --price A100=189 --price L4=49 --inr-per-usd 88.5 > benchmarks/results.md
+    python benchmarks/report.py --price L4=49 --price A100=189 --inr-per-usd 88.5 > benchmarks/results.md
 
 Prices are INR per GPU-hour excluding GST, keyed by the <gpu-name> given to run.sh.
 One table per GPU and model; if the same pair was run more than once, the newest run is used.
@@ -94,6 +94,10 @@ def render_run(run: Run, hourly_inr: float | None, inr_per_usd: float | None) ->
         "| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     warnings = []
+    kv_tokens = m.get("kv_cache_tokens")
+    request_tokens = m["input_len"] + m["output_len"]
+    if kv_tokens:
+        lines[2] += f" · KV cache {kv_tokens:,} tokens ({kv_tokens // request_tokens} requests at once)"
     for users in sorted(run.results):
         r = run.results[users]
         throughput = r["output_throughput"]
@@ -106,6 +110,10 @@ def render_run(run: Run, hourly_inr: float | None, inr_per_usd: float | None) ->
             f"| {_money(inr, '₹', 2)} | {_money(with_gst(inr) if inr is not None else None, '₹', 2)} "
             f"| {_money(usd, '$', 3)} | {_money(with_gst(usd) if usd is not None else None, '$', 3)} |"
         )
+        if kv_tokens and users * request_tokens > kv_tokens:
+            warnings.append(
+                f"> ⚠️ Memory-limited at {users} users: the KV cache holds {kv_tokens // request_tokens} requests "
+                f"of {request_tokens} tokens at once, so the rest queue and their TTFT includes the wait.")
         if r.get("failed"):
             warnings.append(f"> ⚠️ {r['failed']} failed requests at {users} users; see {run.path.name}/c{users}.log")
     return "\n".join(lines + ([""] + warnings if warnings else []))

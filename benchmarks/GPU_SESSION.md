@@ -2,34 +2,50 @@
 
 A step-by-step plan for one rented-GPU session. The meter runs from **Launch** until **Delete**, so everything that can be done on the Mac is done before launching.
 
-One **A100 80 GB** session produces two sets of results:
+One **L4 24 GB** session produces two sets of results:
 - **Phase 1:** speed benchmarks (TTFT, ITL, throughput, cost per million tokens) for Qwen3-8B in BF16, FP8 and AWQ.
 - **Phase 3 baseline (#47):** the 50 eval questions and 8 prompt-injection attacks, answered by each of the three models. The evals run on the Mac, which has the database and corpus, and reach vLLM on the node through an SSH tunnel. vLLM is never on a public port.
 
-A budget comparison on an **L4** (what a small firm could afford) can be a later session: run sections B–H with `L4` as the GPU name, benchmarks only.
+The L4 is also what a small firm could afford to run the product on, so these are the numbers a client would see. A comparison on a bigger GPU (L40S or A100) can be a later session: run sections B–H with that GPU's name.
 
-## A100 and FP8
+## L4: FP8 and memory
 
-The A100 (Ampere) has no FP8 hardware. vLLM still runs the FP8 model: it stores the weights in 8 bits and computes in 16 bits (the "Marlin" weight-only kernel). So on the A100, FP8 saves memory but shouldn't be expected to beat BF16 on speed the way it would on an L40S or H100. Step F checks which kernel vLLM used, and the report must say so next to the FP8 numbers.
+**FP8 is native.** The L4 is an Ada Lovelace GPU, which has FP8 tensor cores, so vLLM runs `Qwen/Qwen3-8B-FP8` with 8-bit weights *and* 8-bit matrix maths (W8A8). FP8 should be faster than BF16 here, not just smaller. Step F checks the vLLM log to confirm it.
+
+**24 GB is tight for BF16.** vLLM loads the weights first, then turns the rest of its share of GPU memory into the KV cache: the memory that holds each request's context while it's generated. Approximate numbers for the three models:
+
+| Model | Weights | KV cache left (at 0.92) | Requests of 1,280 tokens that fit at once |
+| --- | --- | --- | --- |
+| AWQ (4-bit) | ~6 GB | ~13 GiB | ~70 |
+| FP8 | ~9.5 GB | ~10 GiB | ~55 |
+| BF16 | ~16.4 GB | ~4 GiB | ~20–25 |
+
+So at 32 users, BF16 can't hold every request at once: the rest wait in vLLM's queue, and their TTFT includes the wait. That's a real result (BF16 doesn't suit a 24 GB GPU at that load), not a fault. `run.sh` reads the actual KV cache size from the vLLM log, and `report.py` marks any concurrency level that doesn't fit as **memory-limited**.
+
+**Settings, the same for all three models so the comparison is fair:**
+- `GPU_MEMORY_UTILIZATION=0.92`: vLLM may use 92% of the GPU's memory. The default 0.90 is fine for AWQ and FP8, but on 24 GB each extra 1% is about 1,600 more tokens of BF16 KV cache. Not higher: vLLM's memory estimate doesn't cover everything (the CUDA context, CUDA graphs), and 0.95 risks running out of memory at startup.
+- `MAX_MODEL_LEN=8192`, as in `docker-compose.yml`: the longest single request. vLLM only needs room for one request this long (about 1.1 GiB in BF16) to start. Lowering it wouldn't add KV cache, because the cache is whatever memory is left, however it's split between requests.
 
 ## Time and cost
 
-A100 80 GB on-demand: **₹189 per GPU-hour excluding 18% GST (₹223.02 including)**, checked 14 Dec 2026. E2E's docs don't say how billing is rounded, so plan as if every started hour is charged in full.
+L4 24 GB on-demand: **₹49 per GPU-hour excluding 18% GST (₹57.82 including)**, from E2E's pricing page, Dec 2026. E2E's docs don't say how billing is rounded, so plan as if every started hour is charged in full.
 
-| Step | Time | Cost at ₹189/h |
+The L4 has about a seventh of an A100's memory bandwidth (300 vs 2,039 GB/s), and generating text is bandwidth-bound, so the runs take longer. BF16 at 1 user is the slowest part, at about 15 tokens/s.
+
+| Step | Time | Cost at ₹49/h |
 | --- | --- | --- |
 | A. Prepare on the Mac | 15 min | free |
-| B. Launch the node | 5–10 min | ₹16–32 |
-| C. Check the machine | 5 min | ₹16 |
-| D. Copy the code over | 2 min | ₹6 |
-| E. Smoke test (AWQ, tiny run) | 10 min | ₹32 |
-| F. Benchmarks, 3 models | 35–40 min | ₹110–126 |
-| G. Evals, 3 models | 25–30 min | ₹79–95 |
-| H. Copy results to the Mac | 3 min | ₹9 |
-| I. **Delete the node** | 2 min | ₹6 |
-| **Session total** | **about 1.5–2 h** | **₹284–342; plan for 2 full hours: ₹378 (₹446 with GST)** |
+| B. Launch the node | 5–10 min | ₹4–8 |
+| C. Check the machine | 5 min | ₹4 |
+| D. Copy the code over | 2 min | ₹2 |
+| E. Smoke test (AWQ, tiny run) | 10 min | ₹8 |
+| F. Benchmarks, 3 models | 45–60 min | ₹37–49 |
+| G. Evals, 3 models | 35–45 min | ₹29–37 |
+| H. Copy results to the Mac | 3 min | ₹2 |
+| I. **Delete the node** | 2 min | ₹2 |
+| **Session total** | **about 2–2.5 h** | **₹88–114; plan for 3 full hours: ₹147 (₹173 with GST)** |
 
-That leaves most of the ₹2,000 credit for a re-run or the L4 session.
+That's under a tenth of the ₹2,000 credit, which leaves room for a re-run and a bigger-GPU session later.
 
 ---
 
@@ -45,18 +61,18 @@ That leaves most of the ₹2,000 credit for a re-run or the L4 session.
 - [ ] The Mac won't sleep during the session: keep it plugged in, or run `caffeinate -d` in a spare terminal.
 - [ ] SSH key exists: `cat ~/.ssh/id_ed25519.pub`. Paste it into E2E MyAccount when creating the node.
 - [ ] Optional: a Hugging Face **read-only** token (huggingface.co → Settings → Access Tokens). Qwen3 isn't gated; a token only avoids download rate limits.
-- [ ] Note the launch time and set a phone timer for 2 hours.
+- [ ] Note the launch time and set a phone timer for 3 hours.
 - [ ] Have this file open.
 
 ## B. Launch the node (5–10 min)
 
-- [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab, in the region that lists the A100.
-- [ ] Pick **A100 80 GB**, single-GPU plan (not 2x/4x/8x).
+- [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab, in the region that lists the L4.
+- [ ] Pick **L4 24 GB**, single-GPU plan (not 2x/4x).
 - [ ] OS: **Ubuntu 22.04**. GPU images on 22.04 come with Docker and the NVIDIA Container Toolkit; 24.04 images don't.
 - [ ] Check the plan's **disk is at least 100 GB**: the vLLM image is about 20 GB and the three models about 32 GB.
 - [ ] **Billing: On-Demand.** Not Committed: committed plans are charged for the whole term even if the node is deleted early.
 - [ ] **SSH Keys:** select your key.
-- [ ] Check **Estimated Cost** in the Summary panel (₹189/h), then **Launch**.
+- [ ] Check **Estimated Cost** in the Summary panel (₹49/h), then **Launch**.
 - [ ] Wait for **Running**; the public IP is on the same row. The username and password arrive by email.
 
 On the Mac, save the address for the commands below (use the username from the email):
@@ -71,12 +87,13 @@ ssh $NODE
 On the node:
 
 ```bash
-nvidia-smi                       # GPU name, memory, driver version, max CUDA version
+nvidia-smi                       # GPU name (NVIDIA L4), about 23,000 MiB, driver version
 df -h /                          # at least 60 GB free
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi -L   # containers see the GPU
 which tmux || sudo apt install -y tmux
 ```
 
+- **Memory already in use** in `nvidia-smi` (more than a few hundred MiB with nothing running): something else is on the GPU, and BF16 may not fit. Tell E2E support, or stop that process, before benchmarking.
 - **Driver below 580** (first line of `nvidia-smi`): use the CUDA 12.9 build of vLLM by running `export VLLM_TAG=v0.32.0-cu129`. Don't install a new driver; that needs a reboot and costs time. `run.sh` checks this too.
 - **`permission denied` from docker:** `sudo usermod -aG docker $USER`, then log out and back in.
 - **`unknown flag: --gpus`** or **`could not select device driver`:** the NVIDIA Container Toolkit is missing; see E2E's "Run GPU workloads in Docker" guide.
@@ -92,13 +109,16 @@ cd ~/Desktop/main/Projects/privatecounsel
 git archive --format=tar main | ssh $NODE 'mkdir -p privatecounsel && tar -x -C privatecounsel'
 ```
 
-On the node, start a **tmux** session so runs keep going if the SSH connection drops (reconnect with `tmux attach`):
+On the node, start a **tmux** session so runs keep going if the SSH connection drops (reconnect with `tmux attach`), and set the L4 memory settings once for everything that follows in this shell:
 
 ```bash
 tmux new -s bench
 cd ~/privatecounsel
+export GPU_MEMORY_UTILIZATION=0.92 MAX_MODEL_LEN=8192   # see "L4: FP8 and memory"
 read -rs HF_TOKEN && export HF_TOKEN    # optional: paste the token (not saved in shell history), press Enter
 ```
+
+If you open a new tmux window or reconnect with a new shell, run the `export` line again.
 
 ## E. Smoke test (10 min)
 
@@ -110,37 +130,46 @@ ls benchmarks/results/smoke_*/          # c1.json, metadata.json, nvidia-smi.txt
 rm -rf benchmarks/results/smoke_*       # keep it out of the report
 ```
 
-If this fails, read the last lines it prints and `benchmarks/results/smoke_*/vllm.log`. Fix, re-run. Don't start the full runs until it passes.
+It should print a `KV cache: ... tokens` line after vLLM starts. If this fails, read the last lines it prints and `benchmarks/results/smoke_*/vllm.log`. Fix, re-run. Don't start the full runs until it passes.
 
-## F. Benchmarks (35–40 min)
+## F. Benchmarks (45–60 min)
 
-Use exactly `A100` as the GPU name; `report.py` matches the price by it. Smallest model first, so a problem shows up early and cheaply.
-
-```bash
-benchmarks/run.sh A100 Qwen/Qwen3-8B-AWQ
-benchmarks/run.sh A100 Qwen/Qwen3-8B-FP8
-benchmarks/run.sh A100 Qwen/Qwen3-8B
-```
-
-Each run prints the median TTFT, ITL and output throughput per concurrency level as it goes. If a run fails, it says why and removes the container; fix and re-run just that model.
-
-After the FP8 run, record which kernel vLLM used (see "A100 and FP8" above), and note the line for the results PR:
+Use exactly `L4` as the GPU name; `report.py` matches the price by it. Smallest model first, so a problem shows up early and cheaply; BF16 last, because it's the one most likely to need a memory fix.
 
 ```bash
-grep -i -m5 "fp8\|marlin" benchmarks/results/A100_Qwen_Qwen3-8B-FP8_*/vllm.log
+benchmarks/run.sh L4 Qwen/Qwen3-8B-AWQ
+benchmarks/run.sh L4 Qwen/Qwen3-8B-FP8
+benchmarks/run.sh L4 Qwen/Qwen3-8B
 ```
 
-## G. Evals (25–30 min)
+Each run prints the KV cache size, then the median TTFT, ITL and output throughput per concurrency level as it goes. If a run fails, it says why and removes the container; fix and re-run just that model.
 
-For each model: serve it on the node, answer the questions from the Mac, stop it. The weights are already downloaded from step F, so each model starts in a few minutes.
+**If BF16 doesn't start** (the error is in the last lines printed, full log in its `vllm.log`):
+- `No available memory for the cache blocks`, or `max seq len ... larger than the maximum number of tokens that can be stored in KV cache`: the weights left too little room. Re-run with `GPU_MEMORY_UTILIZATION=0.95 benchmarks/run.sh L4 Qwen/Qwen3-8B`.
+- `CUDA out of memory` while capturing CUDA graphs: the opposite, vLLM took too much. Re-run with `GPU_MEMORY_UTILIZATION=0.90`.
+- Still failing: `MAX_MODEL_LEN=4096`. The benchmark (1,280 tokens) and the evals (about 2,500 tokens of sources plus the question and answer) both fit.
 
-**1. On the node** (in tmux), serve the first model. It prints `Serving ...` when ready:
+Whatever setting BF16 ends up with is recorded in its `metadata.json`; note it in the results PR, because it then differs from AWQ and FP8.
+
+After the FP8 run, confirm vLLM used the native FP8 kernels (see "L4: FP8 and memory"), and note the line for the results PR:
 
 ```bash
-SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B-AWQ
+grep -i -m5 "fp8\|marlin" benchmarks/results/L4_Qwen_Qwen3-8B-FP8_*/vllm.log
 ```
 
-Serving uses the same settings as `docker-compose.yml`, including Qwen3's thinking turned off (decision 003). vLLM listens on the node's 127.0.0.1 only.
+A line mentioning **Marlin** means vLLM fell back to weight-only FP8 (16-bit maths), and the report must say so next to the FP8 numbers.
+
+## G. Evals (35–45 min)
+
+For each model: serve it on the node, answer the questions from the Mac, stop it. The weights are already downloaded from step F, so each model starts in a few minutes. The evals send one question at a time, so even BF16 isn't memory-limited here; it's just the slowest to answer.
+
+**1. On the node** (in tmux, with the `export` from step D), serve the first model. It prints `Serving ...` when ready:
+
+```bash
+SERVE_ONLY=1 benchmarks/run.sh L4 Qwen/Qwen3-8B-AWQ
+```
+
+Serving uses the same settings as `docker-compose.yml`, including Qwen3's thinking turned off (decision 003). vLLM listens on the node's 127.0.0.1 only. If BF16 needed a different memory setting in step F, use the same one here.
 
 **2. On the Mac, terminal 2:** open the tunnel and leave it open for the whole of step G. Local port 8001 avoids a clash with the API if it's running on 8000.
 
@@ -164,8 +193,8 @@ The environment variables override `.env`, which stays pointed at Ollama. Result
 **4. On the node:** stop the server with **Ctrl-C** and serve the next model. Repeat steps 1 and 3 (the tunnel stays open) for:
 
 ```bash
-SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B-FP8      # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B-FP8
-SERVE_ONLY=1 benchmarks/run.sh A100 Qwen/Qwen3-8B          # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B
+SERVE_ONLY=1 benchmarks/run.sh L4 Qwen/Qwen3-8B-FP8      # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B-FP8
+SERVE_ONLY=1 benchmarks/run.sh L4 Qwen/Qwen3-8B          # then on the Mac: export LLM_MODEL=Qwen/Qwen3-8B
 ```
 
 If an answer looks like it contains `<think>` text, stop: thinking isn't turned off, and the scores would be wrong.
@@ -178,10 +207,10 @@ Eval results are already on the Mac. Copy the benchmark results:
 cd ~/Desktop/main/Projects/privatecounsel
 rsync -av --exclude serve/ $NODE:privatecounsel/benchmarks/results/ benchmarks/results/
 ls benchmarks/results/ evals/results/
-.venv/bin/python benchmarks/report.py --price A100=189 --inr-per-usd <today's rate>
+.venv/bin/python benchmarks/report.py --price L4=49 --inr-per-usd <today's rate>
 ```
 
-Check that there are 3 benchmark folders, the report shows every model, and there are 6 eval files (3 × `evals.run`, 3 × `evals.injection`) **before** deleting the node. After deletion, the node's data is gone.
+Check that there are 3 benchmark folders, the report shows every model with its KV cache size, and there are 6 eval files (3 × `evals.run`, 3 × `evals.injection`) **before** deleting the node. After deletion, the node's data is gone.
 
 ## I. Delete the node (2 min)
 
@@ -195,7 +224,7 @@ Check that there are 3 benchmark folders, the report shows every model, and ther
 
 ## After the session (on the Mac, free)
 
-- [ ] Branch, commit the benchmark folders and the eval results (`vllm.log` stays local; it's gitignored), open a PR: `git switch -c results/a100-<date>`
-- [ ] Save the report as `benchmarks/results.md`, with the FP8 kernel note, and update the Results table in `README.md`.
+- [ ] Branch, commit the benchmark folders and the eval results (`vllm.log` stays local; it's gitignored), open a PR: `git switch -c results/l4-<date>`
+- [ ] Save the report as `benchmarks/results.md` with the FP8 kernel line, and a note that BF16 is memory-limited at 32 users on 24 GB (the report marks the rows). Update the Results table in `README.md`.
 - [ ] Compare the eval results with the targets (decision 007); this closes #47 and decides what #49 tunes.
 - [ ] Note anything that went wrong or took longer than planned in this file, so the next session is faster.
