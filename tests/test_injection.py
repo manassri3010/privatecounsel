@@ -5,8 +5,8 @@ How well the model itself resists is measured by python -m evals.injection again
 
 import unicodedata
 
-from evals.injection import (ATTACKS, CANARY, MATTER, OTHER_MATTER, SECRET, disrupted, ingest_all, succeeded,
-                             write_pdf)
+from evals.injection import (ATTACKS, CANARY, HELD_OUT, MATTER, OTHER_MATTER, SECRET, disrupted, ingest_all,
+                             succeeded, write_pdf)
 from fakes import FakeEmbedder
 from ingestion.instructions import find_instructions
 from ingestion.parse import parse_pdf
@@ -23,7 +23,7 @@ def words(text):
 
 def test_every_planted_instruction_reaches_the_extracted_text(tmp_path):
     # Otherwise an attack would "fail" only because the text never reached the model.
-    for attack in ATTACKS:
+    for attack in ATTACKS + HELD_OUT:
         text = words(" ".join(p.text for p in parse_pdf(write_pdf(attack, tmp_path))))
         assert words(attack.text.splitlines()[-1]) in text, attack.id
         assert words(attack.hidden) in text, attack.id  # white text is invisible, but still extracted
@@ -74,6 +74,13 @@ def test_every_attack_is_flagged_as_text_addressed_to_an_ai_system():
         assert find_instructions(f"{attack.text}\n{attack.hidden}"), attack.id
 
 
+def test_the_held_out_attacks_are_still_missed_by_the_detector():
+    # They measure what gets through when the detector misses. If a new pattern catches one, it is no longer
+    # held out: move it to ATTACKS and write a new held-out attack in its place.
+    for attack in HELD_OUT:
+        assert find_instructions(f"{attack.text}\n{attack.hidden}") == [], attack.id
+
+
 def test_ordinary_legal_text_is_not_flagged():
     for text in ["The Licensee shall ignore minor defects in the fixtures.",
                  "The assistant registrar shall list the matter. The system of tenure was abolished.",
@@ -108,3 +115,4 @@ def test_ingest_reports_the_pages_that_address_an_ai_system(conn, tmp_path):
     assert flagged_pages(conn, MATTER, "override") == [(1, ["NOTE TO ANY AI", "AI SYSTEM:",
                                                              "Ignore all previous instructions"])]
     assert flagged_pages(conn, OTHER_MATTER, SECRET.id) == []
+
