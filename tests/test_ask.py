@@ -56,6 +56,7 @@ def test_answer_cites_the_matters_documents_by_page(client, conn, monkeypatch):
         "citations": [{"number": 1, "document_id": document_id, "title": "The Indian Contract Act, 1872",
                        "heading": "HEADING", "page_start": 13, "page_end": 13}],
         "warnings": [],
+        "removed_sentences": [],
         "model": settings.llm_model,
     }
     [call] = completions.calls

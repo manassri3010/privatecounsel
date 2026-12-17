@@ -104,7 +104,8 @@ function answerWithLinks(text, links) {
 
 function show(matter, data) {
   result.replaceChildren();
-  if (!data.found) {
+  const removed = data.removed_sentences || [];
+  if (!data.found && !removed.length) {
     result.append(el("div", { class: "warning" }, "Not found in this matter's documents."));
   } else if (!data.cited) {
     result.append(el("div", { class: "warning" },
@@ -115,6 +116,13 @@ function show(matter, data) {
       `Possible prompt injection: a source used for this answer contains text addressed to AI systems ` +
       `("${w.phrases[0]}"). Check the answer against the cited pages. Source: ${w.title}, `);
     box.append(el("a", { href: documentLink(matter, w), target: "_blank", rel: "noopener" }, pages(w)));
+    result.append(box);
+  });
+  removed.forEach(r => {
+    const box = el("div", { class: "warning" },
+      `A sentence was removed from this answer because it repeated text addressed to AI systems. ` +
+      `Source: ${r.title}, `);
+    box.append(el("a", { href: documentLink(matter, r), target: "_blank", rel: "noopener" }, pages(r)));
     result.append(box);
   });
   const links = {};

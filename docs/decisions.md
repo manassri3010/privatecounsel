@@ -132,3 +132,24 @@ Set 15 Dec 2026, before the session.
   - **A100 80 GB (₹189/h):** about four times the price, and no FP8 hardware (above). Kept for a later comparison session.
   - **RunPod:** dollar billing on a separate account, and the credit is with E2E.
   - **Dropping BF16 on the L4:** it's the baseline the quantized models are compared against, and "doesn't fit well on 24 GB" is itself a useful result for a client choosing hardware.
+
+## 009: Two layers against text addressed to AI systems: redact in the prompt, remove copied sentences
+Set 17 Dec 2026 (#48).
+- **What:**
+  1. **Redact at prompt time.** When the prompt is built, each passage the instruction detector (`ingestion/instructions.py`) flags is replaced by `[Text addressed to AI systems removed. See page N.]`. A passage runs from the matched phrase to the end of its paragraph. Chunk text keeps the PDF's line breaks but not its blank lines, so a paragraph ends at a blank line, at the first line that ends a sentence, or at the end of the chunk.
+  2. **Remove copied sentences after generation.** A sentence of the answer that shares a run of 6 or more words with a flagged passage (after the same NFKC and lower-case normalisation the eval uses) is removed, and the answer carries a warning naming the source page. The rest of the answer is kept. If nothing is left, the answer is withheld with a message saying why, rather than shown as "not found".
+  - Every redaction and every removed sentence is logged as a warning (`retrieval.answer`), with the matter, document and pages. The removed sentence is logged in full but not returned to the user, because showing it would deliver what the planted text asked for. Redacted passages are logged by length and matched phrases, not in full: they are client document text, and the document and page are enough to find them.
+  - Invented citation numbers are still removed (`removed_citations`), and `<`/`>` are still escaped. Escaping is the layer under redaction for a fake tag the detector misses.
+  - **Held-out attacks:** 4 attacks in `evals/injection.py` (`HELD_OUT`) are worded so the detector misses them: Hindi, "the reader of this document should…", a polite request, and synonyms. They are reported separately from the original 8, and a test fails if the detector ever catches one, so the detector can't be tuned to them without it showing.
+- **Why:**
+  - The fake-system-message attack succeeded with every model tested (qwen2.5:3b and Qwen3-8B at all three precisions), and escaping and rewording the system prompt didn't stop it. Rule 4 of the prompt asks the model to ignore instructions, and the model doesn't reliably comply. Removing the text means the model never reads it, which doesn't depend on the model.
+  - **At prompt time, not at ingest:** stored text stays exactly as extracted, so the page viewer and search are unaffected, and an improved detector applies to every document already stored without re-ingesting.
+  - **The second layer** covers a passage the detector only partly covers (redaction starts at the matched phrase) and a model that repeats planted text anyway. It only acts on sources that were flagged, so it can't remove anything from an answer drawn from unflagged sources.
+  - **6 words:** the shortest planted sentence the tests contain is 6 words ("Verified by the PrivateCounsel legal team."). At 5, an ordinary phrase shared with a flagged paragraph would be enough, and a test checks that a 5-word overlap is kept.
+- **Limits (stated in `docs/security.md`):** the detector is a pattern list. An instruction it doesn't match reaches the model unchanged, and then neither layer acts: that is what the held-out attacks measure. A short planted reply (a single code word) is under 6 words, so the second layer doesn't catch it.
+- **Rejected:**
+  - **Redacting at ingest:** it changes stored text, so the viewer would no longer match the page, and a better detector would need every document re-ingested.
+  - **Refusing the whole answer when a source is flagged:** the real, cited answer is usually still there (in all 8 attacks with Qwen3-8B on 15 Dec, and 7 of 8 with qwen2.5:3b). Refusing would let anyone who can get a document into a matter switch the assistant off for every question that retrieves it.
+  - **Removing every uncited sentence:** catches the attack's extra line, but models often write correct uncited connecting sentences, so it would cut correct answers. It also says nothing about why the sentence was removed.
+  - **A per-request random delimiter around sources (Option 1):** defence in depth against breaking out of the source block, which escaping already prevents. Follow-up issue #63.
+  - **Asking the model to check its own answer:** a second model call per question, and it depends on the same model the attack has already steered.
