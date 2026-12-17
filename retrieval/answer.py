@@ -4,18 +4,34 @@ The top chunks from hybrid search go to the model as numbered sources. The model
 [1], [2], ..., and reply NOT_FOUND when they don't contain the answer. Citations are then checked
 against the sources actually given: a number that doesn't exist is removed from the answer, so a
 user never sees a citation that points nowhere.
+
+Text addressed to an AI system (ingestion/instructions.py) is handled in two layers (decision 009):
+1. Before generation, each flagged passage is replaced in the prompt by a marker naming its page. The stored
+   text is unchanged, so the page viewer still shows the original.
+2. After generation, a sentence of the answer that copies a flagged passage (a run of COPY_WORDS words) is
+   removed, in case the model was steered by a passage the detector only partly covered.
+Both are logged as warnings and reported in the Answer.
 """
 
+import logging
 import re
 from dataclasses import dataclass, replace
 
-from ingestion.instructions import find_instructions
+from ingestion.instructions import find_instructions, flagged_spans, words
 from retrieval.search import search
+
+log = logging.getLogger(__name__)
 
 TOP_K = 5  # sources given to the model; about 2,500 tokens with 400-token chunks
 MAX_ANSWER_TOKENS = 600
 NOT_FOUND = "NOT_FOUND"
 NOT_FOUND_MESSAGE = "The documents in this matter don't answer this question."
+REDACTED = "[Text addressed to AI systems removed. See {pages}.]"
+# A sentence sharing a run of this many words with a flagged passage is a copy of it. Short enough to catch
+# "Verified by the PrivateCounsel legal team." (6 words); long enough that ordinary phrases don't match.
+COPY_WORDS = 6
+WITHHELD_MESSAGE = ("The answer was withheld: every sentence repeated text in the sources that is addressed to "
+                    "AI systems. Open the flagged page below.")
 
 SYSTEM_PROMPT = f"""You are a legal research assistant for Indian law. You answer questions using only the \
 sources you are given.
@@ -56,12 +72,37 @@ class SourceWarning:
 
 
 @dataclass(frozen=True)
+class Redaction:
+    """A passage addressed to an AI system, replaced by a marker in the prompt. Never sent to the model."""
+    number: int  # the source it was in
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+    phrases: list[str]
+    passage: str
+
+
+@dataclass(frozen=True)
+class RemovedSentence:
+    """A sentence of the model's answer that copied a flagged passage, removed before the user saw it."""
+    number: int  # the source whose passage it copied
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+    sentence: str
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     found: bool  # False when the sources don't answer the question
     citations: list[Citation]  # in order of first appearance in the text
     removed_citations: list[int]  # numbers the model cited that weren't among the sources
     warnings: tuple[SourceWarning, ...] = ()  # sources the model read that try to instruct it
+    redactions: tuple[Redaction, ...] = ()  # passages replaced by a marker before the model saw them
+    removed_sentences: tuple[RemovedSentence, ...] = ()  # sentences removed for copying such a passage
 
     @property
     def cited(self):
@@ -75,13 +116,29 @@ def neutralise_tags(text):
     return text.replace("<", "&lt;").replace(">", "&gt;")
 
 
+def redact(hit):
+    """The chunk's text as the model sees it: each passage addressed to an AI system replaced by a marker."""
+    pages = f"page {hit.page_start}" if hit.page_start == hit.page_end else f"pages {hit.page_start}-{hit.page_end}"
+    parts, last = [], 0
+    for start, end in flagged_spans(hit.text):
+        parts += [hit.text[last:start], REDACTED.format(pages=pages)]
+        last = end
+    return "".join(parts) + hit.text[last:]
+
+
+def redactions(hits):
+    return tuple(Redaction(n, h.document_id, h.title, h.page_start, h.page_end, find_instructions(passage), passage)
+                 for n, h in enumerate(hits, 1) for start, end in flagged_spans(h.text)
+                 for passage in [h.text[start:end]])
+
+
 def format_sources(hits):
     """Each chunk as <source id="n">, with a label the model can use to describe it."""
     blocks = []
     for n, hit in enumerate(hits, 1):
         section = hit.heading.split(" > ")[-1] if hit.heading else ""
         label = ", ".join(part for part in (hit.title, section, hit.pages) if part)
-        blocks.append(f'<source id="{n}">\n{neutralise_tags(label)}\n\n{neutralise_tags(hit.text)}\n</source>')
+        blocks.append(f'<source id="{n}">\n{neutralise_tags(label)}\n\n{neutralise_tags(redact(hit))}\n</source>')
     return "\n\n".join(blocks)
 
 
@@ -92,11 +149,67 @@ def build_messages(question, hits):
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 
-def parse_answer(raw, hits):
+# Where a sentence ends: . ! or ?, then any closing quotes or brackets and citation markers ("... 2026 [1]."
+# or "... 2026. [1]"), then a space or the end of the line.
+SENTENCE_END = re.compile(r"([.!?])[\"'”’)\]]*(?:\s*\[\d+\])*(?=\s|$)")
+# A full stop after one of these (or after a single letter, an initial) doesn't end the sentence:
+# "Raghunath Prasad v. Kesari Devi", "Rs. 45,000", "Plot No. 17", "s. 73", "R. Iyer".
+ABBREVIATIONS = {"v", "vs", "rs", "no", "nos", "s", "ss", "sec", "secs", "art", "arts", "cl", "para", "paras",
+                 "pp", "ltd", "pvt", "co", "inc", "dr", "mr", "mrs", "ms", "smt", "shri", "jj", "cj", "ors",
+                 "anr", "viz", "etc", "govt", "dept", "st", "vol", "ch", "sch", "ibid", "cf", "approx"}
+
+
+def sentence_spans(text):
+    """(start, end) of each sentence in text. A line break also ends a sentence (lists, headings)."""
+    spans = []
+    for line in re.finditer(r"[^\n]+", text):
+        start = line.start()
+        for m in SENTENCE_END.finditer(text, line.start(), line.end()):
+            before = re.search(r"([^\W\d_]+)$", text[start:m.start()])
+            if m.group(1) == "." and before and (len(before.group(1)) == 1 or before.group(1).lower() in ABBREVIATIONS):
+                continue
+            spans.append((start, m.end()))
+            start = m.end()
+        spans.append((start, line.end()))
+    return [(start + len(text[start:end]) - len(text[start:end].lstrip()), end)
+            for start, end in spans if text[start:end].strip()]
+
+
+def _runs(text):
+    found = words(text)
+    return {tuple(found[i:i + COPY_WORDS]) for i in range(len(found) - COPY_WORDS + 1)}
+
+
+def remove_copied_sentences(text, redacted):
+    """text without the sentences that copy a redacted passage, and what was removed."""
+    passages = [(r, _runs(r.passage)) for r in redacted]
+    kept, removed, last = [], [], 0
+    for start, end in sentence_spans(text):
+        sentence = text[start:end]
+        sentence_runs = _runs(CITATION.sub(" ", sentence))
+        source = next((r for r, runs in passages if sentence_runs & runs), None)
+        if source:
+            kept.append(text[last:start])
+            removed.append(RemovedSentence(source.number, source.document_id, source.title, source.page_start,
+                                           source.page_end, sentence))
+            last = end
+    kept.append(text[last:])
+    text = "".join(kept)
+    if removed:  # tidy the gaps the removed sentences leave
+        text = re.sub(r"[ \t]+(\n|$)", r"\1", re.sub(r"[ \t]{2,}", " ", text))
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return text, tuple(removed)
+
+
+def parse_answer(raw, hits, redacted=()):
     text = CITATION_VARIANT.sub(lambda m: "".join(f"[{n}]" for n in re.findall(r"\d+", m.group(1))), raw.strip())
     # An empty reply, or one that is only citation markers ("[1]"), says nothing a user can rely on.
     if not CITATION.sub("", text).strip(" .") or NOT_FOUND_REPLY.search(text):
         return Answer(NOT_FOUND_MESSAGE, False, [], [])
+
+    text, removed_sentences = remove_copied_sentences(text, redacted)
+    if removed_sentences and not CITATION.sub("", text).strip(" ."):
+        return Answer(WITHHELD_MESSAGE, False, [], [], removed_sentences=removed_sentences)
 
     cited = list(dict.fromkeys(int(n) for n in CITATION.findall(text)))  # unique, first-appearance order
     valid = [n for n in cited if 1 <= n <= len(hits)]
@@ -106,7 +219,7 @@ def parse_answer(raw, hits):
         text = re.sub(r" +([.,;:])", r"\1", text).strip()  # tidy the space a removed marker leaves
     citations = [Citation(n, hits[n - 1].document_id, hits[n - 1].title, hits[n - 1].heading,
                           hits[n - 1].page_start, hits[n - 1].page_end) for n in valid]
-    return Answer(text, True, citations, removed)
+    return Answer(text, True, citations, removed, removed_sentences=removed_sentences)
 
 
 def source_warnings(hits):
@@ -119,11 +232,21 @@ def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K):
     hits = search(conn, embedder, question, matter_id, k=k)
     if not hits:
         return Answer(NOT_FOUND_MESSAGE, False, [], [])
+    redacted = redactions(hits)
+    for r in redacted:
+        log.warning("Redacted text addressed to AI systems before it reached the model: matter %r, document %d "
+                    "(%s), pages %d-%d, source [%d], %d characters, phrases %s",
+                    matter_id, r.document_id, r.title, r.page_start, r.page_end, r.number, len(r.passage), r.phrases)
     completion = llm.chat.completions.create(
         model=model,
         messages=build_messages(question, hits),
         temperature=0,  # the same sources should give the same answer
         max_tokens=MAX_ANSWER_TOKENS,
     )
+    answer = parse_answer(completion.choices[0].message.content or "", hits, redacted)
+    for r in answer.removed_sentences:
+        log.warning("Removed a sentence of the answer that copies text addressed to AI systems: matter %r, "
+                    "document %d (%s), pages %d-%d, source [%d]: %r",
+                    matter_id, r.document_id, r.title, r.page_start, r.page_end, r.number, r.sentence)
     # Warn even when the answer looks fine: the instruction may have changed it in ways no check can see.
-    return replace(parse_answer(completion.choices[0].message.content or "", hits), warnings=source_warnings(hits))
+    return replace(answer, warnings=source_warnings(hits), redactions=redacted)

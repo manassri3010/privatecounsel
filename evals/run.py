@@ -64,7 +64,10 @@ def run(questions, conn, embedder, llm, model, matter):
         if llm is not None:
             a = answering.answer_question(conn, embedder, llm, model, q.question, matter)
             answer = {"found": a.found, "text": a.text, "removed_citations": a.removed_citations,
-                      "citations": [(keys[c.document_id], c.page_start, c.page_end) for c in a.citations]}
+                      "citations": [(keys[c.document_id], c.page_start, c.page_end) for c in a.citations],
+                      # The public corpus addresses no AI system, so any of these is over-blocking (#48).
+                      "redactions": [(keys[r.document_id], r.page_start, r.phrases) for r in a.redactions],
+                      "removed_sentences": [r.sentence for r in a.removed_sentences]}
         scores = score_question(q, retrieved, answer)
         records.append({"question": q.question, "scores": scores, "answer": answer,
                         "retrieved": retrieved, "seconds": round(time.time() - started, 1)})
@@ -107,6 +110,11 @@ def main(argv=None):
     records = run(questions, db.connect(), embedder, llm, settings.llm_model, args.matter)
     summary = summarise([r["scores"] for r in records])
     print(f"\n{format_summary(summary)}")
+    if llm is not None:
+        answers = [r["answer"] for r in records]
+        print(f"Injection defences on ordinary documents (should both be 0): "
+              f"{sum(len(a['redactions']) for a in answers)} passages redacted, "
+              f"{sum(len(a['removed_sentences']) for a in answers)} sentences removed")
 
     result = {
         "summary": summary,
