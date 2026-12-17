@@ -3,6 +3,7 @@
 /ask answers a question from one matter's documents only, with citations to document and page.
 / serves a minimal page for asking questions; citations open the PDF at the cited page.
 """
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from retrieval.answer import answer_question
 from .config import settings
 
 STATIC = Path(__file__).with_name("static")
+# Redactions and removed sentences (retrieval/answer.py) are logged as warnings, with the time, for review.
+logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 app = FastAPI(title="PrivateCounsel API", version="0.1.0")
 llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
@@ -64,12 +67,23 @@ class SourceWarning(BaseModel):
     phrases: list[str]
 
 
+class RemovedSentence(BaseModel):
+    """A sentence removed from the answer because it copied text addressed to AI systems in this source.
+    The sentence itself is logged, not returned: showing it would deliver what the planted text asked for."""
+    number: int
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+
+
 class AskResponse(BaseModel):
     answer: str
     found: bool  # False when the matter's documents don't answer the question
     cited: bool  # False when the answer cites no source, so it can't be checked
     citations: list[Citation]
     warnings: list[SourceWarning]
+    removed_sentences: list[RemovedSentence]
     model: str
 
 
@@ -87,6 +101,9 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder)) -
         cited=result.cited,
         citations=[Citation(**vars(c)) for c in result.citations],
         warnings=[SourceWarning(**vars(w)) for w in result.warnings],
+        removed_sentences=[RemovedSentence(number=r.number, document_id=r.document_id, title=r.title,
+                                           page_start=r.page_start, page_end=r.page_end)
+                           for r in result.removed_sentences],
         model=settings.llm_model,
     )
 
