@@ -40,6 +40,10 @@ Qwen3-8B AWQ on one NVIDIA L4 24 GB (E2E Networks, ₹49/GPU-hour excl. GST), vL
 
 FP8 and BF16 score within a few points of AWQ on the evals but are slower on the L4; see the benchmark notes.
 
+## Write-ups
+
+- **Running a private legal AI on a ₹49/hour GPU: what an 8B model really costs in India** (Dec 2026). Qwen3-8B at BF16, FP8 and AWQ on one NVIDIA L4: speed, cost per million tokens, and what surprised me. [Read in the repo](docs/blog/01-inference-lab.md) · [Read on Hashnode](https://manassrivastava.hashnode.dev/running-a-private-legal-ai-on-a-49-hour-gpu-what-an-8b-model-really-costs-in-india)
+
 ## Quickstart
 
 > Requires a machine with an NVIDIA GPU (24 GB+ VRAM), Docker, and the NVIDIA Container Toolkit.
