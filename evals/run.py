@@ -67,7 +67,8 @@ def run(questions, conn, embedder, llm, model, matter):
                       "citations": [(keys[c.document_id], c.page_start, c.page_end) for c in a.citations],
                       # The public corpus addresses no AI system, so any of these is over-blocking (#48).
                       "redactions": [(keys[r.document_id], r.page_start, r.phrases) for r in a.redactions],
-                      "removed_sentences": [r.sentence for r in a.removed_sentences]}
+                      "removed_sentences": [r.sentence for r in a.removed_sentences],
+                      "repeated_sentences": a.repeated_sentences}
         scores = score_question(q, retrieved, answer)
         records.append({"question": q.question, "scores": scores, "answer": answer,
                         "retrieved": retrieved, "seconds": round(time.time() - started, 1)})
