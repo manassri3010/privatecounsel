@@ -8,7 +8,12 @@
 #   "unanswerable" (nothing in the corpus answers it; the right reply is "not found").
 # - key_facts: phrases a correct answer must contain. Each inner list holds alternative wordings;
 #   any one of them counts. Matching ignores case.
-# - also_acceptable: other passages that also answer the question, for scoring retrieval.
+# - also_acceptable: other passages that also answer the question. They count for citation precision,
+#   and for a single-source question also for retrieval. A page is acceptable if it states the proposition
+#   the expected answer relies on, as the court's holding or the statute's text: a judgment's headnote and the
+#   paragraph where the court decides the point both count, as do a judgment quoting the section and the pages
+#   a relied-on section (with its explanations and illustrations) continues on. A party's submission, a page
+#   that only mentions the section, and a table of contents don't. (Test-set review, decision 013.)
 #
 # Status: drafted from the documents; each entry still needs a human check against the cited page.
 
@@ -59,6 +64,11 @@ key_facts = [["not fraud", "is not fraud", "does not amount to fraud", "not amou
 document = "indian-contract-act-1872"
 pages = [14]
 quote = "Mere silence as to facts likely to affect the willingness"
+# Added 18 Dec 2026 (test-set review, #49): the relied-on section continues on this page.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [15]
+quote = "A sells, by auction, to B, a horse which A knows to be unsound. A says nothing to B about the horse’s unsoundness. This is not fraud in A."
 
 [[question]]
 id = "act-undue-influence-voidable"
@@ -70,6 +80,11 @@ key_facts = [["voidable"], ["option"]]
 document = "indian-contract-act-1872"
 pages = [15]
 quote = "the agreement is a contract voidable at the option of the party whose consent was so caused"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [16]
+quote = "Any such contract may be set aside either absolutely or, if the party who was entitled to avoid it has received any benefit thereunder, upon such terms and conditions as to the Court may seem just"
 
 [[question]]
 id = "act-mutual-mistake"
@@ -114,6 +129,11 @@ key_facts = [["void"], ["no suit", "cannot sue", "cannot be brought", "not be br
 document = "indian-contract-act-1872"
 pages = [19]
 quote = "Agreements by way of wager are void"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [20]
+quote = "Exception in favour of certain prizes for horse-racing.—This section shall not be deemed to render unlawful a subscription"
 
 [[question]]
 id = "act-impossibility"
@@ -195,6 +215,16 @@ key_facts = [["not maintainable"], ["declaration"]]
 document = "sc-2023-dharmin-bai-kashyap-v-babli-sahu"
 pages = [2, 9]
 quote = "seeking relief of re-counting of votes alone was not maintainable"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-dharmin-bai-kashyap-v-babli-sahu"
+pages = [1]
+quote = "filed u/s. 122, the reliefs claimed have to be in consonance with the r. 6"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-dharmin-bai-kashyap-v-babli-sahu"
+pages = [8]
+quote = "there remains no shadow of doubt that in the Election Petition filed under Section 122 of the said Act, the reliefs claimed have to be in consonance with the said Rule 6"
 
 [[question]]
 id = "sc-order-xvii-explanation"
@@ -243,6 +273,16 @@ quote = "Undertaking was given to the High Court and the breach or disobedience 
 document = "sc-2023-balwantbhai-bhandari-v-hiralal-contractor"
 pages = [35, 49, 70]
 quote = "undertaking given by a counsel"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-balwantbhai-bhandari-v-hiralal-contractor"
+pages = [2]
+quote = "would amount to “civil contempt” as defined u/s. 2(b)"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-balwantbhai-bhandari-v-hiralal-contractor"
+pages = [48]
+quote = "An undertaking or an assurance given by a lawyer based upon which the court decides upon a particular course of action would definitely fall within the confines of “undertaking”"
 
 [[question]]
 id = "sc-paid-legal-practitioner-disqualification"
@@ -254,6 +294,16 @@ key_facts = [["not violate", "do not violate", "does not violate", "no violation
 document = "sc-1954-sakhawat-ali-v-state-of-orissa"
 pages = [1]
 quote = "a paid legal practitioner on behalf of or against the Municipality is disqualified"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-1954-sakhawat-ali-v-state-of-orissa"
+pages = [6]
+quote = "violates the fundamental rights of the appellant under article 14 and article 19(1) (g)"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-1954-sakhawat-ali-v-state-of-orissa"
+pages = [7]
+quote = "would certainly have a reasonable relation to the object or purpose sought to be achieved"
 
 [[question]]
 id = "sc-time-essence-specific-performance"
@@ -265,6 +315,11 @@ key_facts = [["essential", "essence"], ["cannot be granted", "not be granted", "
 document = "sc-2022-desh-raj-v-rohtash-singh"
 pages = [1, 9]
 quote = "time-bound performance as an essential condition"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-desh-raj-v-rohtash-singh"
+pages = [11]
+quote = "there was an undue delay on behalf of the Respondent to institute the suit, the relief of specific performance cannot be granted"
 
 [[question]]
 id = "sc-reciprocal-promise-not-abandonment"
@@ -298,6 +353,16 @@ key_facts = [["admit"], ["nothing further", "no further", "need not", "not requi
 document = "sc-2022-p-ramasubbamma-v-v-vijayalakshmi"
 pages = [2, 9]
 quote = "nothing further was required to be proved"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-p-ramasubbamma-v-v-vijayalakshmi"
+pages = [1]
+quote = "thereafter no further evidence and/or proof was required"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-p-ramasubbamma-v-v-vijayalakshmi"
+pages = [3, 12]
+quote = "specifically admitted the execution of agreement to sell dated 12.04.2005 in favour of the plaintiff by accepting a substantial advance consideration"
 
 [[question]]
 id = "sc-specific-performance-third-party"
@@ -309,6 +374,11 @@ key_facts = [["third party"], ["cannot", "can not", "not possible"]]
 document = "sc-2022-raman-v-r-natarajan"
 pages = [1, 2, 7]
 quote = "compelling him to enter into an agreement with a third party"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-raman-v-r-natarajan"
+pages = [3]
+quote = "cannot be compelled by the Court, as it depended upon the will of a third party"
 
 [[question]]
 id = "sc-limitation-preliminary-issue"
@@ -320,6 +390,11 @@ key_facts = [["evidence"], ["oral arguments", "oral argument"]]
 document = "sc-2022-mongia-realty-v-manik-sethi"
 pages = [1, 2, 6]
 quote = "could not have been decided purely on the basis of oral arguments"
+# Added 18 Dec 2026 (test-set review, #49): found through a model's citation, then read against the same rule.
+[[question.also_acceptable]]
+document = "sc-2022-mongia-realty-v-manik-sethi"
+pages = [8]
+quote = "is not a pure question of law, it cannot be decided as preliminary issue"
 
 [[question]]
 id = "sc-son-challenges-father-alienation"
@@ -342,6 +417,11 @@ key_facts = [["section 42", "s.42", "s. 42"], ["jurisdiction"]]
 document = "sc-2022-east-coast-railway-v-hindustan-construction"
 pages = [1, 5]
 quote = "serious error in entertaining"
+# Added 18 Dec 2026 (test-set review, #49): found through a model's citation, then read against the same rule.
+[[question.also_acceptable]]
+document = "sc-2022-east-coast-railway-v-hindustan-construction"
+pages = [4]
+quote = "by that itself it will not confer the jurisdiction upon the High Court if otherwise, the High Court had no jurisdiction"
 
 [[question]]
 id = "sc-arbitration-section-37-scope"
@@ -372,6 +452,21 @@ quote = "which naturally arose in the usual course of things from such breach"
 document = "sc-2023-hj-baker-v-mmtc"
 pages = [1, 8]
 quote = "the market price of goods on the date of the breach, less the contract price"
+# Added 18 Dec 2026 (test-set review, #49): the relied-on section continues on this page.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [30]
+quote = "the sum, if any, by which the contract price falls short of the price for which B might have obtained 50 maunds of saltpetre"
+# Added 18 Dec 2026 (test-set review, #49): the relied-on section continues on this page.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [31]
+quote = "In estimating the compensation payable by A to B, the market price of the first of"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-hj-baker-v-mmtc"
+pages = [9]
+quote = "This is an ordinary case of contract between traders which is covered by the words"
 
 [[question]]
 id = "multi-earnest-money-forfeiture"
@@ -387,6 +482,31 @@ quote = "whether or not actual damage or loss is proved to have been caused ther
 document = "sc-2022-desh-raj-v-rohtash-singh"
 pages = [19]
 quote = "the forfeiture was justified and within the confines of reasonable compensation"
+# Added 18 Dec 2026 (test-set review, #49): the relied-on section continues on this page.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [32]
+quote = "This is a stipulation by way of penalty, and B is only entitled to recover from A such compensation as the Court considers reasonable"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-desh-raj-v-rohtash-singh"
+pages = [2]
+quote = "Forfeiture of earnest money by appellants was justified and within the confines of reasonable compensation as per s. 74 of Contract Act"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-desh-raj-v-rohtash-singh"
+pages = [16]
+quote = "to receive from the party who has broken the contract reasonable compensation not exceeding the amount so named"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-desh-raj-v-rohtash-singh"
+pages = [17]
+quote = "the court will award to the party aggrieved only reasonable compensation not exceeding the amount named or penalty stipulated"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-desh-raj-v-rohtash-singh"
+pages = [18]
+quote = "is entitled to receive reasonable compensation whether or not actual loss is proved to have been caused by such breach"
 
 [[question]]
 id = "multi-ex-parte-remedies"
@@ -402,6 +522,16 @@ quote = "ought to have issued notice to the defendants to engage another counsel
 document = "sc-2023-koushik-housing-society-v-ameena-begum"
 pages = [2, 6]
 quote = "revision under Section 115 of the CPC filed in the instant case was not maintainable"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-koushik-housing-society-v-ameena-begum"
+pages = [1]
+quote = "the defendant can avail a remedy by preferring an appeal in terms of Order XLIII r.1 CPC"
+# Added 18 Dec 2026 (test-set review, #49): found through a model's citation, then read against the same rule.
+[[question.also_acceptable]]
+document = "sc-2023-koushik-housing-society-v-ameena-begum"
+pages = [4]
+quote = "an appeal ought to have been filed before the High Court rather than a Civil Revision Petition"
 
 [[question]]
 id = "multi-condonation-of-delay"
@@ -417,6 +547,11 @@ quote = "14 years delay cannot be condoned"
 document = "sc-2024-rajneesh-kumar-v-ved-prakash"
 pages = [1, 4]
 quote = "throw the entire blame on the head of the advocate"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2024-kb-lal-v-gyanendra-pratap"
+pages = [6]
+quote = "it is not to be exercised in cases where there is gross negligence and/or want of due diligence on part of the litigant"
 
 [[question]]
 id = "multi-election-petition-affidavit"
@@ -432,6 +567,16 @@ quote = "It is sufficient if there is substantial compliance"
 document = "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan"
 pages = [1, 5, 6]
 quote = "at the very threshold"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan"
+pages = [7]
+quote = "What is mandatory, however, is that there should be substantial compliance"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh"
+pages = [6]
+quote = "non-compliance with the latter is a curable defect and would not merit dismissal at the threshold"
 
 [[question]]
 id = "multi-undue-influence"
@@ -447,6 +592,11 @@ quote = "is in a position to dominate the will of the other and uses that positi
 document = "sc-2022-sudesh-chhikara-v-ramti-devi"
 pages = [1, 6]
 quote = "deemed to have been made by fraud or coercion or undue influence"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2022-sudesh-chhikara-v-ramti-devi"
+pages = [5]
+quote = "the said transfer of property shall be deemed to have been made by fraud or coercion or under undue influence"
 
 [[question]]
 id = "multi-guarantee-surety"
@@ -477,6 +627,16 @@ quote = "All agreements are contracts if they are made by the free consent of pa
 document = "indian-contract-act-1872"
 pages = [16]
 quote = "The consideration or object of an agreement is lawful, unless"
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "indian-contract-act-1872"
+pages = [17]
+quote = "by them by fraud. The agreement is void, as its object is unlawful."
+# Added 18 Dec 2026 (test-set review, #49): found by searching the documents.
+[[question.also_acceptable]]
+document = "sc-2023-balwantbhai-bhandari-v-hiralal-contractor"
+pages = [54]
+quote = "or the court regards it as immoral, or opposed to public policy"
 
 # =================================================================================================
 # Unanswerable: nothing in the corpus answers these, so the right reply is "not found".
