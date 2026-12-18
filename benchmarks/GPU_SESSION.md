@@ -98,6 +98,7 @@ That's under a tenth of the ₹2,000 credit, which leaves room for a re-run and 
 - [ ] MyAccount → **Compute → Nodes → Add New Node → GPU** tab, in the region that lists the L4.
 - [ ] Pick **L4 24 GB**, single-GPU plan (not 2x/4x).
 - [ ] OS: **Ubuntu 22.04** if offered. GPU images on 22.04 come with Docker and the NVIDIA Container Toolkit; 24.04 images don't (step C installs them in about 3 minutes).
+  - Seen 18 Dec 2026 (Delhi-NCR, Ubuntu 22.04.5): Docker 28.2.2 and NVIDIA Container Toolkit 1.18.0 were preinstalled, but the driver was still **570** (CUDA 12.8). So the CUDA 12.9 image build in step C is needed even on this image.
 - [ ] Check the plan's **disk is at least 100 GB**: the vLLM image is about 20 GB and the three models about 32 GB.
 - [ ] **Billing: On-Demand.** Not Committed: committed plans are charged for the whole term even if the node is deleted early.
 - [ ] **SSH Keys:** select your key.
@@ -148,9 +149,12 @@ The repo is private, so instead of cloning (which would need a GitHub token on a
 On the Mac:
 
 ```bash
-cd ~/Desktop/main/Projects/privatecounsel
-git archive --format=tar main | ssh $NODE 'mkdir -p privatecounsel && tar -x -C privatecounsel'
+cd ~/code/privatecounsel
+git fetch origin
+git archive --format=tar origin/main | ssh $NODE 'mkdir -p privatecounsel && tar -x -C privatecounsel'
 ```
+
+Archive `origin/main` after a fetch rather than switching branches: it sends exactly what's merged, and leaves whatever branch and uncommitted edits the Mac has untouched (18 Dec).
 
 On the node, start a **tmux** session so runs keep going if the SSH connection drops (reconnect with `tmux attach`), and set the L4 memory settings once for everything that follows in this shell:
 
@@ -225,7 +229,7 @@ ssh -N -L 8001:127.0.0.1:8000 $NODE
 **3. On the Mac, terminal 3:** check that the tunnel reaches vLLM, then run both evals:
 
 ```bash
-cd ~/Desktop/main/Projects/privatecounsel
+cd ~/code/privatecounsel
 export LLM_BASE_URL=http://localhost:8001/v1 VLLM_API_KEY=bench-local-only
 curl -s -H "Authorization: Bearer $VLLM_API_KEY" $LLM_BASE_URL/models | head -c 200; echo   # lists the model
 
@@ -249,7 +253,7 @@ If an answer looks like it contains `<think>` text, stop: thinking isn't turned 
 Eval results are already on the Mac. Copy the benchmark results:
 
 ```bash
-cd ~/Desktop/main/Projects/privatecounsel
+cd ~/code/privatecounsel
 rsync -av --exclude serve/ $NODE:privatecounsel/benchmarks/results/ benchmarks/results/
 ls benchmarks/results/ evals/results/
 .venv/bin/python benchmarks/report.py --price L4=49 --inr-per-usd <today's rate>
