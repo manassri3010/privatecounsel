@@ -8,6 +8,35 @@ One **L4 24 GB** session produces two sets of results:
 
 The L4 is also what a small firm could afford to run the product on, so these are the numbers a client would see. A comparison on a bigger GPU (L40S or A100) can be a later session: run sections B–H with that GPU's name.
 
+## Re-run after #48 and #49: evals only, AWQ (about 1.5 h, ₹98 for 2 full hours, ₹116 with GST)
+
+Serving hasn't changed since 15 Dec, so the speed benchmarks (step F) are skipped. This session answers the eval
+questions and the injection attacks with **Qwen/Qwen3-8B-AWQ** on `main`, then tries the two #49 candidates.
+Follow the full checklist below for steps A–E, G (AWQ only), H and I, with these changes:
+
+- **A:** the corpus check must show **21 documents, 584 chunks**. If it shows 583, run `.venv/bin/python -m ingestion.ingest` first.
+- **E:** run the smoke test as written: it also downloads the image and the AWQ weights.
+- **F:** skip.
+- **G:** serve AWQ once (`SERVE_ONLY=1 benchmarks/run.sh L4 Qwen/Qwen3-8B-AWQ`), keep it running, and on the Mac run these in order. Each line is one eval run of about 10–15 minutes:
+
+  ```bash
+  export LLM_MODEL=Qwen/Qwen3-8B-AWQ
+  # 1. main as it is: the numbers for the README, #48 and #49
+  .venv/bin/python -m evals.run && .venv/bin/python -m evals.injection
+  # 2. attribution rule (a party's submission must not be reported as the court's holding)
+  .venv/bin/python -m evals.run --attribution-rule && .venv/bin/python -m evals.injection --attribution-rule
+  # 3. a mild repetition penalty (against the answer that looped)
+  .venv/bin/python -m evals.run --repetition-penalty 1.05
+  ```
+
+  Then, only if 2 and 3 each helped without hurting another target, run both together:
+  `.venv/bin/python -m evals.run --attribution-rule --repetition-penalty 1.05`.
+  The variant is in each result file's name and `settings.variant`.
+- **H:** there are no benchmark folders to copy. Check that `evals/results/` has the new files: 4 or 5 runs and 2 injection runs.
+- **I:** delete the node as soon as the evals are done.
+
+**Why 1.05:** the penalty lowers the chance of any token already in the prompt or the answer, and the sources are in the prompt. A strong one would push the model away from quoting the provision word for word, which rule 5 asks for. 1.05 is about the mildest setting that changes anything, so if it fixes the loop, it does so with the least side effect.
+
 ## L4: FP8 and memory
 
 **FP8 is not native in practice.** The L4 is an Ada Lovelace GPU with FP8 tensor cores, but on 15 Dec vLLM 0.32.0 (CUDA 12.9 build) chose the weight-only Marlin kernel for `Qwen/Qwen3-8B-FP8` anyway: 8-bit weights, 16-bit maths. FP8 was then slower than AWQ, and faster than BF16 only because it reads fewer bytes per token. Step F checks the vLLM log, so a newer vLLM or driver that does use FP8 maths will show up there.
