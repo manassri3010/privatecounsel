@@ -144,14 +144,12 @@ def test_legal_notation_is_not_mistaken_for_a_counting_loop():
     assert parse_answer(text, hits).text == text
 
 
-def test_trial_settings_are_off_by_default_and_reach_the_prompt_and_vllm():
-    from retrieval.answer import ATTRIBUTION_RULE, SYSTEM_PROMPT, Variant, build_messages
+def test_the_prompt_asks_the_model_to_say_whose_words_it_reports():
+    from retrieval.answer import SYSTEM_PROMPT, Variant, build_messages
 
-    hits = [hit(1, "Doc", "", "text", 1)]
-    assert build_messages("Q?", hits)[0]["content"] == SYSTEM_PROMPT
-    assert build_messages("Q?", hits, Variant(attribution_rule=True))[0]["content"].endswith(ATTRIBUTION_RULE)
-    assert [Variant().label, Variant(True).label, Variant(False, 1.05).label, Variant(True, 1.1).label] == [
-        "default", "attribution", "rp1.05", "attribution-rp1.1"]
+    system = build_messages("Q?", [hit(1, "Doc", "", "text", 1)])[0]["content"]
+    assert system == SYSTEM_PROMPT and "6. Say whose words you are reporting." in system
+    assert [Variant().label, Variant(1.05).label] == ["default", "rp1.05"]
 
 
 def test_repetition_penalty_is_sent_to_vllm_only_when_set(monkeypatch):
