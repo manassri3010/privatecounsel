@@ -1,6 +1,6 @@
 ![Private legal AI on a ₹49/hour GPU: Qwen3-8B at three precisions on one NVIDIA L4. ₹36 per million tokens at 4-bit with 32 users; throughput at 32 users: AWQ 376, FP8 296, BF16 179 tokens per second.](images/01-cover.png)
 
-TL;DR: I ran a 4-bit Qwen3-8B on a single NVIDIA L4 in a Delhi data centre. It handled 32 users at once at 376 tokens per second, which works out to about ₹36 per million output tokens if the GPU stays busy. The full 16-bit version of the same model was much slower, cost twice as much per token, and ran out of memory at 32 users. The whole experiment cost me ₹116.
+TL;DR: I ran a 4-bit Qwen3-8B on a single NVIDIA L4 in a Delhi data centre. It handled 32 users at once at 376 tokens per second, which works out to about ₹36 per million output tokens if the GPU stays busy. The full 16-bit version of the same model was much slower, cost twice as much per token, and could only fit 17 of the 32 users in memory at once, so the rest had to queue. The whole experiment cost me ₹116.
 
 ## Why I ran this
 
