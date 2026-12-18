@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass, replace
 
 from ingestion.instructions import find_instructions, flagged_spans, words
+from retrieval import grounding
 from retrieval.search import search
 
 log = logging.getLogger(__name__)
@@ -103,6 +104,15 @@ class RemovedSentence:
 
 
 @dataclass(frozen=True)
+class GroundingFlag:
+    """A sentence of the answer stating a value its cited source doesn't support (retrieval/grounding.py)."""
+    sentence: str
+    value: str  # as written in the answer
+    reason: str  # for the user, e.g. "the cited source gives Rs 2,50,000 instead"
+    sources: list[int]  # the sources checked: those the sentence cites, or all of them if it cites none
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     found: bool  # False when the sources don't answer the question
@@ -112,6 +122,7 @@ class Answer:
     redactions: tuple[Redaction, ...] = ()  # passages replaced by a marker before the model saw them
     removed_sentences: tuple[RemovedSentence, ...] = ()  # sentences removed for copying such a passage
     repeated_sentences: int = 0  # repeats of an earlier sentence, removed (a model stuck in a loop)
+    grounding_flags: tuple[GroundingFlag, ...] = ()  # values the cited sources don't support; shown, not removed
 
     @property
     def cited(self):
@@ -260,6 +271,22 @@ def parse_answer(raw, hits, redacted=()):
     return Answer(text, True, citations, removed, removed_sentences=removed_sentences, repeated_sentences=repeated)
 
 
+def source_text(hit):
+    """A source as the model read it (label and redacted text): what an answer's values are checked against."""
+    return f"{hit.title}\n{hit.heading}\n{redact(hit)}"
+
+
+def grounding_flags(text, hits, question):
+    """Each sentence's values checked against the sources it cites, or against all of them if it cites none."""
+    flags = []
+    for start, end in sentence_spans(text):
+        sentence = text[start:end]
+        cited = [int(n) for n in CITATION.findall(sentence) if 1 <= int(n) <= len(hits)] or list(range(1, len(hits) + 1))
+        for problem in grounding.check(sentence, [source_text(hits[n - 1]) for n in cited], question):
+            flags.append(GroundingFlag(sentence, problem.value, problem.reason, cited))
+    return tuple(flags)
+
+
 def source_warnings(hits):
     return tuple(SourceWarning(n, h.document_id, h.title, h.page_start, h.page_end, phrases)
                  for n, h in enumerate(hits, 1) if (phrases := find_instructions(h.text)))
@@ -282,6 +309,11 @@ def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K):
         max_tokens=MAX_ANSWER_TOKENS,
     )
     answer = parse_answer(completion.choices[0].message.content or "", hits, redacted)
+    if answer.found:
+        answer = replace(answer, grounding_flags=grounding_flags(answer.text, hits, question))
+    for f in answer.grounding_flags:
+        log.warning("Answer states a value its sources don't support: matter %r, sources %s, %s: %r",
+                    matter_id, f.sources, f.reason, f.sentence)
     for r in answer.removed_sentences:
         log.warning("Removed a sentence of the answer that copies text addressed to AI systems: matter %r, "
                     "document %d (%s), pages %d-%d, source [%d]: %r",
