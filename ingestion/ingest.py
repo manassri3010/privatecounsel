@@ -54,10 +54,10 @@ def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
         with conn.cursor() as cur:
             cur.executemany(
                 """INSERT INTO chunks (document_id, matter_id, chunk_index, heading, text, page_start, page_end,
-                                       ocr, embedding)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                       ocr, contents, embedding)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                 [(document_id, matter_id, i, c.heading, c.text, c.page_start, c.page_end,
-                  any(n in ocr_pages for n in range(c.page_start, c.page_end + 1)), vector)
+                  any(n in ocr_pages for n in range(c.page_start, c.page_end + 1)), c.contents, vector)
                  for i, (c, vector) in enumerate(zip(chunks, vectors))])
     return len(chunks)
 
