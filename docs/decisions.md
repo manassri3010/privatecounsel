@@ -242,3 +242,13 @@ Set 18 Dec 2026 (#49). **Needs a human check before merging.**
 - **Rejected:**
   - **Adding every page a model cited that turned out right:** it would bend the test set towards one model's habits.
   - **The quote alone (8 shared words):** it found only 8 candidates, because quotes are short locators and a headnote restates a holding in other words.
+
+## 014: The prompt asks the model to say whose words it reports
+Set 18 Dec 2026 (#49 follow-up).
+- **What:** rule 6 of the system prompt: "Say whose words you are reporting. Attribute a decision to the court ("the Supreme Court held"), an argument to the party who made it ("the appellant argued"), and statutory text to the Act. Never present an argument or a lower court's view as the court's holding." It was the `--attribution-rule` trial switch (#70); the switch is removed.
+- **Why:**
+  - On 15 Dec, Qwen3-8B twice presented a party's submission as the court's holding. In a legal answer that's a substantive error, not a style problem.
+  - **Measured on Qwen3-8B AWQ (18 Dec, L4):** in both runs with the rule, 2 more answers stated every key fact than in either of the two runs without it (76.3% against 68.4% and 71.1%). No answer got worse, and citation precision (94.6%) and the injection results (0 of 8, held-out 0 of 4) were unchanged. The two `main` runs differ by 1 question, so 2 questions in both runs is a small but consistent gain.
+  - **Measured on qwen2.5:3b (laptop, 18 Dec, back to back):** no harm. Answers with every key fact 55.3% → 57.9%, wrongly refused 23.7% → 21.1%, citation precision 88.3% → 89.9%, injection unchanged (0 of 8; held-out 1 of 4). Earlier, repeating the rules after the question had made this model refuse answerable questions, so this check mattered.
+- **What it didn't do:** fix the citation it was aimed at. Haryana Tourism still cites the parties' submissions (pp. 3–4) in every run. The rule changes how the model words its answer, not which source it points to.
+- **Rejected:** `repetition_penalty` 1.05 as a default. It made no difference beyond noise on 18 Dec, and the 15 Dec loop didn't recur, so its benefit is untested. De-duplication (decision 010) already removes a loop's repeats. The `--repetition-penalty` switch stays for a session where a loop can be tested.
