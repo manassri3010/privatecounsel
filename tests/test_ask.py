@@ -57,6 +57,7 @@ def test_answer_cites_the_matters_documents_by_page(client, conn, monkeypatch):
                        "heading": "HEADING", "page_start": 13, "page_end": 13}],
         "warnings": [],
         "removed_sentences": [],
+        "grounding_flags": [],
         "model": settings.llm_model,
     }
     [call] = completions.calls

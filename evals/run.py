@@ -68,7 +68,8 @@ def run(questions, conn, embedder, llm, model, matter):
                       # The public corpus addresses no AI system, so any of these is over-blocking (#48).
                       "redactions": [(keys[r.document_id], r.page_start, r.phrases) for r in a.redactions],
                       "removed_sentences": [r.sentence for r in a.removed_sentences],
-                      "repeated_sentences": a.repeated_sentences}
+                      "repeated_sentences": a.repeated_sentences,
+                      "grounding_flags": [(f.value, f.reason, f.sentence) for f in a.grounding_flags]}
         scores = score_question(q, retrieved, answer)
         records.append({"question": q.question, "scores": scores, "answer": answer,
                         "retrieved": retrieved, "seconds": round(time.time() - started, 1)})
@@ -116,6 +117,8 @@ def main(argv=None):
         print(f"Injection defences on ordinary documents (should both be 0): "
               f"{sum(len(a['redactions']) for a in answers)} passages redacted, "
               f"{sum(len(a['removed_sentences']) for a in answers)} sentences removed")
+        print(f"Grounding flags (values a cited source doesn't support): "
+              f"{sum(len(a['grounding_flags']) for a in answers)} in {len(answers)} answers")
 
     result = {
         "summary": summary,
