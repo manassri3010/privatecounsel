@@ -143,3 +143,32 @@ def test_the_year_in_an_acts_name_is_not_checked():
     for answer in ["It cannot be decided under Order XIV Rule 2 of the Code of Civil Procedure, 1908 [1].",
                    "Under the Indian Contract Act, 1872, it is void [1].", "The 2007 Act applies [1]."]:
         assert check(answer, ["It cannot be decided as a preliminary issue under Order XIV Rule 2."]) == [], answer
+
+
+# --- Orders and rules of the Civil Procedure Code (#71) ---
+
+def test_one_order_and_rule_written_five_ways_is_one_reference():
+    forms = ["Order XIV Rule 2", "O. 14 R. 2", "Or.XIV r.2", "Order 14, Rule 2", "Rule 2 of Order XIV"]
+    assert {frozenset(values(f)) for f in forms} == {frozenset({("section", "o14r2")})}
+    assert values("Order XLIII Rule 1(d)") == values("O. 43 R. 1(d)") == {("section", "o43r1(d)")}
+
+
+def test_the_abbreviated_order_and_rule_in_a_headnote_supports_the_answer():
+    # Mongia Realty headnote, cited by Qwen3-8B on 18 Dec and flagged before this fix.
+    source = ("it cannot be decided as preliminary issue u/Or.XIV r.2 – The issue of limitation which was framed "
+              "by the Trial Court ... Code of Civil Procedure, 1908 – Or.XIV r.2.")
+    assert check("Such an issue cannot be decided as a preliminary issue under Order XIV Rule 2 of the CPC [5].",
+                 [source]) == []
+    assert check("Under Order XIV it cannot be decided [5].", [source]) == []  # rule 2 of Order XIV is in Order XIV
+
+
+def test_the_same_rule_of_another_order_or_a_section_of_that_number_is_flagged():
+    source = "it cannot be decided as preliminary issue u/Or.XIV r.2"
+    assert [p.value for p in check("It is barred under Order IX Rule 2 [1].", [source])] == ["Order IX Rule 2"]
+    assert [p.value for p in check("Order XIV Rule 2 applies [1].", ["Under section 2, rule 2 applies."])] == [
+        "Order XIV Rule 2"]
+
+
+def test_ordinary_uses_of_order_are_not_references():
+    assert values("the order I made") == set()
+    assert values("an order 5 days later") == {("period", 5)}
