@@ -186,6 +186,11 @@ Set 18 Dec 2026 (#49).
   - **Presence only**, as first specified: it can't catch the synonyms attack (above).
   - **Checking every number word:** "a guarantee has three parties" would be flagged, because the source lists the parties without saying "three".
   - **Removing flagged sentences:** a false flag would delete a correct figure; the user can check a flag in one click.
+- **Amended 18 Dec 2026 (#71): Orders and rules of the Civil Procedure Code are one reference.**
+  - **What went wrong:** the check read "Order XIV Rule 2" as a bare "rule 2", and the cited headnote wrote it "Or.XIV r.2", which it didn't read at all. So a correct sentence was flagged (the first Qwen3-8B run after this decision). It also cut both ways: any "2" in a source would have passed a wrong "Order IX Rule 2".
+  - **Now:** "Order XIV Rule 2", "O. 14 R. 2", "Or.XIV r.2", "Order 14, Rule 2" and "Rule 2 of Order XIV" all read as Order 14, Rule 2. Rule 2 of another Order, or a section 2, doesn't match it. A source on Order 14, Rule 2 counts for "Order XIV". "Order 21" or "Order XIV" alone counts only with a capital O, and a Roman numeral only in capitals, so "the order I made" isn't read as Order I.
+  - **Measured on stored answers** (all 10 runs, sources rebuilt by re-chunking the corpus PDFs): 50 sentences read differently, all with an Order and Rule. The only change in flags is that the #71 flag goes away. The new reading raises no flag on any of them. For 23 of the 50, a citation's pages matched 0 or several chunks, so those were checked against a looser stand-in for the source the model read.
+  - **Rejected:** listing "or." and "r." as more section words. "r.2" would then still match any rule 2 in the source, of any Order.
 
 ## 012: Leave an act's table of contents out of search
 Set 18 Dec 2026 (#49).

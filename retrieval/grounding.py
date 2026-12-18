@@ -37,8 +37,19 @@ DATES = [  # (pattern, groups -> (year, month, day))
 SCALED = re.compile(r"(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?)\b", re.I)
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
 WORD = re.compile(r"\b(" + "|".join(NUMBER_WORDS) + r")\b", re.I)
-SECTION = re.compile(r"\b(?:sections?|secs?\.|ss?\.|articles?|arts?\.|order|rule|sub-sections?|clause|cl\.)\s*"
+SECTION = re.compile(r"\b(?:sections?|secs?\.|ss?\.|articles?|arts?\.|rule|sub-sections?|clause|cl\.)\s*"
                      r"([0-9]+[a-z]?(?:\s*\(\s*[0-9a-z]+\s*\))*)", re.I)
+# An Order of the Civil Procedure Code and a rule in it are one reference, written many ways: "Order XIV Rule 2",
+# "O. 14 R. 2", "Or.XIV r.2", "Order 14, Rule 2(2)(b)", "Rule 2 of Order XIV". All become "o14r2" (#71), so
+# rule 2 of one Order never matches rule 2 of another, or a section 2.
+_ORDER = r"(?:order|or\.|o\.)\s*([0-9]+|[ivxl]+)\b"
+_RULE = r"(?:rules?|r\.?)\s*([0-9]+[a-z]?(?:\s*\(\s*[0-9a-z]+\s*\))*)"
+ORDER_RULE = re.compile(rf"\b{_ORDER}\s*,?\s*{_RULE}", re.I)
+RULE_OF_ORDER = re.compile(rf"\b{_RULE}\s*of\s*(?:the\s*)?{_ORDER}", re.I)
+# "Order XIV" or "Order 21" alone: only with a capital O, as legal writing has it, and a Roman numeral only in
+# capitals, so that "the order I made" and "an order 5 days later" are not Orders.
+ORDER_ONLY = re.compile(r"\b(?:order|or\.)\s*([0-9]+|[IVXL]+)\b(?!\s*,?\s*(?:rules?\b|r\.))", re.I)
+ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50}
 # "sub-section (1) of Section 23" is section 23(1).
 SUB_SECTION = re.compile(r"\bsub-sections?\s*(\(\s*[0-9a-z]+\s*\))\s*of\s*(?:section|s\.)\s*([0-9]+[a-z]?)", re.I)
 # The year in an Act's name ("Code of Civil Procedure, 1908", "the 2007 Act") is part of the name, not a claim.
@@ -115,7 +126,15 @@ def extract(text):
         group = next(g for g in (1, 2, 3) if m.group(g))
         found.append((m.start(group), Value("act-year", int(m.group(group)), m.group(group))))
         take(m.start(group), m.end(group))
-    for m in SECTION.finditer(text):
+    for pattern, order, rule in ((ORDER_RULE, 1, 2), (RULE_OF_ORDER, 2, 1), (ORDER_ONLY, 1, None)):
+        for m in pattern.finditer("".join(blank)):
+            if pattern is ORDER_ONLY and (m.group()[0] != "O" or not (m.group(1).isdigit() or m.group(1).isupper())):
+                continue
+            number = _order_number(m.group(order))
+            ref = f"o{number}" + (f"r{re.sub(r'\s+', '', m.group(rule)).lower()}" if rule else "")
+            found.append((m.start(), Value("section", ref, m.group())))
+            take(m.start(), m.end())
+    for m in SECTION.finditer("".join(blank)):
         found.append((m.start(), Value("section", re.sub(r"\s+", "", m.group(1)).lower(), m.group())))
         take(m.start(1), m.end(1))
     rest = "".join(blank)
@@ -138,6 +157,14 @@ def extract(text):
     return [v for _, v in sorted(found, key=lambda f: f[0])]
 
 
+def _order_number(numeral):
+    """14 for "14", "XIV" or "xiv"."""
+    if numeral.isdigit():
+        return int(numeral)
+    values = [ROMAN[c] for c in numeral.lower()]
+    return sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
+
+
 def _source_sections(text):
     """Section numbers in a source, including the ones that head a provision: "23. (1)" or "23.(1)"."""
     refs = {v.value for v in extract(text) if v.kind == "section"}
@@ -145,7 +172,8 @@ def _source_sections(text):
     for m in re.finditer(r"(?m)(?:^|\s)\[?([0-9]+[a-z]?)\.\s*((?:\(\s*[0-9a-z]+\s*\))*)", text):
         refs |= {m.group(1), re.sub(r"\s+", "", m.group(1) + m.group(2))}
     refs |= {re.sub(r"\s+", "", m.group()) for m in re.finditer(r"\b[0-9]+[a-z]?(?:\s*\(\s*[0-9a-z]+\s*\))+", text)}
-    return refs | {ref.split("(")[0] for ref in refs}  # a source on section 23(1) is on section 23
+    refs |= {ref.split("(")[0] for ref in refs}  # a source on section 23(1) is on section 23
+    return refs | {ref.split("r")[0] for ref in refs if re.fullmatch(r"o\d+r.+", ref)}  # O14R2 is in Order 14
 
 
 def _shown(value):
