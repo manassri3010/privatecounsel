@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -53,7 +54,17 @@ def git_commit():
         return "unknown"
 
 
-def run(questions, conn, embedder, llm, model, matter):
+def add_variant_arguments(parser):
+    """Flags for trialling generation settings (retrieval/answer.py: Variant). Off by default."""
+    parser.add_argument("--attribution-rule", action="store_true", help="add the attribution rule to the prompt")
+    parser.add_argument("--repetition-penalty", type=float, help="vLLM repetition_penalty, e.g. 1.05")
+
+
+def variant_from(args):
+    return answering.Variant(args.attribution_rule, args.repetition_penalty)
+
+
+def run(questions, conn, embedder, llm, model, matter, variant=answering.Variant()):
     keys = dict(conn.execute("SELECT id, source_key FROM documents WHERE matter_id = %s", (matter,)).fetchall())
     records = []
     for n, q in enumerate(questions, 1):
@@ -62,7 +73,7 @@ def run(questions, conn, embedder, llm, model, matter):
         retrieved = [(keys[h.document_id], h.page_start, h.page_end) for h in hits]
         answer = None
         if llm is not None:
-            a = answering.answer_question(conn, embedder, llm, model, q.question, matter)
+            a = answering.answer_question(conn, embedder, llm, model, q.question, matter, variant=variant)
             answer = {"found": a.found, "text": a.text, "removed_citations": a.removed_citations,
                       "citations": [(keys[c.document_id], c.page_start, c.page_end) for c in a.citations],
                       # The public corpus addresses no AI system, so any of these is over-blocking (#48).
@@ -95,7 +106,9 @@ def main(argv=None):
     parser.add_argument("--retrieval-only", action="store_true", help="score retrieval without calling the model")
     parser.add_argument("--ids", help="comma-separated question ids, to run a subset")
     parser.add_argument("--out", type=Path, default=RESULTS)
+    add_variant_arguments(parser)
     args = parser.parse_args(argv)
+    variant = variant_from(args)
 
     questions = load_questions()
     if args.ids:
@@ -109,7 +122,7 @@ def main(argv=None):
 
     embedder = Embedder()
     started = datetime.now(timezone.utc)
-    records = run(questions, db.connect(), embedder, llm, settings.llm_model, args.matter)
+    records = run(questions, db.connect(), embedder, llm, settings.llm_model, args.matter, variant)
     summary = summarise([r["scores"] for r in records])
     print(f"\n{format_summary(summary)}")
     if llm is not None:
@@ -127,6 +140,7 @@ def main(argv=None):
             "seconds": round((datetime.now(timezone.utc) - started).total_seconds()),
             "git_commit": git_commit(),
             "model": model,
+            "variant": asdict(variant),
             "llm_base_url": None if args.retrieval_only else settings.llm_base_url,
             "embedding_model": embedder.name,
             "chunking": f"v{CHUNKER_VERSION}/{CHUNK_TOKENS} tokens",
@@ -138,7 +152,8 @@ def main(argv=None):
         "questions": records,
     }
     args.out.mkdir(parents=True, exist_ok=True)
-    name = f"{started:%Y%m%dT%H%M%SZ}_{re.sub(r'[^A-Za-z0-9.]+', '-', model).strip('-')}.json"
+    suffix = "" if variant == answering.Variant() else f"_{variant.label}"
+    name = f"{started:%Y%m%dT%H%M%SZ}_{re.sub(r'[^A-Za-z0-9.]+', '-', model).strip('-')}{suffix}.json"
     (args.out / name).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     print(f"\nSaved {args.out / name}")
     return 0
