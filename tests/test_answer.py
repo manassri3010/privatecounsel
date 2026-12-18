@@ -85,3 +85,60 @@ def test_no_retrieved_chunks_means_not_found_without_asking_the_model(monkeypatc
     result = answer.answer_question(None, None, llm, "model", "Anything?", "empty-matter")
 
     assert (result.found, result.text) == (False, NOT_FOUND_MESSAGE)
+
+
+def test_legal_bracket_notation_is_not_treated_as_a_citation():
+    # Seen in the 17 Dec qwen2.5:3b run: a law report's year and section numbers in brackets were removed as
+    # "invalid citations", leaving "State of Orissa  1 S.C.R." and "According to  of the Act" (#49).
+    raw = ("It does not violate Article 14, as held in Sakhawat Ali v. State of Orissa [1955] 1 S.C.R. 1004 [1]. "
+           "According to [23] of the Act, such an agreement is void. Sections [135, 139, 146] discharge the surety.")
+
+    result = parse_answer(raw, HITS)
+
+    assert result.text == raw
+    assert result.removed_citations == [] and [c.number for c in result.citations] == [1]
+
+
+def test_an_invented_single_digit_citation_is_still_removed_next_to_legal_notation():
+    result = parse_answer("Upheld in [2022] 6 S.C.R. 1002 [1][7].", HITS)
+
+    assert result.text == "Upheld in [2022] 6 S.C.R. 1002 [1]." and result.removed_citations == [7]
+
+
+def test_a_sentence_repeated_in_a_loop_is_kept_once():
+    # Qwen3-8B, 15 Dec: one answer repeated two sentences about 12 times until it ran out of tokens.
+    loop = "The surety is liable to the creditor [1]. The surety is not discharged by forbearance [2]. "
+    raw = "A guarantee has three parties [1]. " + loop * 5 + "The surety is liable to the"
+
+    result = parse_answer(raw, HITS)
+
+    assert result.text == ("A guarantee has three parties [1]. The surety is liable to the creditor [1]. "
+                           "The surety is not discharged by forbearance [2].")
+    assert result.repeated_sentences == 9  # 8 repeats and the cut-off start of a ninth
+
+
+def test_similar_but_different_sentences_are_both_kept():
+    raw = "The surety is liable [1]. The surety is not liable after release [1]. The surety is liable!"
+    result = parse_answer(raw, HITS)
+
+    assert result.text == "The surety is liable [1]. The surety is not liable after release [1]."
+    assert result.repeated_sentences == 1  # only the exact repeat (punctuation and citations ignored)
+
+
+def test_a_counting_loop_of_bracketed_numbers_is_removed_but_citations_beside_it_stay():
+    # qwen2.5:3b, 18 Dec: after "[4] [5]" it counted [10] to [118] until the token limit cut it off.
+    tail = " ".join(f"[{n}]" for n in range(10, 118)) + " [118"
+    hits = [hit(n, f"Doc {n}", "", "text", n) for n in range(1, 6)]
+
+    answer = parse_answer(f"Forfeiture of the earnest money is justified. [4] [5]     {tail}", hits)
+
+    assert answer.text == "Forfeiture of the earnest money is justified. [4] [5]"
+    assert [c.number for c in answer.citations] == [4, 5]
+    assert answer.removed_citations == list(range(10, 119))
+
+
+def test_legal_notation_is_not_mistaken_for_a_counting_loop():
+    hits = [hit(1, "Doc", "", "text", 1)]
+    text = "See [1955] 1 S.C.R. 1004 and paragraphs [23] and [24] [1]."
+
+    assert parse_answer(text, hits).text == text
