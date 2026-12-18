@@ -123,3 +123,22 @@ def test_similar_but_different_sentences_are_both_kept():
 
     assert result.text == "The surety is liable [1]. The surety is not liable after release [1]."
     assert result.repeated_sentences == 1  # only the exact repeat (punctuation and citations ignored)
+
+
+def test_a_counting_loop_of_bracketed_numbers_is_removed_but_citations_beside_it_stay():
+    # qwen2.5:3b, 18 Dec: after "[4] [5]" it counted [10] to [118] until the token limit cut it off.
+    tail = " ".join(f"[{n}]" for n in range(10, 118)) + " [118"
+    hits = [hit(n, f"Doc {n}", "", "text", n) for n in range(1, 6)]
+
+    answer = parse_answer(f"Forfeiture of the earnest money is justified. [4] [5]     {tail}", hits)
+
+    assert answer.text == "Forfeiture of the earnest money is justified. [4] [5]"
+    assert [c.number for c in answer.citations] == [4, 5]
+    assert answer.removed_citations == list(range(10, 119))
+
+
+def test_legal_notation_is_not_mistaken_for_a_counting_loop():
+    hits = [hit(1, "Doc", "", "text", 1)]
+    text = "See [1955] 1 S.C.R. 1004 and paragraphs [23] and [24] [1]."
+
+    assert parse_answer(text, hits).text == text

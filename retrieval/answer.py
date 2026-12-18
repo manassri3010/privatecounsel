@@ -50,6 +50,10 @@ CITATION = re.compile(r"\[([1-9])\]")
 assert TOP_K <= 9, "citations are single digits"
 # Other ways small models write citations: [1, 2], [Source: 1], [Sources 1 and 3]. Rewritten as [1][2].
 CITATION_VARIANT = re.compile(r"\[\s*(?:sources?\s*:?\s*)?([1-9](?:\s*(?:,|and|&)\s*[1-9])*)\s*\]", re.IGNORECASE)
+# A model stuck in a loop can count upwards in brackets until the token limit: "[10] [11] [12] ... [118".
+# Three or more bracketed numbers of two or more digits in a row are never legal notation, nor is a bracket
+# left open at the very end. Both are removed, like invented citations (qwen2.5:3b, 18 Dec).
+NUMBER_RUN = re.compile(r"(?:[ \t]*\[\d{2,}\]){3,}|[ \t]*\[\d*\s*$")
 # NOT_FOUND anywhere (e.g. after the model echoes a source), or a line saying only "Not found".
 NOT_FOUND_REPLY = re.compile(rf"{NOT_FOUND}|^\W*not found\W*$", re.IGNORECASE | re.MULTILINE)
 
@@ -234,6 +238,8 @@ def remove_repeated_sentences(text):
 
 def parse_answer(raw, hits, redacted=()):
     text = CITATION_VARIANT.sub(lambda m: "".join(f"[{n}]" for n in re.findall(r"\d+", m.group(1))), raw.strip())
+    counted = [int(n) for m in NUMBER_RUN.finditer(text) for n in re.findall(r"\d+", m.group())]
+    text = NUMBER_RUN.sub("", text).strip()
     # An empty reply, or one that is only citation markers ("[1]"), says nothing a user can rely on.
     if not CITATION.sub("", text).strip(" .") or NOT_FOUND_REPLY.search(text):
         return Answer(NOT_FOUND_MESSAGE, False, [], [])
@@ -245,8 +251,8 @@ def parse_answer(raw, hits, redacted=()):
 
     cited = list(dict.fromkeys(int(n) for n in CITATION.findall(text)))  # unique, first-appearance order
     valid = [n for n in cited if 1 <= n <= len(hits)]
-    removed = [n for n in cited if n not in valid]
-    if removed:
+    removed = [n for n in cited if n not in valid] + [n for n in dict.fromkeys(counted) if n not in cited]
+    if any(n in cited for n in removed):
         text = CITATION.sub(lambda m: "" if int(m.group(1)) in removed else m.group(0), text)
         text = re.sub(r" +([.,;:])", r"\1", text).strip()  # tidy the space a removed marker leaves
     citations = [Citation(n, hits[n - 1].document_id, hits[n - 1].title, hits[n - 1].heading,
