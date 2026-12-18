@@ -23,14 +23,11 @@ Follow the full checklist below for steps A–E, G (AWQ only), H and I, with the
   export LLM_MODEL=Qwen/Qwen3-8B-AWQ
   # 1. main as it is: the numbers for the README, #48 and #49
   .venv/bin/python -m evals.run && .venv/bin/python -m evals.injection
-  # 2. attribution rule (a party's submission must not be reported as the court's holding)
-  .venv/bin/python -m evals.run --attribution-rule && .venv/bin/python -m evals.injection --attribution-rule
-  # 3. a mild repetition penalty (against the answer that looped)
+  # 2. a mild repetition penalty (against the answer that looped)
   .venv/bin/python -m evals.run --repetition-penalty 1.05
   ```
 
-  Then, only if 2 and 3 each helped without hurting another target, run both together:
-  `.venv/bin/python -m evals.run --attribution-rule --repetition-penalty 1.05`.
+  (On 18 Dec this list also had an `--attribution-rule` run. That rule is now part of the prompt (decision 014), so the flag is gone.)
   The variant is in each result file's name and `settings.variant`.
 - **H:** there are no benchmark folders to copy. Check that `evals/results/` has the new files: 4 or 5 runs and 2 injection runs.
 - **I:** delete the node as soon as the evals are done.
