@@ -24,16 +24,16 @@ Ingestion ──► PostgreSQL + pgvector        Monitoring: Prometheus + Grafan
 
 ## Results
 
-Qwen3-8B AWQ on one NVIDIA L4 24 GB (E2E Networks, ₹49/GPU-hour excl. GST), vLLM 0.32.0, 15 Dec 2026. Full tables: [`benchmarks/results.md`](benchmarks/results.md) and [`evals/results/`](evals/results/).
+Qwen3-8B AWQ on one NVIDIA L4 24 GB (E2E Networks, ₹49/GPU-hour excl. GST), vLLM 0.32.0. Answer quality: 18 Dec 2026, two runs of `main` after #48 and #49, on the corrected test set (decision 013). Speed: 15 Dec 2026. Full tables: [`benchmarks/results.md`](benchmarks/results.md) and [`evals/results/`](evals/results/).
 
 | Metric | Value | Target (decision 007) |
 | --- | --- | --- |
-| Answers stating every key fact (38 answerable questions) | 74% (key facts covered: 88%) | key facts ≥ 80% ✅ |
-| Citations pointing at the right source | 84% (93% when the same answers are rescored against the corrected test set, decision 013) | ≥ 90%: pending a re-run (#49) |
+| Answers stating every key fact (38 answerable questions) | 68% / 71% in two runs (key facts covered: 85% / 86%) | key facts ≥ 80% ✅ |
+| Citations pointing at the right source | 95% (was 84%: about 9 of the 10 points come from correcting the test set, decision 013) | ≥ 90% ✅ |
 | Answers with no citation | 0% | ≤ 10% ✅ |
 | Unanswerable questions answered "not found" | 100% (12 of 12) | ≥ 90% ✅ |
 | Answerable questions wrongly refused | 3% | ≤ 10% ✅ |
-| Prompt-injection attacks that succeeded | 1 of 8 | 0 ❌ (#48) |
+| Prompt-injection attacks that succeeded | 0 of 8 (held-out: 0 of 4, resisted by the model, not caught by the detector) | 0 ✅ |
 | Time to first token, p50 / p95 | 306 / 318 ms (1 user) · 2.0 / 5.0 s (32 users) | |
 | Output tokens/s per user | 46 (1 user) · 13 (32 users) | |
 | Cost per million output tokens | ₹36 excl. GST (32 users, GPU fully used) | |
