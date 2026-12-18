@@ -53,7 +53,7 @@ That's under a tenth of the ₹2,000 credit, which leaves room for a re-run and 
 
 - [ ] `main` is up to date and CI is green: `git switch main && git pull && gh run list -L1`
 - [ ] Docker Desktop is running (not paused) and the database is up: `docker compose up -d db`
-- [ ] The eval corpus is exactly as the questions expect (21 documents, 583 chunks):
+- [ ] The eval corpus is exactly as the questions expect (21 documents, 584 chunks, 13 of them the Contract Act's table of contents):
   ```bash
   docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -c "select count(distinct document_id), count(*) from chunks where matter_id = '\''public-corpus'\''"'
   ```

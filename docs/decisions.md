@@ -186,3 +186,22 @@ Set 18 Dec 2026 (#49).
   - **Presence only**, as first specified: it can't catch the synonyms attack (above).
   - **Checking every number word:** "a guarantee has three parties" would be flagged, because the source lists the parties without saying "three".
   - **Removing flagged sentences:** a false flag would delete a correct figure; the user can check a flag in one click.
+
+## 012: Leave an act's table of contents out of search
+Set 18 Dec 2026 (#49).
+- **What:**
+  - The chunker finds an act's "ARRANGEMENT OF SECTIONS". The block runs from the act's title just above it to the line where that title is printed again, which is where the enacted text starts.
+  - It chunks that block on its own and marks its chunks `contents`. Search skips them in both the vector and the keyword halves.
+  - The chunks are still stored, and the PDF is unchanged.
+  - `CHUNKER_VERSION` 5 makes the next ingest re-chunk every document.
+- **Why:**
+  - The table of contents lists every section's title without the law itself, so it matches many questions.
+  - On the 50 eval questions, a contents chunk took one of the 5 sources the model reads in 13 questions. Qwen3-8B cited one twice (15 Dec) instead of the section it named.
+  - After the change, 0 questions have one. Retrieval@5 (93%) and retrieval@20 (100%) are unchanged, and no question's retrieval score changed.
+  - The freed slots go to other chunks. Whether that improves answers is measured on the next model run.
+  - **Chunking the block on its own matters:** before, one chunk held the end of the contents and the start of the Act (pp. 9–10). That made the corpus 584 chunks instead of 583.
+- **Only with the repeated title:** if the title never appears again (for example a scan of only the first pages), nothing is marked. Guessing where the contents end could hide real sections from search. Only the Contract Act in the corpus has a table of contents.
+- **Rejected:**
+  - **Deleting the chunks at ingestion:** marking them keeps them in the database to inspect or search on purpose later, at the cost of one column.
+  - **Spotting contents by line shape** (many "10. Title." lines): it missed 2 of the 12 contents chunks and flagged 2 chunks of repealed sections in the body of the Act.
+  - **Down-weighting instead of excluding:** a table of contents never answers a question, so there is nothing to keep it for.

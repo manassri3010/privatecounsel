@@ -123,3 +123,16 @@ def test_question_of_only_common_words_still_gets_vector_results(conn):
     hits = search(conn, embedder, "what is it?", "m")  # every word is an English stop word
 
     assert [(h.vector_rank, h.keyword_rank) for h in hits] == [(1, None)]
+
+
+def test_table_of_contents_chunks_are_never_returned(conn):
+    # They list every section title, so they match many questions by both vector and keyword (#49).
+    embedder = FakeEmbedder()
+    question = "What agreements are contracts?"
+    target = embedder.embed_query(question)
+    add_document(conn, "m", "Contents", [("10. What agreements are contracts.", 1, target)], contents=True)
+    add_document(conn, "m", "Act", [("All agreements are contracts if made by free consent.", 10,
+                                     nearby(target, 0.3, 1))])
+
+    for mode in ("vector", "keyword", "hybrid"):
+        assert [h.page_start for h in search(conn, embedder, question, "m", k=5, mode=mode)] == [10], mode

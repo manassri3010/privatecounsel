@@ -38,16 +38,19 @@ def make_pdf(path, pages):
     return path
 
 
-def add_document(conn, matter, title, chunks, path="data/corpus/doc.pdf"):
-    """Insert a document and its chunks directly; each chunk is (text, page, vector)."""
+def add_document(conn, matter, title, chunks, path="data/corpus/doc.pdf", contents=False):
+    """Insert a document and its chunks directly; each chunk is (text, page, vector).
+
+    contents=True marks them all as an act's table of contents (ingestion/chunk.py).
+    """
     document_id = conn.execute(
         """INSERT INTO documents (matter_id, source_key, title, file_path, sha256, pages, embedding_model)
            VALUES (%s, %s, %s, %s, 'x', 99, 'fake') RETURNING id""", (matter, title, title, path)).fetchone()[0]
     for i, (text, page, vector) in enumerate(chunks):
         conn.execute(
             """INSERT INTO chunks (document_id, matter_id, chunk_index, heading, text, page_start, page_end, ocr,
-                                   embedding) VALUES (%s, %s, %s, 'HEADING', %s, %s, %s, false, %s)""",
-            (document_id, matter, i, text, page, page, vector))
+                                   contents, embedding) VALUES (%s, %s, %s, 'HEADING', %s, %s, %s, false, %s, %s)""",
+            (document_id, matter, i, text, page, page, contents, vector))
     return document_id
 
 
