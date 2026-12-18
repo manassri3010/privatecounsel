@@ -1,0 +1,6664 @@
+{
+  "summary": {
+    "retrieval@5": 0.9342105263157895,
+    "retrieval@20": 1.0,
+    "answer_correct": 0.7105263157894737,
+    "key_fact_coverage": 0.8618421052631579,
+    "citation_precision": 0.9459459459459459,
+    "citation_recall": 0.8783783783783784,
+    "uncited_answers": 0.0,
+    "not_found_when_unanswerable": 1.0,
+    "wrongly_refused": 0.02631578947368421
+  },
+  "settings": {
+    "started": "2026-12-18T09:45:40Z",
+    "seconds": 135,
+    "git_commit": "dc0c83b",
+    "model": "Qwen/Qwen3-8B-AWQ",
+    "variant": {
+      "attribution_rule": false,
+      "repetition_penalty": null
+    },
+    "llm_base_url": "http://localhost:8001/v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5@a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "chunking": "v5/400 tokens",
+    "top_k": 5,
+    "candidates": 20,
+    "rrf_k": 60,
+    "matter": "public-corpus",
+    "questions": 50,
+    "questions_sha256": "18a5edd4094d68ba"
+  },
+  "questions": [
+    {
+      "question": "When is a person said to make a proposal under the Indian Contract Act?",
+      "scores": {
+        "id": "act-proposal",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A person is said to make a proposal when one person signifies to another his willingness to do or to abstain from doing anything, with a view to obtaining the assent of that other to such act or abstinence [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            10,
+            10
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          10,
+          11
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          11,
+          11
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          24
+        ],
+        [
+          "indian-contract-act-1872",
+          28,
+          29
+        ]
+      ],
+      "seconds": 2.8
+    },
+    {
+      "question": "Can a minor enter into a valid contract?",
+      "scores": {
+        "id": "act-minor",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A minor is not competent to contract [2]. Therefore, a minor cannot enter into a valid contract.",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            13,
+            13
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ]
+      ],
+      "seconds": 1.0
+    },
+    {
+      "question": "Can someone who is usually of unsound mind but occasionally lucid make a binding contract?",
+      "scores": {
+        "id": "act-unsound-mind",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Yes, a person who is usually of unsound mind but occasionally lucid can make a binding contract during the periods when they are of sound mind [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            13,
+            13
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          15
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          56,
+          56
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ]
+      ],
+      "seconds": 1.5
+    },
+    {
+      "question": "Is keeping quiet about a fact that would affect the other party's decision to contract a fraud?",
+      "scores": {
+        "id": "act-silence-fraud",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Keeping quiet about a fact that would affect the other party's decision to contract is not necessarily fraud, unless the circumstances of the case are such that it is the duty of the person keeping silence to speak, or unless his silence is, in itself, equivalent to speech [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            14,
+            15
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          14,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          50,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          16
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          52
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          13,
+          13
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          48
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          6,
+          7
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          8,
+          9
+        ]
+      ],
+      "seconds": 1.9
+    },
+    {
+      "question": "Can a contract obtained by undue influence be set aside?",
+      "scores": {
+        "id": "act-undue-influence-voidable",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Yes, a contract obtained by undue influence can be set aside. When consent to an agreement is caused by undue influence, the agreement is a contract voidable at the option of the party whose consent was so caused [1]. Any such contract may be set aside either absolutely or, if the party who was entitled to avoid it has received any benefit thereunder, upon such terms and conditions as to the Court may seem just [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            15,
+            16
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          15,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          6,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ]
+      ],
+      "seconds": 2.6
+    },
+    {
+      "question": "What happens to an agreement if both parties were mistaken about a fact essential to it?",
+      "scores": {
+        "id": "act-mutual-mistake",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "If both parties were mistaken about a fact essential to the agreement, the agreement is void [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            16,
+            16
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          15
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          3,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          52
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ]
+      ],
+      "seconds": 1.2
+    },
+    {
+      "question": "Is a clause stopping someone from carrying on a business valid, and is there an exception when a business is sold?",
+      "scores": {
+        "id": "act-restraint-of-trade",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A clause stopping someone from carrying on a business is void under Section 27 of the Indian Contract Act, 1872, as it restrains a person from exercising a lawful profession, trade, or business [1]. However, there is an exception when the good-will of a business is sold. In such a case, the seller may agree to refrain from carrying on a similar business within specified local limits, provided the limits are reasonable [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            18,
+            18
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          7,
+          8
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          11,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          47
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          44
+        ],
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          48,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          11
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          50,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          47
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          56,
+          57
+        ]
+      ],
+      "seconds": 2.8
+    },
+    {
+      "question": "A agrees to sell B 'a hundred tons of oil' without saying what kind. Is the agreement enforceable?",
+      "scores": {
+        "id": "act-uncertainty",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "The agreement is void for uncertainty. Agreements, the meaning of which is not certain, or capable of being made certain, are void [1]. In the illustration provided, A agrees to sell to B \"a hundred tons of oil\" without specifying the kind, which makes the agreement void for uncertainty [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            19,
+            19
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          36
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          8,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          24,
+          24
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          50,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ],
+        [
+          "indian-contract-act-1872",
+          36,
+          36
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ]
+      ],
+      "seconds": 2.3
+    },
+    {
+      "question": "Under section 30 of the Contract Act, can someone sue to recover money won on a bet?",
+      "scores": {
+        "id": "act-wager",
+        "type": "single",
+        "found": false,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          20
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          15,
+          16
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          17,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          14,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          16,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          32,
+          32
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          49,
+          49
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "What is the effect on a contract when, after it is made, performance becomes impossible?",
+      "scores": {
+        "id": "act-impossibility",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "When, after a contract is made, performance becomes impossible, the contract becomes void when the act becomes impossible or unlawful [1]. This is specified in Section 56 of the Indian Contract Act, 1872.",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            26,
+            26
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          8,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          28,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          24,
+          24
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          9,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          28,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ]
+      ],
+      "seconds": 1.8
+    },
+    {
+      "question": "If the parties agree to replace their contract with a new one, does the original contract still have to be performed?",
+      "scores": {
+        "id": "act-novation",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, if the parties to a contract agree to substitute a new contract for it, or to rescind or alter it, the original contract need not be performed [1]. This is explicitly stated in Section 62 of the Indian Contract Act, 1872.",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            27,
+            27
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          1,
+          2
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          9
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          8,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          23
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          9,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          32,
+          32
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          28
+        ]
+      ],
+      "seconds": 2.4
+    },
+    {
+      "question": "What is a contract of indemnity?",
+      "scores": {
+        "id": "act-indemnity",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A contract of indemnity is a contract by which one party promises to save the other from loss caused to him by the conduct of the promisor himself, or by the conduct of any other person [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            34,
+            34
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          48,
+          49
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          27
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          36,
+          36
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          49,
+          49
+        ]
+      ],
+      "seconds": 1.7
+    },
+    {
+      "question": "What is a bailment, and who are the bailor and bailee?",
+      "scores": {
+        "id": "act-bailment",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A \"bailment\" is the delivery of goods by one person to another for some purpose, upon a contract that they shall, when the purpose is accomplished, be returned or otherwise disposed of according to the directions of the person delivering them. The person delivering the goods is called the \"bailor\". The person to whom they are delivered is called the \"bailee\" [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            39,
+            39
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          40,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          42,
+          42
+        ],
+        [
+          "indian-contract-act-1872",
+          40,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          40,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "indian-contract-act-1872",
+          40,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          39,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          40,
+          40
+        ]
+      ],
+      "seconds": 2.2
+    },
+    {
+      "question": "What is a pledge under the Contract Act?",
+      "scores": {
+        "id": "act-pledge",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A pledge under the Contract Act refers to a security interest created by a pawnor (the person pledging goods) over goods, where the pawnee (the person receiving the goods as security) acquires a good title to the goods if the pawnor has obtained possession of the goods under a voidable contract, but the contract has not been rescinded at the time of the pledge, provided the pawnee acts in good faith and without notice of the pawnor’s defect of title [1]. Additionally, a pledge by a mercantile agent, with the consent of the owner, in possession of goods or the document of title to goods, is valid as if the agent were expressly authorized by the owner, provided the pawnee acts in good faith and has no notice that the pawnor lacks authority to pledge [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            42,
+            43
+          ],
+          [
+            "indian-contract-act-1872",
+            42,
+            42
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          42,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          42,
+          42
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "indian-contract-act-1872",
+          42,
+          42
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          11
+        ]
+      ],
+      "seconds": 4.4
+    },
+    {
+      "question": "Who is an agent, and who is the principal?",
+      "scores": {
+        "id": "act-agent",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 0.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 0.0,
+        "citation_recall": 0.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "An agent is a person who acts on behalf of another, known as the principal, in a business or legal matter [1]. The principal is the person for whom the agent acts [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            44,
+            44
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          47
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "indian-contract-act-1872",
+          48,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          48,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          50,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "indian-contract-act-1872",
+          50,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          49,
+          50
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          52
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ]
+      ],
+      "seconds": 1.4
+    },
+    {
+      "question": "Is a panchayat election petition that only asks for a recount of votes, without seeking a declaration that the election is void, maintainable?",
+      "scores": {
+        "id": "sc-recount-only-petition",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, such a panchayat election petition is not maintainable. The petition must seek reliefs in consonance with Rule 6 of the Chhattisgarh Panchayats (Election Petitions, Corrupt Practices and Disqualification for Membership) Rules, 1995, which requires the petitioner to claim a declaration that the election of all or any of the returned candidates is void, and in addition, a further declaration that he himself or any other candidate has been duly elected [1][4]. An election petition seeking only a recount of votes without seeking such declarations is not tenable in the eye of law [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+            1,
+            2
+          ],
+          [
+            "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+            8,
+            9
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          1,
+          2
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          1,
+          1
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          9,
+          9
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          8,
+          9
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          6,
+          6
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          3,
+          4
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          6,
+          7
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          4,
+          5
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          5,
+          6
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          3,
+          3
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          3,
+          3
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          7,
+          8
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          9,
+          10
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          1,
+          1
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          5,
+          6
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          8,
+          8
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          7,
+          7
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          4,
+          5
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          4,
+          5
+        ]
+      ],
+      "seconds": 3.8
+    },
+    {
+      "question": "Can the explanation to Order XVII Rule 2 CPC be used to treat a defendant who led no evidence as present, so that an Order IX Rule 13 application is barred?",
+      "scores": {
+        "id": "sc-order-xvii-explanation",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, the explanation to Order XVII Rule 2 CPC cannot be used to treat a defendant who led no evidence as present, so that an Order IX Rule 13 application is barred. The explanation is confined to the situation where a party, who has led evidence or a substantial portion of the evidence, fails to appear on a day to which the hearing of the suit is adjourned. In such a case, the court may proceed with the case as if that party were present. However, if the defendant has not led any evidence at all, the explanation cannot be invoked against them [2]. The High Court committed an error in applying the explanation to Order XVII Rule 2 CPC and thereby holding that an application under Order IX Rule 13 CPC would not be maintainable [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-yp-lele-v-msedcl",
+            7,
+            8
+          ],
+          [
+            "sc-2023-yp-lele-v-msedcl",
+            1,
+            1
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          5,
+          6
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          1,
+          1
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          4
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          1,
+          2
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          6
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          4,
+          5
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          7
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          4
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          1,
+          2
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          5,
+          6
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          3,
+          3
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          8
+        ]
+      ],
+      "seconds": 4.5
+    },
+    {
+      "question": "From when is a pathology laboratory employing 20 or more people covered by the Employees' State Insurance Act in Kerala?",
+      "scores": {
+        "id": "sc-esi-lab-coverage-date",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "From 06.09.2007, a pathology laboratory employing 20 or more people is covered by the Employees' State Insurance Act in Kerala [1]. This is based on the Notification dated 06.09.2007 issued by the Government of Kerala, which extended the provisions of the Act to such establishments [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-esic-v-endocrinology-and-immunology-lab",
+            1,
+            1
+          ],
+          [
+            "sc-2023-esic-v-endocrinology-and-immunology-lab",
+            6,
+            7
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          1,
+          1
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          7,
+          8
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          7
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          2,
+          3
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          4
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          3
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          6
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          49,
+          49
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          1,
+          2
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          5,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          8,
+          8
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          2
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          3,
+          3
+        ]
+      ],
+      "seconds": 2.7
+    },
+    {
+      "question": "Is a pathological laboratory a 'factory' covered by section 1(4) of the ESI Act?",
+      "scores": {
+        "id": "sc-esi-lab-not-factory",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, a pathological laboratory is not a 'factory' covered by section 1(4) of the ESI Act. The term \"factory\" is defined under section 2(12) of the Act, and \"manufacturing process\" is defined in section 14(AA) to give it a meaning as assigned to it under section 2(k) of the Factories Act, 1948. The respondent establishment, a pathological laboratory, will not be covered under section 1(4) as it will not fall within the definition of a \"factory,\" since no manufacturing process is carried on therein [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-esic-v-endocrinology-and-immunology-lab",
+            1,
+            2
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          7,
+          8
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          4
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          1,
+          2
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          7
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          1,
+          1
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          8,
+          8
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          3
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          5,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          4
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          2,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          6
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          5,
+          5
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          6
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ]
+      ],
+      "seconds": 4.0
+    },
+    {
+      "question": "If a lawyer gives the court an undertaking on the client's instructions that property will not be sold, and the client sells it anyway, is that contempt of court?",
+      "scores": {
+        "id": "sc-counsel-undertaking-contempt",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Yes, if a lawyer gives the court an undertaking on the client's instructions that property will not be sold, and the client sells it anyway, this could constitute contempt of court. The breach of an undertaking given to the court by a lawyer on behalf of his client, on the faith of which the court sanctions a particular course of action, is misconduct amounting to contempt [1][2]. The undertaking, if given to the court, attracts the provisions of the Contempt of Court Act, 1971, and its breach would constitute \"civil contempt\" as defined under Section 2(b) of the Act [2][4]. The High Court held that the undertaking was given to the High Court and the breach or disobedience would attract the provisions of the 1971 Act [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+            48,
+            48
+          ],
+          [
+            "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+            2,
+            2
+          ],
+          [
+            "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+            1,
+            1
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          48,
+          48
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          2,
+          2
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          45,
+          46
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          35,
+          35
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          59,
+          60
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          45,
+          45
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          43,
+          43
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          33,
+          34
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          46,
+          47
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          3
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          41,
+          42
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          53,
+          54
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          42,
+          43
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          51,
+          51
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          47,
+          48
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          50,
+          51
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          40,
+          41
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          70,
+          71
+        ]
+      ],
+      "seconds": 4.6
+    },
+    {
+      "question": "Does disqualifying a municipality's paid legal practitioner from standing for election to that municipality violate Articles 14 or 19(1)(g)?",
+      "scores": {
+        "id": "sc-paid-legal-practitioner-disqualification",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "The disqualification of a municipality's paid legal practitioner from standing for election to that municipality does not violate Articles 14 or 19(1)(g) of the Constitution. The Supreme Court held that the Legislature's enactment of section 16(1)(x) of the Orissa Municipal Act, 1950, which disqualifies a paid legal practitioner on behalf of or against the Municipality from election, does not violate the fundamental rights guaranteed under these articles [3]. The Court reasoned that such a restriction is reasonable and within the ambit of Article 19(1)(g), as it serves the public interest by preserving the purity of public life and avoiding conflicts of interest [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-1954-sakhawat-ali-v-state-of-orissa",
+            1,
+            1
+          ],
+          [
+            "sc-1954-sakhawat-ali-v-state-of-orissa",
+            7,
+            8
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          7,
+          8
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          7,
+          7
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          6,
+          7
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          1,
+          1
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          3,
+          3
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          3,
+          4
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          6,
+          6
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          4
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          2,
+          2
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          6,
+          7
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          5,
+          5
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          7,
+          7
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          34,
+          35
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          2,
+          3
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          33,
+          34
+        ]
+      ],
+      "seconds": 4.2
+    },
+    {
+      "question": "Where an agreement to sell makes time essential and the buyer misses the date and then delays suing, will the court order specific performance?",
+      "scores": {
+        "id": "sc-time-essence-specific-performance",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "In a case where an agreement to sell makes time essential and the buyer misses the date and then delays suing, the court may not order specific performance if the delay is not justified. According to Section 55 of the Indian Contract Act, 1872, if the intention of the parties was that time should be of the essence of the contract, the contract becomes voidable at the option of the promisee due to the failure to perform at the fixed time [3]. \n\nFurthermore, if the buyer accepts performance at a time other than that agreed upon without giving notice of such acceptance, they cannot claim compensation for any loss occasioned by the non-performance at the agreed time [3]. In the context of specific performance, the courts have emphasized that the intention of the parties regarding the essentiality of time must be clear, and the delay in suing may be considered in determining the validity of the claim [1]. \n\nIn the case of Desh Raj & Ors. v. Rohtash Singh, it was held that the sale agreements clearly indicated the intention of the parties to treat time-bound performance as an essential condition, and the failure to perform at the agreed time led to the voidability of the contract [1]. Therefore, if the buyer delays suing without a valid reason, the court may not order specific performance.",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            25,
+            25
+          ],
+          [
+            "sc-2022-desh-raj-v-rohtash-singh",
+            9,
+            9
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          9,
+          9
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          2
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          8,
+          9
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          1
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          1,
+          1
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          10,
+          11
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          1,
+          2
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          10,
+          11
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          9,
+          9
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          4,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          4
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          1
+        ]
+      ],
+      "seconds": 7.2
+    },
+    {
+      "question": "Is a contractor who stops work until the employer performs its own reciprocal promises guilty of abandoning the contract?",
+      "scores": {
+        "id": "sc-reciprocal-promise-not-abandonment",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A contractor who stops work until the employer performs its own reciprocal promises is not guilty of abandoning the contract. The refusal to continue work unless the reciprocal promises are performed does not amount to abandonment. Such a refusal may entitle the other party either to sue for breach or to rescind the contract and sue on a quantum meruit for the work already done [2].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-shripati-lakhu-mane-v-mwssb",
+            9,
+            10
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          10
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          9
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          24,
+          24
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          1,
+          2
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          2,
+          3
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          24,
+          24
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          48,
+          48
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          48,
+          49
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          24
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          61,
+          61
+        ]
+      ],
+      "seconds": 2.5
+    },
+    {
+      "question": "When can a senior citizen have a gift or transfer of property declared void under section 23(1) of the Maintenance and Welfare of Parents and Senior Citizens Act?",
+      "scores": {
+        "id": "sc-senior-citizen-transfer-condition",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A senior citizen can have a gift or transfer of property declared void under section 23(1) of the Maintenance and Welfare of Parents and Senior Citizens Act when two conditions are satisfied: (a) the transfer was made subject to the condition that the transferee shall provide the basic amenities and basic physical needs to the transferor; and (b) the transferee refuses or fails to provide such amenities and physical needs to the transferor [3]. If both conditions are met, the transfer is deemed to have been made by fraud, coercion, or undue influence and becomes voidable at the instance of the transferor [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-sudesh-chhikara-v-ramti-devi",
+            6,
+            6
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          1,
+          1
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          5,
+          5
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          6
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          50,
+          51
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          29,
+          30
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          53,
+          54
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          9,
+          10
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          51,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          35,
+          35
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          2,
+          3
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          7,
+          8
+        ]
+      ],
+      "seconds": 3.8
+    },
+    {
+      "question": "In a suit for specific performance, if the seller admits executing the agreement to sell and receiving the advance, must the buyer still prove them?",
+      "scores": {
+        "id": "sc-admitted-agreement-to-sell",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, if the seller admits executing the agreement to sell and receiving the advance, the buyer is not required to prove them. Once the execution of the agreement to sell and the receipt of the advance sale consideration are admitted by the seller, no further evidence or proof is required from the buyer [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+            9,
+            9
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          9,
+          9
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          2
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          4,
+          5
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          1
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          1
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          5,
+          6
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          7,
+          7
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          10,
+          11
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          10,
+          11
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          9,
+          9
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          1,
+          2
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          4,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          7,
+          7
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          12,
+          12
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          9,
+          10
+        ]
+      ],
+      "seconds": 2.3
+    },
+    {
+      "question": "Can a court grant specific performance if performing the contract depends on the defendant getting a third party to enter into an agreement?",
+      "scores": {
+        "id": "sc-specific-performance-third-party",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, a court cannot grant specific performance if performing the contract depends on the defendant getting a third party to enter into an agreement. The High Court ought to have seen that the specific performance of the Agreement in question comprised of two parts, namely, (i) the defendant entering into an agreement with his brother’s wife for the purchase of a land for providing access to the land agreed to be sold under the suit Agreement of Sale; and (ii) the defendant thereafter executing a sale deed conveying the property covered by the suit Agreement of Sale [3]. Since the defendant’s brother’s wife was not a party to the suit agreement of sale, the Court cannot compel her to enter into an agreement with the defendant [3]. The performance of the first part of the obligation cannot be compelled by the Court, as it depended upon the will of a third party [3]. As a consequence, the performance of the second part of the obligation may be hit by Section 12(1) of the Specific Relief Act, 1963 [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-raman-v-r-natarajan",
+            1,
+            1
+          ],
+          [
+            "sc-2022-raman-v-r-natarajan",
+            2,
+            3
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          8
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          1
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          11,
+          11
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          1,
+          2
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          10,
+          11
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          9,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          4,
+          5
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          9,
+          9
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          5,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ]
+      ],
+      "seconds": 5.7
+    },
+    {
+      "question": "Can a trial court decide limitation as a preliminary issue on oral arguments when it depends on disputed facts?",
+      "scores": {
+        "id": "sc-limitation-preliminary-issue",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, a trial court cannot decide limitation as a preliminary issue on oral arguments when it depends on disputed facts. The determination of the issue of limitation in such cases requires evidence to be adduced and cannot be decided as a preliminary issue under Order XIV Rule 2 of the Code of Civil Procedure, 1908 [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-mongia-realty-v-manik-sethi",
+            2,
+            3
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          8
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          7
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          1,
+          1
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          2,
+          3
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          1,
+          2
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          8,
+          8
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          2
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          6,
+          7
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          70,
+          70
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          3,
+          4
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          6,
+          7
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          7
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          12,
+          12
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          7,
+          7
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          5,
+          6
+        ]
+      ],
+      "seconds": 2.5
+    },
+    {
+      "question": "What limitation period applies when a son governed by Mitakshara law sues to set aside his father's alienation of ancestral property?",
+      "scores": {
+        "id": "sc-son-challenges-father-alienation",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "The limitation period applicable when a son governed by Mitakshara law sues to set aside his father's alienation of ancestral property is twelve years from the date the alienee takes possession of the property, as provided under Article 109 of the Second Schedule to the Limitation Act [1][2][3][4][5].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+            1,
+            1
+          ],
+          [
+            "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+            7,
+            7
+          ],
+          [
+            "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+            7,
+            8
+          ],
+          [
+            "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+            3,
+            4
+          ],
+          [
+            "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+            2,
+            3
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          1,
+          1
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          7,
+          7
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          7,
+          8
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          3,
+          4
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          2,
+          3
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          1,
+          2
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          8,
+          9
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          4,
+          4
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          2,
+          3
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          9,
+          10
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          8,
+          8
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          1,
+          2
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          5,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          16
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          6,
+          7
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          8
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          2
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          1,
+          1
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          10,
+          11
+        ]
+      ],
+      "seconds": 2.6
+    },
+    {
+      "question": "If a party has already applied under section 9 of the Arbitration Act to a court in one state, can it apply for appointment of an arbitrator under section 11(6) to the High Court of another state?",
+      "scores": {
+        "id": "sc-arbitration-section-42-court",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, if a party has already applied under Section 9 of the Arbitration Act to a court in one state, it cannot apply for the appointment of an arbitrator under Section 11(6) to the High Court of another state. The High Court of the state where the Section 9 application was filed would have exclusive jurisdiction over the arbitral proceedings and all subsequent applications arising out of the arbitration agreement [1][3]. \n\nThe Supreme Court held that the High Court of Orissa at Cuttack committed a serious error in entertaining the application under Section 11(6) of the Act, as the respondent had already initiated proceedings under Section 9 in the Court at Vishakhapatnam, and therefore, the High Court of Andhra Pradesh at Amaravati was the only competent authority to decide the subsequent applications [2][3]. \n\nThus, the application under Section 11(6) must be made before the High Court that has jurisdiction under Section 42 of the Arbitration Act [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-east-coast-railway-v-hindustan-construction",
+            1,
+            1
+          ],
+          [
+            "sc-2022-east-coast-railway-v-hindustan-construction",
+            3,
+            4
+          ],
+          [
+            "sc-2022-east-coast-railway-v-hindustan-construction",
+            4,
+            5
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          1,
+          1
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          3
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          1,
+          2
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          2
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          4
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          40,
+          41
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          4,
+          5
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          7,
+          8
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          59,
+          60
+        ]
+      ],
+      "seconds": 5.9
+    },
+    {
+      "question": "In an appeal under section 37 of the Arbitration Act, can the High Court re-examine the merits of the arbitrator's award?",
+      "scores": {
+        "id": "sc-arbitration-section-37-scope",
+        "type": "single",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.5,
+        "citation_precision": 0.5,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, in an appeal under Section 37 of the Arbitration Act, the High Court cannot re-examine the merits of the arbitrator's award. The High Court's jurisdiction under Section 37 is limited to reviewing the legality of the award, not the merits of the claim [1]. The High Court has no jurisdiction to enter into the merits of the claim awarded by the arbitrator, confirmed by the first appellate Court under Section 34 of the Arbitration Act [2]. Thus, the High Court's exercise of jurisdiction to re-examine the merits of the award is not permissible under Section 37 of the Arbitration Act [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-haryana-tourism-v-kandhari-beverages",
+            4,
+            5
+          ],
+          [
+            "sc-2022-haryana-tourism-v-kandhari-beverages",
+            3,
+            4
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          3
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          1,
+          1
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          19,
+          19
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          1,
+          2
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          7,
+          8
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          48,
+          49
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          2,
+          3
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          6,
+          7
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          1,
+          2
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          2
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ]
+      ],
+      "seconds": 3.9
+    },
+    {
+      "question": "What compensation can a buyer claim when the seller breaks a contract to sell goods, and how is it measured?",
+      "scores": {
+        "id": "multi-damages-measure",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 0.5,
+        "retrieval@20": 1.0,
+        "key_facts": 0.6666666666666666,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "When the seller breaks a contract to sell goods, the buyer is entitled to compensation for any loss or damage caused by the breach, which naturally arose in the usual course of things from such breach, or which the parties knew, when they made the contract, to be likely to result from the breach of it [1]. The compensation is not to be given for any remote and indirect loss or damage sustained by reason of the breach [1].\n\nThe measure of compensation is the difference between the price for which the goods might have been obtained at the time when they ought to have been delivered, and the contract price [1]. For instance, if the seller fails to deliver goods as agreed, the buyer is entitled to receive the sum by which the contract price falls short of the price for which the buyer might have obtained similar goods at the time of delivery [1]. Additionally, the compensation should take into account the means which existed of remedying the inconvenience caused by the non-performance of the contract [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            29,
+            30
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          32,
+          32
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          33,
+          33
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          32,
+          33
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          33,
+          34
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          9,
+          9
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          29
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ]
+      ],
+      "seconds": 5.4
+    },
+    {
+      "question": "If a contract names a sum payable on breach, must actual loss be proved, and can a seller forfeit earnest money when the buyer defaults?",
+      "scores": {
+        "id": "multi-earnest-money-forfeiture",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 0.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "If a contract names a sum payable on breach, actual loss need not be proved, as Section 74 of the Contract Act provides that the party complaining of the breach is entitled to receive reasonable compensation whether or not actual loss is proved [3]. \n\nA seller may forfeit earnest money when the buyer defaults, provided the terms of the contract are clear and explicit, the earnest money is intended as a guarantee for the due performance of the contract, and the forfeiture clause is part of the sale consideration [1]. However, if the forfeited amount is deemed penal in nature, it may be subject to scrutiny under Section 74 of the Contract Act [3].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2022-desh-raj-v-rohtash-singh",
+            15,
+            16
+          ],
+          [
+            "sc-2022-desh-raj-v-rohtash-singh",
+            17,
+            18
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          17,
+          18
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          15,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          16,
+          17
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          19,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          19,
+          20
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          9,
+          9
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          33,
+          33
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          38
+        ]
+      ],
+      "seconds": 4.2
+    },
+    {
+      "question": "Our lawyer withdrew from the case and the court decreed the suit against us ex parte. What should the trial court have done, and if our application under Order IX Rule 13 is dismissed, how do we challenge that?",
+      "scores": {
+        "id": "multi-ex-parte-remedies",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "When the lawyer withdrew from the case and the court decreed the suit ex parte, the trial court should have issued notice to the defendants to engage another counsel, as the Trial Court committed an error in proceeding ex parte without doing so [3]. \n\nIf the application under Order IX Rule 13 CPC is dismissed, the defendant can challenge the dismissal by preferring an appeal under Order XLIII Rule 1(d) CPC [2]. This appeal is maintainable against the refusal to set aside the ex-parte decree [2]. Additionally, if the appeal is dismissed, the defendant may also file a review petition under Section 115 of the CPC, but only if no other appellate remedy is available [4]. However, in the presence of an effective appellate remedy, a revision petition under Section 115 of the CPC would not be maintainable [2].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2023-yp-lele-v-msedcl",
+            8,
+            8
+          ],
+          [
+            "sc-2023-koushik-housing-society-v-ameena-begum",
+            6,
+            7
+          ],
+          [
+            "sc-2023-koushik-housing-society-v-ameena-begum",
+            4,
+            5
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": [
+          [
+            "Section 115",
+            "Section 115 isn't in the cited source",
+            "Additionally, if the appeal is dismissed, the defendant may also file a review petition under Section 115 of the CPC, but only if no other appellate remedy is available [4]."
+          ]
+        ]
+      },
+      "retrieved": [
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          5,
+          6
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          4
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          6
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          4,
+          5
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          2,
+          3
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          7,
+          8
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          1,
+          2
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          4
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ]
+      ],
+      "seconds": 4.9
+    },
+    {
+      "question": "Will courts condone a long delay caused by the litigant's own negligence, or by blaming their advocate?",
+      "scores": {
+        "id": "multi-condonation-of-delay",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.6666666666666666,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Courts will not condone a long delay caused by the litigant's own negligence or by blaming their advocate. The Court has held that even if an advocate is negligent, this cannot be a ground to condone long and inordinate delay, as the litigant owes a duty to be vigilant of their own rights and is expected to be equally vigilant about judicial proceedings initiated at their instance [1]. Furthermore, the litigant should not be permitted to throw the entire blame on the head of the advocate and thereby disown him at any time and seek relief [1]. The discretionary power of a court to condone delay must be exercised judiciously and is not to be exercised in cases where there is gross negligence and/or want of due diligence on the part of the litigant [5].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2024-rajneesh-kumar-v-ved-prakash",
+            1,
+            2
+          ],
+          [
+            "sc-2024-kb-lal-v-gyanendra-pratap",
+            6,
+            6
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          1,
+          2
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          4,
+          4
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          1,
+          2
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          6,
+          6
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          3,
+          4
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          4
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          2,
+          3
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          6,
+          7
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          5,
+          6
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          7,
+          8
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          4,
+          5
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          19,
+          19
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          62,
+          63
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ]
+      ],
+      "seconds": 4.6
+    },
+    {
+      "question": "Can an election petition alleging corrupt practices be rejected at the outset under Order VII Rule 11 because the affidavit required by section 83(1) is defective?",
+      "scores": {
+        "id": "multi-election-petition-affidavit",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 0.5,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, an election petition alleging corrupt practices cannot be rejected at the outset under Order VII Rule 11 merely because the affidavit required by Section 83(1) is defective, provided there is substantial compliance with the statutory requirements [1][5]. The Supreme Court has held that the petition should not be summarily dismissed if there is substantial compliance with the provisions, even if the affidavit is not filed in the exact form prescribed [5]. The Court emphasized that the requirement to file an affidavit under the proviso to Section 83(1)(c) is not mandatory, and the focus is on whether the petition discloses a cause of action [5].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+            4,
+            5
+          ],
+          [
+            "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+            6,
+            7
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          4,
+          5
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          3,
+          3
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          1,
+          2
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          5,
+          6
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          6,
+          7
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          3,
+          4
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          8,
+          8
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          6,
+          6
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          2,
+          3
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          4,
+          4
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          7,
+          7
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          4
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          4,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          6,
+          7
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          4,
+          4
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          1,
+          1
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          3,
+          4
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          8,
+          9
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          1,
+          1
+        ]
+      ],
+      "seconds": 4.2
+    },
+    {
+      "question": "What counts as undue influence under the Contract Act, and when is a senior citizen's transfer of property treated as made by undue influence?",
+      "scores": {
+        "id": "multi-undue-influence",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 1.0,
+        "citation_precision": 1.0,
+        "citation_recall": 1.0,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "Under the Indian Contract Act, 1872, undue influence is defined as a situation where one party is in a position to dominate the will of the other and uses that position to obtain an unfair advantage [1]. A contract is said to be induced by undue influence where the relations subsisting between the parties are such that one of the parties is in a position to dominate the will of the other and uses that position to obtain an unfair advantage over the other [1].\n\nA senior citizen's transfer of property is treated as made by undue influence under Section 23 of the Maintenance and Welfare of Parents and Senior Citizens Act, 2007, when the transfer is subject to a condition that the transferee shall provide the basic amenities and basic physical needs to the transferor, and the transferee refuses or fails to provide such amenities and physical needs [3]. In such cases, the transfer is deemed to have been made by fraud or coercion or under undue influence and is voidable at the option of the transferor [3]. However, the existence of such conditions must be established before the Maintenance Tribunal [4].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            14,
+            14
+          ],
+          [
+            "sc-2022-sudesh-chhikara-v-ramti-devi",
+            5,
+            5
+          ],
+          [
+            "sc-2022-sudesh-chhikara-v-ramti-devi",
+            1,
+            1
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          14,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          16
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          5,
+          5
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          14,
+          14
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          32,
+          33
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          42,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          47,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          50,
+          51
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ]
+      ],
+      "seconds": 6.0
+    },
+    {
+      "question": "What is a contract of guarantee, who are its parties, and how far is the surety liable?",
+      "scores": {
+        "id": "multi-guarantee-surety",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 1.0,
+        "retrieval@20": 1.0,
+        "key_facts": 0.75,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "A contract of guarantee is a contract to perform the promise, or discharge the liability, of a third person in case of his default [1]. The parties to a contract of guarantee are the surety, the principal debtor, and the creditor. The surety is liable to the creditor for the default of the principal debtor [1]. The surety's liability is limited to the extent of the principal debtor's default, and the surety is not liable for any other obligations [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            34,
+            34
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          35
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          36,
+          36
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          35
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          35
+        ],
+        [
+          "indian-contract-act-1872",
+          34,
+          34
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          36
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          9,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "indian-contract-act-1872",
+          38,
+          38
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          28
+        ]
+      ],
+      "seconds": 2.9
+    },
+    {
+      "question": "Is an agreement whose object is opposed to public policy a contract?",
+      "scores": {
+        "id": "multi-public-policy-not-contract",
+        "type": "multi",
+        "found": true,
+        "retrieval@5": 0.5,
+        "retrieval@20": 1.0,
+        "key_facts": 0.6666666666666666,
+        "citation_precision": 1.0,
+        "citation_recall": 0.5,
+        "cited": true
+      },
+      "answer": {
+        "found": true,
+        "text": "No, an agreement whose object is opposed to public policy is not a contract. Such an agreement is void [1].",
+        "removed_citations": [],
+        "citations": [
+          [
+            "indian-contract-act-1872",
+            16,
+            17
+          ]
+        ],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          16,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          17
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          40,
+          40
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          11
+        ],
+        [
+          "indian-contract-act-1872",
+          27,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          30
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          42,
+          42
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          13
+        ]
+      ],
+      "seconds": 1.3
+    },
+    {
+      "question": "What is the punishment for murder under the Bharatiya Nyaya Sanhita, 2023?",
+      "scores": {
+        "id": "none-bns-murder",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-raman-v-r-natarajan",
+          9,
+          9
+        ],
+        [
+          "sc-2023-dharmin-bai-kashyap-v-babli-sahu",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          12,
+          12
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          1,
+          1
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          2,
+          3
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          8,
+          9
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          1,
+          1
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          1,
+          2
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          1,
+          2
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          2,
+          3
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          1,
+          1
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          3
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          19,
+          20
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          42,
+          42
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          4,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          44,
+          45
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          2,
+          2
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "Within what time must an arbitral tribunal make its award under section 29A of the Arbitration and Conciliation Act?",
+      "scores": {
+        "id": "none-arbitral-award-time-limit",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          3
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          1,
+          2
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          5,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          1,
+          1
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          7,
+          7
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          2
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          8,
+          9
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          10,
+          11
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          2,
+          3
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          2,
+          3
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "What is the time limit for filing an application under section 34 of the Arbitration Act to set aside an award?",
+      "scores": {
+        "id": "none-section-34-limitation",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          5
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          3
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          1,
+          2
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          1,
+          1
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          1,
+          1
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          7
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          5,
+          6
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          2,
+          3
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          7,
+          7
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          3,
+          4
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          4
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          2
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          3,
+          4
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "What is the punishment for dishonour of a cheque under section 138 of the Negotiable Instruments Act?",
+      "scores": {
+        "id": "none-cheque-bounce",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          32
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          37,
+          37
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          16,
+          17
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          35,
+          36
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          32,
+          33
+        ],
+        [
+          "indian-contract-act-1872",
+          15,
+          15
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          6,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          6,
+          7
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          4,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          29
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          4
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "What conditions can a court impose when granting anticipatory bail?",
+      "scores": {
+        "id": "none-anticipatory-bail",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          39,
+          39
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          41,
+          41
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          20,
+          21
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          4,
+          5
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          3,
+          3
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          48,
+          48
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          6,
+          7
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          5,
+          5
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          7
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          7,
+          8
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          1,
+          2
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          45,
+          46
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          6,
+          7
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          62,
+          63
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          31,
+          31
+        ],
+        [
+          "sc-2023-koushik-housing-society-v-ameena-begum",
+          7,
+          7
+        ]
+      ],
+      "seconds": 0.7
+    },
+    {
+      "question": "Is cruelty a ground for divorce under the Hindu Marriage Act?",
+      "scores": {
+        "id": "none-divorce-cruelty",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          1,
+          2
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          2,
+          3
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          9,
+          9
+        ],
+        [
+          "sc-2022-kc-laxmana-v-kc-chandrappa-gowda",
+          9,
+          10
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          43,
+          43
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          10
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          1,
+          2
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          69,
+          70
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          6,
+          6
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          70,
+          70
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ]
+      ],
+      "seconds": 0.9
+    },
+    {
+      "question": "Up to what claim value can a consumer complaint be filed before the District Commission under the Consumer Protection Act, 2019?",
+      "scores": {
+        "id": "none-consumer-forum",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          3
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          4,
+          5
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          5,
+          6
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          8,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          10,
+          10
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          18,
+          19
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          2,
+          3
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          16,
+          17
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          3,
+          4
+        ],
+        [
+          "sc-2023-hj-baker-v-mmtc",
+          10,
+          10
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          1,
+          1
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          4
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          1,
+          1
+        ],
+        [
+          "sc-2022-shripati-lakhu-mane-v-mwssb",
+          4,
+          5
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          2,
+          3
+        ]
+      ],
+      "seconds": 0.7
+    },
+    {
+      "question": "Above what annual turnover must a business register for GST?",
+      "scores": {
+        "id": "none-gst-registration",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          48,
+          48
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          47
+        ],
+        [
+          "indian-contract-act-1872",
+          47,
+          47
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          6,
+          6
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          6
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          22
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          7,
+          8
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          12,
+          12
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          2,
+          2
+        ],
+        [
+          "indian-contract-act-1872",
+          43,
+          44
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          24,
+          24
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          24
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          6,
+          7
+        ]
+      ],
+      "seconds": 0.8
+    },
+    {
+      "question": "Is section 66A of the Information Technology Act still valid law?",
+      "scores": {
+        "id": "none-section-66a",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          6,
+          6
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          2
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          10,
+          11
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          53,
+          54
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          3,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          35,
+          35
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          19,
+          19
+        ],
+        [
+          "sc-2022-mongia-realty-v-manik-sethi",
+          7,
+          8
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          3,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          51,
+          51
+        ],
+        [
+          "sc-2022-haryana-tourism-v-kandhari-beverages",
+          3,
+          4
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          2,
+          2
+        ]
+      ],
+      "seconds": 0.8
+    },
+    {
+      "question": "Is an unstamped agreement admissible in evidence under the Indian Stamp Act?",
+      "scores": {
+        "id": "none-unstamped-agreement",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          18,
+          18
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          6,
+          7
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          6,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          19,
+          20
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2024-kimneo-haokip-hangshing-v-kenn-raikhan",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-p-ramasubbamma-v-v-vijayalakshmi",
+          10,
+          11
+        ],
+        [
+          "sc-2023-yp-lele-v-msedcl",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "indian-contract-act-1872",
+          16,
+          16
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          13,
+          13
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          2,
+          3
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          53,
+          54
+        ],
+        [
+          "indian-contract-act-1872",
+          19,
+          19
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          17,
+          18
+        ],
+        [
+          "indian-contract-act-1872",
+          21,
+          21
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          22,
+          22
+        ]
+      ],
+      "seconds": 0.8
+    },
+    {
+      "question": "How many days does a public authority have to reply to an application under the Right to Information Act?",
+      "scores": {
+        "id": "none-rti-time-limit",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "indian-contract-act-1872",
+          23,
+          24
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          7,
+          8
+        ],
+        [
+          "indian-contract-act-1872",
+          45,
+          45
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          3,
+          4
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          3,
+          4
+        ],
+        [
+          "sc-2022-east-coast-railway-v-hindustan-construction",
+          4,
+          5
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          5,
+          6
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "sc-2022-raman-v-r-natarajan",
+          7,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          51,
+          51
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          5
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "sc-2024-kb-lal-v-gyanendra-pratap",
+          4,
+          4
+        ],
+        [
+          "indian-contract-act-1872",
+          44,
+          44
+        ],
+        [
+          "sc-2024-rajneesh-kumar-v-ved-prakash",
+          2,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          46,
+          46
+        ],
+        [
+          "sc-2023-balwantbhai-bhandari-v-hiralal-contractor",
+          27,
+          28
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "sc-2022-desh-raj-v-rohtash-singh",
+          6,
+          7
+        ]
+      ],
+      "seconds": 0.8
+    },
+    {
+      "question": "How many weeks of paid maternity leave does the Maternity Benefit Act provide?",
+      "scores": {
+        "id": "none-maternity-leave",
+        "type": "unanswerable",
+        "found": false,
+        "correct_not_found": true
+      },
+      "answer": {
+        "found": false,
+        "text": "The documents in this matter don't answer this question.",
+        "removed_citations": [],
+        "citations": [],
+        "redactions": [],
+        "removed_sentences": [],
+        "repeated_sentences": 0,
+        "grounding_flags": []
+      },
+      "retrieved": [
+        [
+          "sc-2023-esic-v-endocrinology-and-immunology-lab",
+          4,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "indian-contract-act-1872",
+          26,
+          26
+        ],
+        [
+          "indian-contract-act-1872",
+          48,
+          48
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          1,
+          1
+        ],
+        [
+          "indian-contract-act-1872",
+          22,
+          22
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          28,
+          28
+        ],
+        [
+          "indian-contract-act-1872",
+          29,
+          29
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          31
+        ],
+        [
+          "indian-contract-act-1872",
+          13,
+          14
+        ],
+        [
+          "indian-contract-act-1872",
+          31,
+          32
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          3,
+          3
+        ],
+        [
+          "indian-contract-act-1872",
+          25,
+          25
+        ],
+        [
+          "sc-1954-sakhawat-ali-v-state-of-orissa",
+          4,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "sc-2022-sudesh-chhikara-v-ramti-devi",
+          5,
+          5
+        ],
+        [
+          "indian-contract-act-1872",
+          23,
+          23
+        ],
+        [
+          "sc-2023-thangjam-arunkumar-v-yumkham-erabot-singh",
+          6,
+          7
+        ],
+        [
+          "indian-contract-act-1872",
+          30,
+          30
+        ]
+      ],
+      "seconds": 0.7
+    }
+  ],
+  "session_note": "Added after the run (18 Dec GPU session), not run output: run 5, a repeat of run 1 to measure run-to-run noise: main as it is, no trial switches (code identical to main f64cbf1, PR #70; git_commit dc0c83b differs only in benchmarks/GPU_SESSION.md)."
+}
