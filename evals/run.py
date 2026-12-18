@@ -56,12 +56,11 @@ def git_commit():
 
 def add_variant_arguments(parser):
     """Flags for trialling generation settings (retrieval/answer.py: Variant). Off by default."""
-    parser.add_argument("--attribution-rule", action="store_true", help="add the attribution rule to the prompt")
     parser.add_argument("--repetition-penalty", type=float, help="vLLM repetition_penalty, e.g. 1.05")
 
 
 def variant_from(args):
-    return answering.Variant(args.attribution_rule, args.repetition_penalty)
+    return answering.Variant(args.repetition_penalty)
 
 
 def run(questions, conn, embedder, llm, model, matter, variant=answering.Variant()):
