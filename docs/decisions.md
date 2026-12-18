@@ -153,3 +153,14 @@ Set 17 Dec 2026 (#48).
   - **Removing every uncited sentence:** catches the attack's extra line, but models often write correct uncited connecting sentences, so it would cut correct answers. It also says nothing about why the sentence was removed.
   - **A per-request random delimiter around sources (Option 1):** defence in depth against breaking out of the source block, which escaping already prevents. Follow-up issue #63.
   - **Asking the model to check its own answer:** a second model call per question, and it depends on the same model the attack has already steered.
+
+## 010: A citation is a single digit in brackets; repeated sentences are dropped
+Set 18 Dec 2026 (#49).
+- **What:** only `[1]` to `[9]` are citations. A longer bracketed number is left in the answer exactly as the model wrote it and isn't linked. An invented single-digit citation (one that isn't among the sources) is still removed. TOP_K must stay at 9 or below, and the code asserts it. A sentence that repeats an earlier one (same words, ignoring case, punctuation and citations) is removed, and so is a last sentence that is the cut-off start of an earlier one.
+- **Why:**
+  - Indian law reports put the year in brackets ("Sakhawat Ali v. State of Orissa [1955] 1 S.C.R. 1004"), and models write section numbers in brackets ("[23]"). The old rule removed every bracketed number that wasn't a source, which deleted these from 4 answers in the 17 Dec qwen2.5:3b run and left "State of Orissa  1 S.C.R." and "According to  of the Act".
+  - Qwen3-8B (15 Dec) repeated two sentences about 12 times in one answer until it hit the token limit. Removing exact repeats changes no other answer in either the 3B or the 8B run.
+- **Rejected:**
+  - **Recognising legal notation by pattern** (a year followed by a report name, or a number after "section"): more rules, and it still misses forms like "According to [23]". With 5 sources, any number of 10 or more can't be a citation anyway.
+  - **Near-duplicate removal** (for example 90% of words shared): it would merge sentences that differ in one word, such as "liable" and "not liable". Exact repeats are what a loop produces.
+  - **`repetition_penalty` in vLLM:** changes every answer, not just loops, and can only be measured on Qwen3-8B. It's left for the GPU session.
