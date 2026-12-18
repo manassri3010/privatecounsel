@@ -157,3 +157,36 @@ def test_empty_pages_give_no_chunks():
 def test_approx_tokens_rounds_up():
     assert approx_tokens("abcde") == 2
     assert approx_tokens("") == 1
+
+
+# --- An act's table of contents (#49) ---
+
+ACT_START = [page(1, "THE INDIAN CONTRACT ACT, 1872", "____________", "ARRANGEMENT OF SECTIONS", "SECTIONS",
+                  "CHAPTER II", "10. What agreements are contracts.", "11. Who are competent to contract."),
+             page(2, "73. Compensation for loss or damage caused by breach of contract.",
+                  "THE INDIAN CONTRACT ACT, 1872", "ACT NO. 9 OF 1872",
+                  "10. What agreements are contracts.—All agreements are contracts if made by free consent.")]
+
+
+def test_the_table_of_contents_is_chunked_on_its_own_and_marked():
+    chunks = chunk_pages(ACT_START, max_tokens=1000, count_tokens=words)
+
+    assert [c.contents for c in chunks] == [True, False]
+    assert chunks[0].text.startswith("THE INDIAN CONTRACT ACT, 1872\n____________\nARRANGEMENT OF SECTIONS")
+    assert chunks[0].text.endswith("73. Compensation for loss or damage caused by breach of contract.")
+    # The enacted text starts at the repeated title, in a chunk with no contents lines in it.
+    assert chunks[1].text.startswith("THE INDIAN CONTRACT ACT, 1872\nACT NO. 9 OF 1872")
+
+
+def test_nothing_is_marked_when_the_title_never_repeats():
+    # e.g. a scan of only the first pages: guessing where the contents end could hide real sections.
+    chunks = chunk_pages(ACT_START[:1], max_tokens=1000, count_tokens=words)
+
+    assert chunks and not any(c.contents for c in chunks)
+
+
+def test_a_judgment_quoting_section_titles_is_not_marked():
+    pages = [page(1, "HEADNOTES", "10. What agreements are contracts.", "11. Who are competent to contract.",
+                  "The appeal is allowed.")]
+
+    assert not any(c.contents for c in chunk_pages(pages, max_tokens=1000, count_tokens=words))

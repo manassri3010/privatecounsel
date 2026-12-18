@@ -32,7 +32,7 @@ SEARCH_SQL = """
 WITH vector AS MATERIALIZED (
     SELECT id, embedding <=> %(embedding)s AS distance
     FROM chunks
-    WHERE matter_id = %(matter)s
+    WHERE matter_id = %(matter)s AND NOT contents
     ORDER BY embedding <=> %(embedding)s
     LIMIT %(candidates)s
 ),
@@ -42,7 +42,7 @@ vector_ranked AS (
 keyword_ranked AS (
     SELECT id, row_number() OVER (ORDER BY ts_rank_cd(tsv, q, 32) DESC, id) AS rank
     FROM chunks, (SELECT replace(plainto_tsquery('english', %(question)s)::text, '&', '|')::tsquery AS q) AS query
-    WHERE matter_id = %(matter)s AND tsv @@ q
+    WHERE matter_id = %(matter)s AND NOT contents AND tsv @@ q
     ORDER BY rank
     LIMIT %(candidates)s
 ),

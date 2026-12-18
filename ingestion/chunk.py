@@ -9,18 +9,21 @@ Usage: python -m ingestion.chunk <file.pdf>   (prints a summary of each chunk)
    unnumbered sections (judgment parts) are merged up to max_tokens. A numbered act section always
    gets chunks of its own: merged with its neighbours, its vector would be a blend of several
    provisions, and lawyers cite acts by section anyway.
+4. An act's table of contents ("ARRANGEMENT OF SECTIONS") is chunked on its own and marked, so search can
+   leave it out: it lists every section title without the law itself, so it matches many questions and
+   gets cited instead of the section (#49).
 Every line remembers its page, so each chunk knows the pages it spans.
 """
 
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 # Bump when a change makes the chunker produce different chunks: documents stored with an older
 # version are then re-chunked by the next ingest instead of being skipped as unchanged.
-CHUNKER_VERSION = 4
+CHUNKER_VERSION = 5
 
 # Default for quick inspection with approx_tokens. Ingestion uses embed.CHUNK_TOKENS with the
 # embedding model's own tokenizer instead: the estimate can undercount by over 40% (decision 005).
@@ -41,6 +44,8 @@ MARGIN_LETTER = re.compile(r"^[A-H]$")
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 # Capitalised lines that are annotations inside a section, not headings of a new part.
 NOT_HEADINGS = {"STATE AMENDMENT", "STATE AMENDMENTS"}
+CONTENTS_HEADING = re.compile(r"^arrangement\s+of\s+sections$", re.IGNORECASE)
+TITLE_LOOKBACK = 4  # lines between an act's title and "ARRANGEMENT OF SECTIONS" (rules like "____")
 
 
 @dataclass(frozen=True)
@@ -49,6 +54,7 @@ class Chunk:
     heading: str  # e.g. "CHAPTER II ... > 10. What agreements are contracts."; "" before any heading
     page_start: int
     page_end: int
+    contents: bool = False  # part of an act's table of contents, left out of search
 
 
 def approx_tokens(text):
@@ -158,10 +164,40 @@ def _split_long(lines, max_tokens, count_tokens):
     return pieces
 
 
+def contents_range(lines):
+    """(start, end) indices of an act's table of contents in (page, line) pairs; (0, 0) if there is none.
+
+    India Code prints the act's title, "ARRANGEMENT OF SECTIONS", the list of section titles, then the
+    title again where the enacted text starts. Without that second title nothing is marked: guessing the
+    end could hide real sections from search.
+    """
+    for i, (_, line) in enumerate(lines):
+        if not CONTENTS_HEADING.match(" ".join(line.split())):
+            continue
+        titles = [j for j in range(max(0, i - TITLE_LOOKBACK), i) if is_caps_heading(lines[j][1])]
+        if not titles:
+            return 0, 0
+        title = " ".join(lines[titles[0]][1].split()).upper()
+        for j in range(i + 1, len(lines)):
+            if " ".join(lines[j][1].split()).upper() == title:
+                return titles[0], j
+        return 0, 0
+    return 0, 0
+
+
 def chunk_pages(pages, max_tokens=MAX_TOKENS, count_tokens=approx_tokens):
     """Turn parsed pages into chunks of at most max_tokens (a single over-long line is kept whole)."""
+    lines = strip_running_headers(pages)
+    start, end = contents_range(lines)
+    # Chunked separately, so no chunk holds both contents and enacted text.
+    return (_chunk_lines(lines[:start], max_tokens, count_tokens)
+            + [replace(c, contents=True) for c in _chunk_lines(lines[start:end], max_tokens, count_tokens)]
+            + _chunk_lines(lines[end:], max_tokens, count_tokens))
+
+
+def _chunk_lines(lines, max_tokens, count_tokens):
     pieces = []
-    for section in split_sections(strip_running_headers(pages)):
+    for section in split_sections(lines):
         for piece in _split_long(section.lines, max_tokens, count_tokens):
             pieces.append((section, piece, sum(count_tokens(text + "\n") for _, text in piece)))
 
