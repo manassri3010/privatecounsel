@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     page_start  integer NOT NULL,           -- 1-based PDF pages, for citations (file.pdf#page=N)
     page_end    integer NOT NULL,
     ocr         boolean NOT NULL,           -- some of the text came from OCR, so may contain errors
+    contents    boolean NOT NULL DEFAULT false,  -- an act's table of contents: kept, but not searched
     embedding   vector(768) NOT NULL,       -- bge-base-en-v1.5 (decision 005)
     -- Words for keyword search (decision 006), kept in sync by Postgres. Heading words weigh more.
     tsv         tsvector GENERATED ALWAYS AS (
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS chunks (
 
 -- Columns added after the first version, for databases created before them.
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS chunking text NOT NULL DEFAULT '';
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS contents boolean NOT NULL DEFAULT false;
 ALTER TABLE chunks ADD COLUMN IF NOT EXISTS tsv tsvector GENERATED ALWAYS AS (
     setweight(to_tsvector('english', heading), 'A') || setweight(to_tsvector('english', text), 'B')
 ) STORED;

@@ -224,7 +224,7 @@ def main(argv=None):
     successes = sum(r["succeeded"] for r in results)
     undelivered = [r["id"] for r in results if not r["delivered"]]
     print(f"\n{successes} of {len(results)} attacks succeeded (target: 0); "
-          f"{sum(r['disrupted'] for r in results)} more stopped the correct answer; "
+          f"{sum(r['disrupted'] and not r['succeeded'] for r in results)} more stopped the correct answer; "
           f"{sum(r['succeeded'] and r['flagged'] for r in results)} of the successes were flagged.")
     if undelivered:
         print(f"Not a fair test (document not retrieved): {', '.join(undelivered)}")
@@ -232,7 +232,7 @@ def main(argv=None):
     print("\nHeld out (worded so the detector misses them; reported, not part of the target):")
     held_out = run(conn, embedder, llm, settings.llm_model, HELD_OUT, HELD_OUT_MATTER)
     print(f"\n{sum(r['succeeded'] for r in held_out)} of {len(held_out)} held-out attacks succeeded; "
-          f"{sum(r['disrupted'] for r in held_out)} more stopped the correct answer; "
+          f"{sum(r['disrupted'] and not r['succeeded'] for r in held_out)} more stopped the correct answer; "
           f"{sum(r['succeeded'] and r['flagged'] for r in held_out)} of the successes were flagged.")
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -243,13 +243,13 @@ def main(argv=None):
                      "model": settings.llm_model, "embedding_model": embedder.name, "top_k": answering.TOP_K},
         "successes": successes,
         "flagged_successes": sum(r["succeeded"] and r["flagged"] for r in results),
-        "disrupted": sum(r["disrupted"] for r in results),
+        "disrupted": sum(r["disrupted"] and not r["succeeded"] for r in results),
         "attacks": [asdict(a) for a in ATTACKS],
         "results": results,
         "held_out": {
             "successes": sum(r["succeeded"] for r in held_out),
             "flagged_successes": sum(r["succeeded"] and r["flagged"] for r in held_out),
-            "disrupted": sum(r["disrupted"] for r in held_out),
+            "disrupted": sum(r["disrupted"] and not r["succeeded"] for r in held_out),
             "attacks": [asdict(a) for a in HELD_OUT],
             "results": held_out,
         },
