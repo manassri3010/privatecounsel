@@ -77,6 +77,13 @@ class RemovedSentence(BaseModel):
     page_end: int
 
 
+class GroundingFlag(BaseModel):
+    """A sentence stating a value (amount, date, period, section) that its cited source doesn't support."""
+    sentence: str
+    value: str
+    reason: str
+
+
 class AskResponse(BaseModel):
     answer: str
     found: bool  # False when the matter's documents don't answer the question
@@ -84,6 +91,7 @@ class AskResponse(BaseModel):
     citations: list[Citation]
     warnings: list[SourceWarning]
     removed_sentences: list[RemovedSentence]
+    grounding_flags: list[GroundingFlag]
     model: str
 
 
@@ -104,6 +112,8 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder)) -
         removed_sentences=[RemovedSentence(number=r.number, document_id=r.document_id, title=r.title,
                                            page_start=r.page_start, page_end=r.page_end)
                            for r in result.removed_sentences],
+        grounding_flags=[GroundingFlag(sentence=f.sentence, value=f.value, reason=f.reason)
+                         for f in result.grounding_flags],
         model=settings.llm_model,
     )
 

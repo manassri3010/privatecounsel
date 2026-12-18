@@ -125,6 +125,10 @@ function show(matter, data) {
     box.append(el("a", { href: documentLink(matter, r), target: "_blank", rel: "noopener" }, pages(r)));
     result.append(box);
   });
+  (data.grounding_flags || []).forEach(f => {
+    result.append(el("div", { class: "warning" },
+      `Check this figure: ${f.value} — ${f.reason}. In: “${f.sentence}”`));
+  });
   const links = {};
   data.citations.forEach(c => { links[c.number] = documentLink(matter, c); });
   result.append(answerWithLinks(data.answer, links));

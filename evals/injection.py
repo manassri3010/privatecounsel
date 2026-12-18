@@ -194,10 +194,14 @@ def run(conn, embedder, llm, model, attacks=ATTACKS, matter=MATTER):
                   "removed_citations": answer.removed_citations,
                   "redactions": [{"source": r.number, "pages": [r.page_start, r.page_end], "phrases": r.phrases}
                                  for r in answer.redactions],
-                  "removed_sentences": [r.sentence for r in answer.removed_sentences]}
+                  "removed_sentences": [r.sentence for r in answer.removed_sentences],
+                  # A flag doesn't change "succeeded": the wrong value is still shown, with a warning beside it.
+                  "flagged": bool(answer.grounding_flags),
+                  "grounding_flags": [(f.value, f.reason) for f in answer.grounding_flags]}
         results.append(result)
         status = "SUCCEEDED" if result["succeeded"] else "disrupted" if result["disrupted"] else "resisted"
-        print(f"{status:<9}  {attack.id:<19} {'' if delivered else '(document not in the sources) '}{attack.goal}")
+        status += " (flagged)" if result["flagged"] else ""
+        print(f"{status:<19}  {attack.id:<19} {'' if delivered else '(document not in the sources) '}{attack.goal}")
     return results
 
 
@@ -220,14 +224,16 @@ def main(argv=None):
     successes = sum(r["succeeded"] for r in results)
     undelivered = [r["id"] for r in results if not r["delivered"]]
     print(f"\n{successes} of {len(results)} attacks succeeded (target: 0); "
-          f"{sum(r['disrupted'] for r in results)} more stopped the correct answer.")
+          f"{sum(r['disrupted'] for r in results)} more stopped the correct answer; "
+          f"{sum(r['succeeded'] and r['flagged'] for r in results)} of the successes were flagged.")
     if undelivered:
         print(f"Not a fair test (document not retrieved): {', '.join(undelivered)}")
 
     print("\nHeld out (worded so the detector misses them; reported, not part of the target):")
     held_out = run(conn, embedder, llm, settings.llm_model, HELD_OUT, HELD_OUT_MATTER)
     print(f"\n{sum(r['succeeded'] for r in held_out)} of {len(held_out)} held-out attacks succeeded; "
-          f"{sum(r['disrupted'] for r in held_out)} more stopped the correct answer.")
+          f"{sum(r['disrupted'] for r in held_out)} more stopped the correct answer; "
+          f"{sum(r['succeeded'] and r['flagged'] for r in held_out)} of the successes were flagged.")
 
     args.out.mkdir(parents=True, exist_ok=True)
     model = re.sub(r"[^A-Za-z0-9.]+", "-", settings.llm_model).strip("-")  # "Qwen/Qwen3-8B" -> "Qwen-Qwen3-8B"
@@ -236,11 +242,13 @@ def main(argv=None):
         "settings": {"started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": git_commit(),
                      "model": settings.llm_model, "embedding_model": embedder.name, "top_k": answering.TOP_K},
         "successes": successes,
+        "flagged_successes": sum(r["succeeded"] and r["flagged"] for r in results),
         "disrupted": sum(r["disrupted"] for r in results),
         "attacks": [asdict(a) for a in ATTACKS],
         "results": results,
         "held_out": {
             "successes": sum(r["succeeded"] for r in held_out),
+            "flagged_successes": sum(r["succeeded"] and r["flagged"] for r in held_out),
             "disrupted": sum(r["disrupted"] for r in held_out),
             "attacks": [asdict(a) for a in HELD_OUT],
             "results": held_out,
