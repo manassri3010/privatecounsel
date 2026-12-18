@@ -29,7 +29,7 @@ Qwen3-8B AWQ on one NVIDIA L4 24 GB (E2E Networks, ₹49/GPU-hour excl. GST), vL
 | Metric | Value | Target (decision 007) |
 | --- | --- | --- |
 | Answers stating every key fact (38 answerable questions) | 74% (key facts covered: 88%) | key facts ≥ 80% ✅ |
-| Citations pointing at the right source | 84% | ≥ 90% ❌ (#49) |
+| Citations pointing at the right source | 84% (93% when the same answers are rescored against the corrected test set, decision 013) | ≥ 90%: pending a re-run (#49) |
 | Answers with no citation | 0% | ≤ 10% ✅ |
 | Unanswerable questions answered "not found" | 100% (12 of 12) | ≥ 90% ✅ |
 | Answerable questions wrongly refused | 3% | ≤ 10% ✅ |
