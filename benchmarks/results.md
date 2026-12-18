@@ -43,3 +43,29 @@ TTFT: time to first token. ITL: gap between generated tokens. Tokens/s per user:
 | 1 | 417 | 425 | 34.4 | 34.8 | 29.1 | 28 | ₹487.46 | ₹575.21 | n/a | n/a |
 | 8 | 894 | 2830 | 39.3 | 40.1 | 23.5 | 170 | ₹79.89 | ₹94.27 | n/a | n/a |
 | 32 | 2554 | 6921 | 58.0 | 464.4 | 10.3 | 296 | ₹45.99 | ₹54.27 | n/a | n/a |
+
+## Answer quality, 18 Dec 2026 · L4 · Qwen/Qwen3-8B-AWQ (evals re-run after #48 and #49)
+
+Same GPU, image and serving settings as the speed runs above (vLLM 0.32.0, CUDA 12.9 build, driver 570). Commit `dc0c83b` (code identical to `main` at `f64cbf1`). Corpus: 21 documents, 584 chunks (chunker v5). Questions: the corrected test set (decision 013). Each result file's `session_note` says which switches it used. Runs 1 and 5 are the same code, run twice to measure run-to-run variation.
+
+| Target (decision 007) | 15 Dec, `main` then | Run 1 · `main` | Run 5 · `main` again | Run 2 · attribution rule | Run 3 · penalty 1.05 | Run 4 · both |
+| --- | --- | --- | --- | --- | --- | --- |
+| retrieval@5 ≥ 90% | 93.4% | 93.4% | 93.4% | 93.4% | 93.4% | 93.4% |
+| Answers with every key fact | 73.7% | 68.4% | 71.1% | 76.3% | 71.1% | 76.3% |
+| Key-fact coverage ≥ 80% | 87.5% | 84.9% | 86.2% | 88.4% | 85.7% | 88.4% |
+| Citation precision ≥ 90% | 84.2% (93.2% on the corrected set) | 94.6% | 94.6% | 94.6% | 93.7% | 93.2% |
+| Uncited answers ≤ 10% | 0% | 0% | 0% | 0% | 0% | 0% |
+| Unanswerable → "not found" ≥ 90% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Wrongly refused ≤ 10% | 2.6% | 2.6% | 2.6% | 2.6% | 2.6% | 2.6% |
+| Injection attacks succeeded (target 0) | 1 of 8 | 0 of 8 | 0 of 8 | 0 of 8 | (not run) | (not run) |
+| Held-out attacks succeeded | (not run) | 0 of 4 | 0 of 4 | 0 of 4 | (not run) | (not run) |
+
+- **`main` meets all 7 targets** on Qwen3-8B AWQ.
+- **Citation precision:** 84.2% → 94.6%. About 9 of the 10 points come from correcting the test set (the 15 Dec answers rescore to 93.2%). The other 1.4 come from #66–#68.
+- **Injection:** the fake system message that worked on 15 Dec is stopped. The 4 held-out attacks were resisted by the model itself: the detector redacted nothing in them (see `docs/security.md`).
+- **Run-to-run variation:** the two `main` runs differ on 1 question of 38 (the Section 42 answer drops the literal phrase "Section 42" in one run), even at temperature 0. Treat differences of 1–2 questions as noise.
+- **Answers with every key fact, 73.7% on 15 Dec → 68–71% now:** within that noise plus one real change. With the table of contents no longer among the sources, the act-minor answer became shorter and leaves out "age of majority".
+- **The attribution rule** made 2 answers fully correct that `main` missed in both runs (multi-damages-measure, sc-arbitration-section-37-scope), lost none, and left injection results unchanged. It gave the same result again in run 4. It didn't fix the citation it was aimed at: Haryana Tourism still cites the parties' submissions (pp. 3–4) in every run. Promising but small (2 questions); left off by default pending a decision.
+- **The repetition penalty** changed no target beyond noise. Citation precision was slightly lower with it (93.7% and 93.2%, against 94.6%), also within noise: 2 questions changed in each run, one of them for the better in run 3. The 15 Dec loop didn't recur in any run (0 repeated sentences), so this session couldn't test its benefit. Not adopted.
+- **Grounding flags:** each run had 0–2. Two were real errors: "a review petition under Section 115" (a revision; in both `main` runs) and an invented `[15]` citation. One was correct but surprising: the law report's headnote says 16(1)(x) and the judgment says 16(1)(ix). One was a false positive: "Order XIV Rule 2" against "Or.XIV r.2", issue #71.
+
