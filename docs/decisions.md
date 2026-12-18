@@ -205,3 +205,40 @@ Set 18 Dec 2026 (#49).
   - **Deleting the chunks at ingestion:** marking them keeps them in the database to inspect or search on purpose later, at the cost of one column.
   - **Spotting contents by line shape** (many "10. Title." lines): it missed 2 of the 12 contents chunks and flagged 2 chunks of repealed sections in the body of the Act.
   - **Down-weighting instead of excluding:** a table of contents never answers a question, so there is nothing to keep it for.
+
+## 013: Test-set correction: every page that states the answer is an acceptable citation
+Set 18 Dec 2026 (#49). **Needs a human check before merging.**
+- **What:**
+  - 32 pages (31 entries) were added as `also_acceptable` to 18 of the 38 answerable questions. The rule is written at the top of `evals/questions.toml`. A page counts if it states the proposition the expected answer relies on, as the court's holding or the statute's text:
+    - a judgment's headnote, and the paragraph where the court decides the point;
+    - a judgment quoting the section;
+    - the pages a relied-on section continues on, with its explanations and illustrations.
+  - A party's submission, a page that only mentions the section, and a table of contents don't count.
+  - Each new entry has a comment saying how it was found, and a quote that `check_questions` confirms is on the page.
+  - `python -m evals.rescore` re-scores saved answers against any version of the test set.
+- **How the pages were found:**
+  - **29 from the documents alone:** pages that share the expected answer's distinctive words about as much as the required page does (at least 70% as much; 40% for a judgment's first 3 pages, where the headnote is), plus the pages each relied-on section continues on. About 80 candidates were read; most were rejected as submissions, facts, other points or the table of contents.
+  - **3 through model citations:** afterwards, every page a model had cited that was scored wrong was read against the same rule, and 3 were accepted (East Coast Railway p4, Koushik p4, Mongia Realty p8).
+  - So the document search is not exhaustive. Pages it missed can still be absent, which affects only retrieval scores, unless a model later cites them.
+- **Old and new scores side by side**, rescoring the saved answers (no model re-run):
+
+  | Run | Citation precision, old → new | Citation recall, old → new |
+  | --- | --- | --- |
+  | qwen2.5:3b, 17 Dec (before #48) | 76.9% → 89.8% | 51.9% → 55.6% |
+  | qwen2.5:3b, 17 Dec (after #48) | 82.4% → 89.8% | 55.6% → 55.6% |
+  | qwen2.5:3b, 18 Dec (grounding check, live) | 76.9% → 89.8% | 51.9% → 55.6% |
+  | Qwen3-8B AWQ, 15 Dec | 84.2% → 93.2% | 87.8% → 87.8% |
+  | Qwen3-8B FP8, 15 Dec | 83.6% → 93.7% | 89.2% → 91.9% |
+  | Qwen3-8B BF16, 15 Dec | 84.2% → 95.0% | 89.2% → 91.9% |
+
+  Retrieval@5 (93.4%), retrieval@20 (100%) and every answer metric are unchanged, because the required sources were already being found.
+- **Still scored wrong after the correction**, and rightly so:
+  - table-of-contents pages (fixed by decision 012);
+  - parties' submissions cited as the holding (Haryana Tourism pp. 3–4);
+  - a neighbouring section (§§188–191 for §182, §§143–145 for §126);
+  - §55 for a question answered by a judgment;
+  - §73 for an earnest-money question about §74.
+- **Why it's recorded as a correction, not an improvement:** the 8B now clears the ≥ 90% citation target on answers it gave on 15 Dec. Nothing about the system changed, only how its citations are scored. Both numbers are reported until the next run on the corrected set.
+- **Rejected:**
+  - **Adding every page a model cited that turned out right:** it would bend the test set towards one model's habits.
+  - **The quote alone (8 shared words):** it found only 8 candidates, because quotes are short locators and a headnote restates a holding in other words.
