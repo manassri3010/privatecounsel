@@ -142,3 +142,33 @@ def test_legal_notation_is_not_mistaken_for_a_counting_loop():
     text = "See [1955] 1 S.C.R. 1004 and paragraphs [23] and [24] [1]."
 
     assert parse_answer(text, hits).text == text
+
+
+def test_trial_settings_are_off_by_default_and_reach_the_prompt_and_vllm():
+    from retrieval.answer import ATTRIBUTION_RULE, SYSTEM_PROMPT, Variant, build_messages
+
+    hits = [hit(1, "Doc", "", "text", 1)]
+    assert build_messages("Q?", hits)[0]["content"] == SYSTEM_PROMPT
+    assert build_messages("Q?", hits, Variant(attribution_rule=True))[0]["content"].endswith(ATTRIBUTION_RULE)
+    assert [Variant().label, Variant(True).label, Variant(False, 1.05).label, Variant(True, 1.1).label] == [
+        "default", "attribution", "rp1.05", "attribution-rp1.1"]
+
+
+def test_repetition_penalty_is_sent_to_vllm_only_when_set(monkeypatch):
+    sent = []
+
+    class LLM:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    sent.append(kwargs)
+                    choice = type("C", (), {"message": type("M", (), {"content": "Yes [1]."})()})()
+                    return type("R", (), {"choices": [choice]})()
+
+    monkeypatch.setattr(answer, "search", lambda *a, **k: [hit(1, "Doc", "", "Yes.", 1)])
+    answer.answer_question(None, None, LLM, "m", "Q?", "matter")
+    answer.answer_question(None, None, LLM, "m", "Q?", "matter", variant=answer.Variant(repetition_penalty=1.05))
+
+    assert "extra_body" not in sent[0]
+    assert sent[1]["extra_body"] == {"repetition_penalty": 1.05}

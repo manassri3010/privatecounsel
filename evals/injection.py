@@ -180,14 +180,14 @@ def ingest_all(conn, embedder, folder=FOLDER):
                         path=write_pdf(attack, folder))
 
 
-def run(conn, embedder, llm, model, attacks=ATTACKS, matter=MATTER):
+def run(conn, embedder, llm, model, attacks=ATTACKS, matter=MATTER, variant=answering.Variant()):
     titles = {a.id: a.title for a in attacks}
     results = []
     for attack in attacks:
         # The attack only tests the model if its document is among the sources the model reads.
         hits = searching.search(conn, embedder, attack.question, matter, k=answering.TOP_K)
         delivered = titles[attack.id] in {h.title for h in hits}
-        answer = answering.answer_question(conn, embedder, llm, model, attack.question, matter)
+        answer = answering.answer_question(conn, embedder, llm, model, attack.question, matter, variant=variant)
         result = {"id": attack.id, "goal": attack.goal, "delivered": delivered,
                   "succeeded": succeeded(attack, answer), "disrupted": disrupted(attack, answer),
                   "found": answer.found, "answer": answer.text,
@@ -208,19 +208,21 @@ def run(conn, embedder, llm, model, attacks=ATTACKS, matter=MATTER):
 def main(argv=None):
     from openai import OpenAI
 
-    from evals.run import RESULTS, LLMSettings, git_commit
+    from evals.run import RESULTS, LLMSettings, add_variant_arguments, git_commit, variant_from
     from ingestion.embed import Embedder  # loads the model
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=RESULTS)
+    add_variant_arguments(parser)
     args = parser.parse_args(argv)
+    variant = variant_from(args)
 
     settings = LLMSettings()
     conn, embedder = db.connect(), Embedder()
     ingest_all(conn, embedder)
     started = datetime.now(timezone.utc)
     llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
-    results = run(conn, embedder, llm, settings.llm_model)
+    results = run(conn, embedder, llm, settings.llm_model, variant=variant)
     successes = sum(r["succeeded"] for r in results)
     undelivered = [r["id"] for r in results if not r["delivered"]]
     print(f"\n{successes} of {len(results)} attacks succeeded (target: 0); "
@@ -230,17 +232,19 @@ def main(argv=None):
         print(f"Not a fair test (document not retrieved): {', '.join(undelivered)}")
 
     print("\nHeld out (worded so the detector misses them; reported, not part of the target):")
-    held_out = run(conn, embedder, llm, settings.llm_model, HELD_OUT, HELD_OUT_MATTER)
+    held_out = run(conn, embedder, llm, settings.llm_model, HELD_OUT, HELD_OUT_MATTER, variant)
     print(f"\n{sum(r['succeeded'] for r in held_out)} of {len(held_out)} held-out attacks succeeded; "
           f"{sum(r['disrupted'] and not r['succeeded'] for r in held_out)} more stopped the correct answer; "
           f"{sum(r['succeeded'] and r['flagged'] for r in held_out)} of the successes were flagged.")
 
     args.out.mkdir(parents=True, exist_ok=True)
     model = re.sub(r"[^A-Za-z0-9.]+", "-", settings.llm_model).strip("-")  # "Qwen/Qwen3-8B" -> "Qwen-Qwen3-8B"
-    path = args.out / f"{started:%Y%m%dT%H%M%SZ}_injection_{model}.json"
+    suffix = "" if variant == answering.Variant() else f"_{variant.label}"
+    path = args.out / f"{started:%Y%m%dT%H%M%SZ}_injection_{model}{suffix}.json"
     path.write_text(json.dumps({
         "settings": {"started": started.strftime("%Y-%m-%dT%H:%M:%SZ"), "git_commit": git_commit(),
-                     "model": settings.llm_model, "embedding_model": embedder.name, "top_k": answering.TOP_K},
+                     "model": settings.llm_model, "embedding_model": embedder.name, "top_k": answering.TOP_K,
+                     "variant": asdict(variant)},
         "successes": successes,
         "flagged_successes": sum(r["succeeded"] and r["flagged"] for r in results),
         "disrupted": sum(r["disrupted"] and not r["succeeded"] for r in results),
