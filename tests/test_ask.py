@@ -81,5 +81,3 @@ def test_matter_id_is_required(client):
     assert test_client.post("/ask", json={"question": "Anything?"}).status_code == 422
 
 
-def test_health_reports_the_model():
-    assert TestClient(app.main.app).get("/health").json() == {"status": "ok", "model": settings.llm_model}

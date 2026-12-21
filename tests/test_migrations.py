@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 import app.main
 from ingestion import db
+from test_health import FakePool
 
 
 def tables(conn):
@@ -86,8 +87,9 @@ def test_the_lock_is_released_after_a_failure(empty_conn, tmp_path, monkeypatch)
 def test_the_api_migrates_before_it_serves(monkeypatch):
     calls = []
     monkeypatch.setattr(app.main, "migrate_on_start", lambda url=None: calls.append(url))
+    monkeypatch.setattr(app.main, "open_pool", lambda url=None: calls.append("pool") or FakePool())
     with TestClient(app.main.app) as client:  # "with" runs the startup (lifespan) code
-        assert calls == [app.main.settings.database_url or None]
+        assert calls == [app.main.settings.database_url or None, "pool"]
         assert client.get("/health").status_code == 200
 
 

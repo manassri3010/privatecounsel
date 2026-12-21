@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://privatecounsel:change-me@localhost:5432/privatecounsel"
 
 
+def configure(conn):
+    """Settings every connection needs: autocommit (transactions are explicit) and the vector type."""
+    conn.autocommit = True
+    register_vector(conn)
+
+
 def connect(url=None):
     """Open an autocommit connection (transactions are explicit) that understands the vector type."""
     conn = psycopg.connect(url or Settings().database_url, autocommit=True, connect_timeout=5)

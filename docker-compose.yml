@@ -20,6 +20,15 @@ services:
     depends_on:
       check-vllm-secrets:
         condition: service_completed_successfully
+    # Healthy once the model is loaded and serving (#83). The first start downloads the model (about 6 GB for
+    # AWQ) before loading it, so failures in the first 20 minutes don't count. The image has Python, not curl.
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20m
+    restart: unless-stopped
     ipc: host
     deploy:
       resources:
@@ -54,6 +63,12 @@ services:
     depends_on:
       check-db-secrets:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -74,8 +89,19 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     volumes:
       - hf-cache:/root/.cache/huggingface  # the embedding model is downloaded once, not per container
+    # Starts once the database accepts connections, then migrates it (decision 015). It doesn't wait for vLLM:
+    # /health and the rest work while the model is still loading, and /ask fails until it's ready.
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    # Healthy when it answers and can reach the database (/health, #83).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
     ports:
       - "8080:8080"
 
