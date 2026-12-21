@@ -31,6 +31,16 @@ def connect(url=None):
     return conn
 
 
+def ensure_matter(conn, matter_id):
+    """Create the matter, named after its ID, if it doesn't exist yet (#79).
+
+    For ingesting from the command line, which names the matter. Uploads (#85) only reach a matter the
+    user is a member of, which exists already.
+    """
+    conn.execute("INSERT INTO matters (id, name) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING",
+                 (matter_id, matter_id))
+
+
 def migration_files():
     """The migrations in order: NNN_name.sql, sorted by number."""
     files = sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
