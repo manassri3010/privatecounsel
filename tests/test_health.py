@@ -78,6 +78,6 @@ def test_pooled_connections_are_autocommit_and_know_the_vector_type(conn):
     try:
         db.configure(fresh)
         assert fresh.autocommit
-        assert fresh.execute("SELECT '[1,2,3]'::vector").fetchone()[0].tolist() == [1, 2, 3]
+        assert fresh.execute("SELECT '[1,2,3]'::vector").fetchone()[0].to_list() == [1, 2, 3]
     finally:
         fresh.close()
