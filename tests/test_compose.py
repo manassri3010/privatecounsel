@@ -51,3 +51,17 @@ def test_one_bad_secret_among_several_is_refused_without_printing_the_good_one()
     r = check(VLLM_API_KEY="3f9c1a7e0b2d4c6e8a1f3b5d7c9e0a2b", POSTGRES_PASSWORD="change-me")
     assert r.returncode == 1
     assert "POSTGRES_PASSWORD" in r.stderr and "3f9c1a7e" not in r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("service", ["vllm", "db", "api"])
+def test_long_running_services_have_a_healthcheck_and_restart(service):
+    assert COMPOSE[service]["healthcheck"]["test"]
+    assert COMPOSE[service]["restart"] == "unless-stopped"
+
+
+def test_the_api_waits_for_a_healthy_database_but_not_for_vllm():
+    assert COMPOSE["api"]["depends_on"] == {"db": {"condition": "service_healthy"}}
+
+
+def test_the_secret_checks_run_once_and_are_not_restarted():
+    assert all("restart" not in COMPOSE[s] for s in ("check-vllm-secrets", "check-db-secrets"))

@@ -11,8 +11,9 @@ from pathlib import Path
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from openai import OpenAI
+from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
 
 from ingestion import db
@@ -46,10 +47,28 @@ def migrate_on_start(url=None, wait=DB_WAIT_SECONDS):
         conn.close()
 
 
+def open_pool(url=None):
+    """A pool of open connections, so a request doesn't pay for connecting to Postgres each time (#83)."""
+    pool = ConnectionPool(url or db.Settings().database_url, min_size=settings.db_pool_min,
+                          max_size=settings.db_pool_max, timeout=settings.db_pool_timeout,
+                          configure=db.configure, kwargs={"connect_timeout": 5}, open=False)
+    pool.open()
+    return pool
+
+
+pool: ConnectionPool | None = None  # opened at startup, after the migrations
+
+
 @asynccontextmanager
 async def lifespan(app):
+    global pool
     migrate_on_start(settings.database_url or None)
-    yield
+    pool = open_pool(settings.database_url or None)
+    try:
+        yield
+    finally:
+        pool.close()
+        pool = None
 
 
 app = FastAPI(title="PrivateCounsel API", version="0.1.0", lifespan=lifespan)
@@ -57,12 +76,11 @@ llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
 
 
 def get_db():
-    """One database connection per request (a connection pool comes with the Phase 4 deployment)."""
-    conn = db.connect(settings.database_url or None)
-    try:
+    """A connection from the pool for the length of one request, then back to the pool."""
+    if pool is None:
+        raise HTTPException(status_code=503, detail="The API is still starting")
+    with pool.connection() as conn:
         yield conn
-    finally:
-        conn.close()
 
 
 @lru_cache
@@ -126,9 +144,30 @@ class AskResponse(BaseModel):
     model: str
 
 
+HEALTH_DB_TIMEOUT = 3.0  # seconds: a healthcheck should answer quickly, not wait out the pool's timeout
+
+
+def database_reachable():
+    if pool is None:
+        return False
+    try:
+        with pool.connection(timeout=HEALTH_DB_TIMEOUT) as conn:
+            conn.execute("SELECT 1")
+        return True
+    except (PoolTimeout, psycopg.Error):
+        return False
+
+
 @app.get("/health")
-def health() -> dict:
-    return {"status": "ok", "model": settings.llm_model}
+def health():
+    """Up and able to reach the database: what the compose healthcheck asks (#83).
+
+    When the database can't be reached it answers 503, so the service is reported unhealthy, not "up".
+    """
+    if not database_reachable():
+        return JSONResponse({"status": "error", "database": "unreachable", "model": settings.llm_model},
+                            status_code=503)
+    return {"status": "ok", "database": "ok", "model": settings.llm_model}
 
 
 @app.post("/ask", response_model=AskResponse)

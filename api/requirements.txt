@@ -3,3 +3,4 @@ uvicorn[standard]==0.32.*
 openai==1.*
 pydantic-settings==2.*
 argon2-cffi==25.*
+psycopg-pool==3.3.*
