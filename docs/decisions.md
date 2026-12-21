@@ -191,6 +191,12 @@ Set 18 Dec 2026 (#49).
   - **Now:** "Order XIV Rule 2", "O. 14 R. 2", "Or.XIV r.2", "Order 14, Rule 2" and "Rule 2 of Order XIV" all read as Order 14, Rule 2. Rule 2 of another Order, or a section 2, doesn't match it. A source on Order 14, Rule 2 counts for "Order XIV". "Order 21" or "Order XIV" alone counts only with a capital O, and a Roman numeral only in capitals, so "the order I made" isn't read as Order I.
   - **Measured on stored answers** (all 10 runs, sources rebuilt by re-chunking the corpus PDFs): 50 sentences read differently, all with an Order and Rule. The only change in flags is that the #71 flag goes away. The new reading raises no flag on any of them. For 23 of the 50, a citation's pages matched 0 or several chunks, so those were checked against a looser stand-in for the source the model read.
   - **Rejected:** listing "or." and "r." as more section words. "r.2" would then still match any rule 2 in the source, of any Order.
+- **Amended 21 Dec 2026 (#71 follow-up): a clause of a sub-section is written innermost first.**
+  - **What was missing:** "clause (x) of sub-section (1) of Section 16" read as section 16(1), dropping the clause, so it would have passed against any source on 16(1)(ix). "cl. (x) of sub-s. (1) of s. 16" wasn't read as one reference at all.
+  - **Now:** both read as 16(1)(x), the same as "Section 16(1)(x)" and "S. 16(1)(x)": the parts in brackets are reversed and appended to the section. Parts with no section after them ("clause (x) of sub-section (1)") are left out, because without the section the "1" was read as a bare number.
+  - **The 16(1)(x) flag from 18 Dec run 3 stays, and is correct:** Sakhawat Ali's headnote says 16(1)(x), the judgment pages the answer cited say 16(1)(ix). Now a test.
+  - **Measured on stored answers** (all 18 result files, 1,287 sentences): 2 sentences read differently, both qwen2.5:3b answers where a loose "sub-section (1)" is no longer read as the number 1. No Qwen3-8B sentence changes.
+  - **Rejected:** reading a loose "clause (x) of sub-section (1)" as belonging to the last section named earlier in the answer. It guesses, and a wrong guess raises a false flag.
 
 ## 012: Leave an act's table of contents out of search
 Set 18 Dec 2026 (#49).
