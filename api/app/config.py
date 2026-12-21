@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     llm_model: str = "qwen2.5:7b"
     vllm_api_key: str = "not-needed-for-ollama"
     database_url: str = ""
+    # Connections kept open to Postgres (#83). Each request holds one while it runs, so max is the number of
+    # requests that can touch the database at once; the rest wait up to db_pool_timeout seconds.
+    db_pool_min: int = 1
+    db_pool_max: int = 10
+    db_pool_timeout: float = 10.0
 
 
 settings = Settings()
