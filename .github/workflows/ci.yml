@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version-file: .python-version   # the same pin local tools read (#62)
       # Tesseract is a system program, not a Python package; the OCR test needs it.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
       # CPU-only PyTorch: the default Linux wheel bundles several GB of CUDA libraries CI doesn't need.
