@@ -1,3 +1,10 @@
+# The project isn't installed as a package; this table records the tested Python version (#62), so pip and uv
+# refuse other versions, and ruff targets 3.12 syntax.
+[project]
+name = "privatecounsel"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+
 [tool.pytest.ini_options]
 pythonpath = [".", "api", "benchmarks", "corpus"]
 testpaths = ["tests"]
