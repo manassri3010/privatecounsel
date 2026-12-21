@@ -80,7 +80,7 @@ def main(argv=None):
     kinds = set(args.kinds.split(","))
     entries = [e for e in json.loads(args.manifest.read_text())["documents"] if e["kind"] in kinds]
     conn = db.connect()
-    db.apply_schema(conn)
+    db.migrate(conn)
     embedder = Embedder()
 
     for entry in entries:
