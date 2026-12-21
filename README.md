@@ -60,6 +60,8 @@ curl http://localhost:8080/health
 
 Uses [Ollama](https://ollama.com/) instead of vLLM. Both expose an OpenAI-compatible API, so the code is the same.
 
+Needs **Python 3.12**, the version CI tests. `.python-version` pins it, so pyenv and uv pick it up.
+
 ```bash
 ollama pull qwen2.5:3b
 brew install tesseract      # OCR for scanned PDFs
