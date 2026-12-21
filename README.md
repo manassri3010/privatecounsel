@@ -51,8 +51,10 @@ FP8 and BF16 score within a few points of AWQ on the evals but are slower on the
 ```bash
 git clone https://github.com/manassri3010/privatecounsel.git
 cd privatecounsel
-cp .env.example .env        # set API keys and model name
-docker compose up -d
+cp .env.example .env        # set the model name; then replace each "change-me" with a generated secret:
+PG=$(openssl rand -hex 24); sed -i.bak -e "s/^VLLM_API_KEY=change-me$/VLLM_API_KEY=$(openssl rand -hex 32)/" \
+  -e "s/change-me/$PG/g" .env && rm .env.bak
+docker compose --profile gpu up -d    # refuses to start while a secret is empty or "change-me"
 curl http://localhost:8080/health
 ```
 
@@ -67,7 +69,8 @@ ollama pull qwen2.5:3b
 brew install tesseract      # OCR for scanned PDFs
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env        # switch to the "API run directly with uvicorn" lines
+cp .env.example .env        # switch to the "API run directly with uvicorn" lines, and replace the
+PG=$(openssl rand -hex 24); sed -i.bak "s/change-me/$PG/g" .env && rm .env.bak   # "change-me" secrets
 python -m uvicorn app.main:app --app-dir api --port 8080   # "python -m" puts ingestion/ and retrieval/ on the path
 ```
 

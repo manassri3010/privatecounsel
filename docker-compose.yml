@@ -15,8 +15,11 @@ services:
       - HF_TOKEN=${HF_TOKEN}
     volumes:
       - hf-cache:/root/.cache/huggingface
-    ports:
-      - "8000:8000"
+    # No published port (#77): the api reaches vLLM as vllm:8000 on the compose network, and nothing else
+    # should. For direct access, as in the benchmarks, benchmarks/run.sh serves on 127.0.0.1 only.
+    depends_on:
+      check-vllm-secrets:
+        condition: service_completed_successfully
     ipc: host
     deploy:
       resources:
@@ -27,8 +30,30 @@ services:
               capabilities: [gpu]
     profiles: ["gpu"]
 
+  # One-shot checks that stop the stack from starting with an empty or "change-me" secret (#77).
+  # Compose can only test whether a variable is set, not what it says, so a tiny container checks it.
+  check-vllm-secrets:
+    image: busybox:1.37
+    command: ["sh", "/check-secrets.sh", "VLLM_API_KEY"]
+    environment:
+      - VLLM_API_KEY=${VLLM_API_KEY:-}
+    volumes:
+      - ./scripts/check-secrets.sh:/check-secrets.sh:ro
+    profiles: ["gpu"]
+
+  check-db-secrets:
+    image: busybox:1.37
+    command: ["sh", "/check-secrets.sh", "POSTGRES_PASSWORD"]
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-}
+    volumes:
+      - ./scripts/check-secrets.sh:/check-secrets.sh:ro
+
   db:
     image: pgvector/pgvector:pg16
+    depends_on:
+      check-db-secrets:
+        condition: service_completed_successfully
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
