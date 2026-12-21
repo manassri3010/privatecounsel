@@ -19,8 +19,8 @@ def store(conn, path, matter="matter-a", key="act", title="The Indian Contract A
     return ingest.ingest_document(conn, FakeEmbedder(), matter_id=matter, source_key=key, title=title, path=path)
 
 
-def test_schema_can_be_applied_twice(conn):
-    db.apply_schema(conn)
+def test_migrating_an_up_to_date_database_does_nothing(conn):
+    assert db.migrate(conn) == []
 
 
 def test_stores_document_and_chunks_with_pages_headings_and_vectors(conn, tmp_path):

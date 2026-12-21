@@ -105,7 +105,7 @@ python -m ingestion.ingest                                  # acts and judgments
 python -m ingestion.ingest --kinds scan --matter ocr-test   # the scanned copies, kept separate
 ```
 
-Re-running skips unchanged documents. The storage tests use the same database, each in a temporary schema that is dropped afterwards.
+Re-running skips unchanged documents. Ingesting, and starting the API, first bring the tables up to date with the numbered migrations in `ingestion/migrations/` (decision 015). `python -m ingestion.db migrate` does it on its own. The storage tests use the same database, each in a temporary schema that is dropped afterwards.
 
 To see which chunks a question retrieves (hybrid vector + keyword search, decision 006; reranking comes next):
 
@@ -137,7 +137,7 @@ It prints retrieval (required sources in the top 5 and top 20 chunks), answer co
 | Folder | What's inside |
 | --- | --- |
 | `api/` | FastAPI service: query pipeline, auth, citations |
-| `ingestion/` | Parsing, OCR, chunking, embedding |
+| `ingestion/` | Parsing, OCR, chunking, embedding; database migrations |
 | `retrieval/` | Search over stored chunks, filtered by matter |
 | `corpus/` | List of public test documents and the script that downloads them |
 | `evals/` | Test questions and the scoring script |
