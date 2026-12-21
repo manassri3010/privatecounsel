@@ -45,6 +45,7 @@ def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
 
     # Replace the old version in one transaction: a search never sees half a document.
     with conn.transaction():
+        db.ensure_matter(conn, matter_id)
         conn.execute("DELETE FROM documents WHERE matter_id = %s AND source_key = %s", (matter_id, source_key))
         document_id = conn.execute(
             """INSERT INTO documents (matter_id, source_key, title, file_path, sha256, pages, embedding_model,

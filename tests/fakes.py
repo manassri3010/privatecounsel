@@ -5,6 +5,8 @@ import hashlib
 import numpy as np
 import pymupdf
 
+from ingestion import db
+
 
 class FakeEmbedder:
     """Deterministic stand-in for BGE: one token per word, and a fixed unit vector per text.
@@ -43,6 +45,7 @@ def add_document(conn, matter, title, chunks, path="data/corpus/doc.pdf", conten
 
     contents=True marks them all as an act's table of contents (ingestion/chunk.py).
     """
+    db.ensure_matter(conn, matter)
     document_id = conn.execute(
         """INSERT INTO documents (matter_id, source_key, title, file_path, sha256, pages, embedding_model)
            VALUES (%s, %s, %s, %s, 'x', 99, 'fake') RETURNING id""", (matter, title, title, path)).fetchone()[0]
