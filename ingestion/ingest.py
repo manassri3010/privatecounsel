@@ -45,6 +45,10 @@ def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
 
     # Replace the old version in one transaction: a search never sees half a document.
     with conn.transaction():
+        # Ingesting from the command line names the matter, so create it if it's new (#79). Uploads (#85)
+        # only reach this for a matter the user is a member of, which exists already.
+        conn.execute("INSERT INTO matters (id, name) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING",
+                     (matter_id, matter_id))
         conn.execute("DELETE FROM documents WHERE matter_id = %s AND source_key = %s", (matter_id, source_key))
         document_id = conn.execute(
             """INSERT INTO documents (matter_id, source_key, title, file_path, sha256, pages, embedding_model,

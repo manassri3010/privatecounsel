@@ -58,6 +58,19 @@ docker compose --profile gpu up -d    # refuses to start while a secret is empty
 curl http://localhost:8080/health
 ```
 
+### Users and matters
+
+There is no sign-up page: an admin adds people from the command line, and each person sees only the matters they're a member of. Passwords are asked for at a prompt and stored as argon2id hashes.
+
+```bash
+docker compose exec api python -m app.admin create-user priya@firm.in --admin
+docker compose exec api python -m app.admin create-matter kapoor-v-mehta "Kapoor v. Mehta (2026)"
+docker compose exec api python -m app.admin add-member priya@firm.in kapoor-v-mehta
+docker compose exec api python -m app.admin list-users
+```
+
+Without compose, run the same commands as `python -m app.admin ...` from the `api/` folder. Login comes next (#80).
+
 ### Local development (no GPU)
 
 Uses [Ollama](https://ollama.com/) instead of vLLM. Both expose an OpenAI-compatible API, so the code is the same.
