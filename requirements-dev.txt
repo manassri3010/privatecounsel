@@ -1,4 +1,5 @@
 -r api/requirements.txt
 -r ingestion/requirements.txt
 pytest==8.*
+pyyaml==6.*   # tests/test_compose.py reads docker-compose.yml
 ruff==0.7.*

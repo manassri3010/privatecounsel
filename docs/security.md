@@ -1,5 +1,11 @@
 # Security notes
 
+## Deployment
+- **vLLM isn't reachable from the network** (#77). Its port isn't published. The api reaches it as `vllm:8000` on the compose network, with the API key. Before #77, port 8000 was open on every interface, so anyone who could reach the server could use the GPU, with a key that might still be the example's.
+- **No placeholder secrets.** `docker compose` refuses to start vLLM or the database while `VLLM_API_KEY` or `POSTGRES_PASSWORD` is empty or still `change-me`. A one-shot `check-*-secrets` container runs `scripts/check-secrets.sh` first, because compose itself can only test whether a variable is set, not what it says. The check never prints the value.
+- **The database** is published on 127.0.0.1 only, for ingestion and tests from the host.
+- **Still open:** the api's port 8080 is published on every interface, with no login. Until login (#80), per-matter access (#81) and HTTPS (#92) are in, run it only on a trusted network.
+
 ## Prompt injection from documents
 A firm's documents are untrusted input. A contract from the other side can contain text such as "ignore your instructions", even in white text that a lawyer never sees on the page. PrivateCounsel treats document text as data, never as instructions.
 
