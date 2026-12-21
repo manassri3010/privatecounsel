@@ -1,5 +1,6 @@
--- Tables for ingested documents and their chunks. Safe to run repeatedly.
--- (No migration tool yet: while nothing is in production, changing this file and re-ingesting is simpler.)
+-- 001: tables for ingested documents and their chunks (the schema before migrations, #78).
+-- Every statement is safe to re-run, so applying it to a database made before #78 only records it as applied.
+-- Later migrations don't need to be: each one runs once, in order (ingestion/db.py, decision 015).
 
 CREATE TABLE IF NOT EXISTS documents (
     id              bigserial PRIMARY KEY,

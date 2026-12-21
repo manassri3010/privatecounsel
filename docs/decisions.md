@@ -263,3 +263,16 @@ Set 18 Dec 2026 (#49 follow-up).
   - **Measured on qwen2.5:3b (laptop, 18 Dec, back to back):** no harm. Answers with every key fact 55.3% → 57.9%, wrongly refused 23.7% → 21.1%, citation precision 88.3% → 89.9%, injection unchanged (0 of 8; held-out 1 of 4). Earlier, repeating the rules after the question had made this model refuse answerable questions, so this check mattered.
 - **What it didn't do:** fix the citation it was aimed at. Haryana Tourism still cites the parties' submissions (pp. 3–4) in every run. The rule changes how the model words its answer, not which source it points to.
 - **Rejected:** `repetition_penalty` 1.05 as a default. It made no difference beyond noise on 18 Dec, and the 15 Dec loop didn't recur, so its benefit is untested. De-duplication (decision 010) already removes a loop's repeats. The `--repetition-penalty` switch stays for a session where a loop can be tested.
+
+## 015: Numbered SQL migrations, applied at API start
+Set 21 Dec 2026 (#78).
+- **What:** the schema lives in `ingestion/migrations/NNN_name.sql`. `ingestion.db.migrate` applies, in order, every file not yet recorded in `schema_migrations`, each in its own transaction. It runs when the API starts, at the start of `python -m ingestion.ingest`, and on its own with `python -m ingestion.db migrate`.
+  - **001 is the schema from before #78,** and every statement in it can be re-run. On a database made before #78, it changes nothing and is recorded. Later migrations run exactly once, so they don't need to be re-runnable.
+  - **A failed migration is rolled back and stops startup.** The database stays at the last good migration, and the API doesn't serve against a half-changed schema. The next start carries on from the failed one, once it's fixed.
+  - **A Postgres advisory lock** makes processes that start together wait for each other. For example, the API and an ingest run would otherwise both try to apply the same migration.
+  - **The API waits up to 60 s for the database** at startup, because in compose the db may still be starting. Compose healthchecks (#83) will make that the exception.
+- **Why:** with users, sessions and uploads (#79 onwards), the schema will change while real data is in it. Changing `schema.sql` and re-ingesting is no longer possible, because uploaded documents and user accounts can't be re-derived from the corpus.
+- **Rejected:**
+  - **Alembic:** it's built around SQLAlchemy models, and the project uses plain SQL through psycopg. Its migrations are Python files that call `op.execute(...)` around the same SQL. Plain `.sql` files are what a reviewer reads anyway.
+  - **Down migrations:** a rollback that drops a column also drops client data. The way back is a fix-forward migration, or a restore from backup (#94).
+  - **Running migrations only by hand:** a stranger following the install guide would forget, and the API would fail on a missing table instead of saying why.

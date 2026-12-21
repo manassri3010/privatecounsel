@@ -4,9 +4,12 @@
 / serves a minimal page for asking questions; citations open the PDF at the cited page.
 """
 import logging
+import time
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from openai import OpenAI
@@ -21,7 +24,35 @@ STATIC = Path(__file__).with_name("static")
 # Redactions and removed sentences (retrieval/answer.py) are logged as warnings, with the time, for review.
 logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-app = FastAPI(title="PrivateCounsel API", version="0.1.0")
+log = logging.getLogger(__name__)
+DB_WAIT_SECONDS = 60  # how long startup waits for the database, which may still be starting in compose
+
+
+def migrate_on_start(url=None, wait=DB_WAIT_SECONDS):
+    """Bring the database up to date before serving (#78). Fails, stopping startup, if it can't."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            conn = db.connect(url)
+            break
+        except psycopg.OperationalError:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(2)
+    try:
+        for name in db.migrate(conn):
+            log.warning("Applied migration %s", name)
+    finally:
+        conn.close()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    migrate_on_start(settings.database_url or None)
+    yield
+
+
+app = FastAPI(title="PrivateCounsel API", version="0.1.0", lifespan=lifespan)
 llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
 
 
