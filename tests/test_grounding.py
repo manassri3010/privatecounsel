@@ -172,3 +172,32 @@ def test_the_same_rule_of_another_order_or_a_section_of_that_number_is_flagged()
 def test_ordinary_uses_of_order_are_not_references():
     assert values("the order I made") == set()
     assert values("an order 5 days later") == {("period", 5)}
+
+
+# --- Sections written clause first (#71 follow-up) ---
+
+def test_a_clause_of_a_sub_section_is_one_section_however_it_is_written():
+    forms = ["Section 16(1)(x)", "S. 16(1)(x)", "s.16(1)(x)", "clause (x) of sub-section (1) of Section 16",
+             "cl. (x) of sub-s. (1) of s. 16"]
+    assert {frozenset(values(f)) for f in forms} == {frozenset({("section", "16(1)(x)")})}
+
+
+def test_a_clause_and_sub_section_with_no_section_are_not_read_as_a_number():
+    assert values("It is disqualified under clause (x) of sub-section (1).") == set()
+
+
+# Sakhawat Ali v. State of Orissa (1954). Qwen3-8B AWQ, 18 Dec run 3, sc-paid-legal-practitioner-disqualification.
+SAKHAWAT_ANSWER = ("The Supreme Court held that the disqualification under Section 16(1)(x) of the Orissa Municipal Act, "
+                   "1950, does not prevent the legal practitioner from practising his profession of law [1].")
+SAKHAWAT_HEADNOTE = ("Orissa Municipal Act 1950 (Orissa Act XXlll of 1950), ss.1(3), 1(5), 16(1)(x)-Nomination filed and "
+                     "rejected ... the test of disqualification contained in section 16( 1) (x) of the Act")
+SAKHAWAT_PAGE_7 = ("because in laying down the disqualification in section 16(1) (ix) of the Act· the Legislature does "
+                   "not prevent him from practising. his profession of law")
+
+
+def test_the_headnotes_clause_is_flagged_against_judgment_pages_that_give_another():
+    # The law report's headnote says 16(1)(x); the judgment, which the answer cited, says 16(1)(ix). A true flag.
+    assert [p.value for p in check(SAKHAWAT_ANSWER, [SAKHAWAT_PAGE_7])] == ["Section 16(1)(x)"]
+    assert check(SAKHAWAT_ANSWER, [SAKHAWAT_HEADNOTE]) == []
+    assert check(SAKHAWAT_ANSWER.replace("Section 16(1)(x)", "clause (ix) of sub-section (1) of section 16"),
+                 [SAKHAWAT_PAGE_7]) == []

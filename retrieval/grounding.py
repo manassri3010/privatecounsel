@@ -50,8 +50,13 @@ RULE_OF_ORDER = re.compile(rf"\b{_RULE}\s*of\s*(?:the\s*)?{_ORDER}", re.I)
 # capitals, so that "the order I made" and "an order 5 days later" are not Orders.
 ORDER_ONLY = re.compile(r"\b(?:order|or\.)\s*([0-9]+|[IVXL]+)\b(?!\s*,?\s*(?:rules?\b|r\.))", re.I)
 ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50}
-# "sub-section (1) of Section 23" is section 23(1).
-SUB_SECTION = re.compile(r"\bsub-sections?\s*(\(\s*[0-9a-z]+\s*\))\s*of\s*(?:section|s\.)\s*([0-9]+[a-z]?)", re.I)
+# "sub-section (1) of Section 23" is section 23(1), and "clause (x) of sub-section (1) of section 16" (or "cl. (x)
+# of sub-s. (1) of s. 16") is section 16(1)(x): the parts are written innermost first, so they are reversed.
+_PART = r"(?:sub-clauses?|clauses?|cl\.|sub-sections?|sub-s\.)\s*\(\s*[0-9a-z]+\s*\)"
+SUB_SECTION = re.compile(rf"\b((?:{_PART}\s*of\s*(?:the\s*)?)+)(?:sections?|secs?\.|s\.)\s*([0-9]+[a-z]?)\b", re.I)
+# The same parts with no section after them ("clause (x) of sub-section (1)") can't be checked: without the section,
+# the "1" would be read as a bare number. They are left out.
+LOOSE_PARTS = re.compile(rf"\b{_PART}(?:\s*of\s*(?:the\s*)?{_PART})*", re.I)
 # The year in an Act's name ("Code of Civil Procedure, 1908", "the 2007 Act") is part of the name, not a claim.
 ACT_YEAR = re.compile(r"\b(?:act|code|sanhita|rules|regulations?|ordinance)\b[\w\s()&,.-]{0,40}?,\s*((?:1[89]|20)\d\d)\b"
                       r"|\b(?:act|code|sanhita|rules|regulations?|ordinance)\s*((?:1[89]|20)\d\d)\b"
@@ -103,10 +108,17 @@ def _context(text, start):
     return frozenset(found[-CONTEXT_WORDS:])
 
 
+def _whole_section(m):
+    """ "clause (x) of sub-section (1) of section 16" as "section 16(1)(x)"."""
+    parts = re.findall(r"\(\s*[0-9a-z]+\s*\)", m.group(1))
+    return f"section {m.group(2)}" + "".join(reversed(parts))
+
+
 def extract(text):
     """The values in text, in order: dates, sections, then every other number."""
     text = MARKERS.sub(lambda m: " " * len(m.group()), unicodedata.normalize("NFKC", text))
-    text = SUB_SECTION.sub(lambda m: f"section {m.group(2)}{m.group(1)}", text)  # changes length: read before
+    text = SUB_SECTION.sub(_whole_section, text)  # changes length: read before
+    text = LOOSE_PARTS.sub(lambda m: " " * len(m.group()), text)
     found = []
     blank = list(text)  # characters already used by a date or a section are blanked before numbers are read
 
