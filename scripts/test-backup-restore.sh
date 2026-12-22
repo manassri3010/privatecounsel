@@ -42,7 +42,8 @@ psql() { $COMPOSE exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USE
 
 echo "== 1. A stack with data"
 $COMPOSE up -d --wait db
-cat ingestion/migrations/*.sql | psql
+# What ingestion.db.connect does before migrating: pgvector first, then the migrations in order.
+{ echo "CREATE EXTENSION IF NOT EXISTS vector;"; cat ingestion/migrations/*.sql; } | psql
 psql <<'SQL'
 INSERT INTO matters (id, name) VALUES ('sharma-v-gupta', 'Sharma v. Gupta');
 INSERT INTO users (email, password_hash, is_admin) VALUES ('admin@firm.example', '$argon2id$test', true);
