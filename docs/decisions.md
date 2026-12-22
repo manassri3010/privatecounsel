@@ -276,3 +276,25 @@ Set 21 Dec 2026 (#78).
   - **Alembic:** it's built around SQLAlchemy models, and the project uses plain SQL through psycopg. Its migrations are Python files that call `op.execute(...)` around the same SQL. Plain `.sql` files are what a reviewer reads anyway.
   - **Down migrations:** a rollback that drops a column also drops client data. The way back is a fix-forward migration, or a restore from backup (#94).
   - **Running migrations only by hand:** a stranger following the install guide would forget, and the API would fail on a missing table instead of saying why.
+
+## 016: Deploy Qwen3-8B AWQ by default, until the FP8 head-to-head
+Set 22 Dec 2026 (#103). Provisional: it is re-checked in #84.
+- **What:** `.env.example` sets `LLM_MODEL=Qwen/Qwen3-8B-AWQ`, Qwen's own 4-bit weight-only build of the model in decision 003. FP8 (`Qwen/Qwen3-8B-FP8`) and BF16 (`Qwen/Qwen3-8B`) work by changing that one line. vLLM reads the quantization from the model's config, so no other setting changes.
+- **Why:**
+  - **AWQ is the only precision measured on the current code.** It met all 7 targets on 18 Dec, in both runs with the attribution rule (decision 014), on the corrected test set (decision 013). FP8 and BF16 were last run on 15 Dec, before #48 and #49.
+  - **On an L4 it's the fastest and cheapest** (15 Dec, `benchmarks/results.md`):
+
+    | | AWQ | FP8 | BF16 |
+    | --- | ---: | ---: | ---: |
+    | Tokens/s for one user | 44 | 28 | 16 |
+    | Tokens/s in total at 32 users | 376 | 296 | 179 |
+    | KV cache (requests of 1,280 tokens at once) | 71 | 53 | 17 |
+    | ₹ per million output tokens at 32 users | 36 | 46 | 76 |
+  - **BF16 doesn't fit 32 users on 24 GB.** Its weights take about 16 GB, so 15 of 32 users queue, at a time to first token of about 27 s.
+- **The open question:** on 15 Dec, before those fixes, FP8 had 31 of 38 answers fully correct, BF16 30 and AWQ 28. That was one run each, and the two 18 Dec AWQ runs differed by 1 question. #84 runs AWQ and FP8 twice each on the same code. The default switches to FP8 only if FP8 beats AWQ by more than the gap between two runs of the same precision.
+- **When to pick another precision:**
+  - **FP8, on a GPU with native FP8 maths** (Hopper, or Ada with a vLLM that uses it; the L4 on 15 Dec fell back to weight-only FP8, decision 008): if #84 shows FP8 answers better. Its weights are larger than AWQ's, so it fits fewer users at once on the same memory.
+  - **BF16, on 40 GB or more:** for a reference run, or if a quantized build is ever suspected of an error.
+- **Rejected:**
+  - **Keeping BF16 as the default:** it is the slowest, the most expensive, and memory-limited at 32 users on the target GPU.
+  - **Switching to FP8 on the 15 Dec numbers:** a 3-question gap from one run, before two answer fixes. The current AWQ runs are the only ones that meet every target.
