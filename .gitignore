@@ -11,3 +11,6 @@ data/
 benchmarks/results/*/vllm.log
 benchmarks/results/serve/
 .DS_Store
+
+# Backups hold client documents (#94)
+backups/

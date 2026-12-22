@@ -30,3 +30,9 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q -rs   # -rs lists skipped tests, so a silently skipped OCR test shows up
+  # Backs up a real compose stack, deletes it, and restores into a fresh one (#94). Docker only, no GPU.
+  backup-restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/test-backup-restore.sh

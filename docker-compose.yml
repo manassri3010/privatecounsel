@@ -89,6 +89,8 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     volumes:
       - hf-cache:/root/.cache/huggingface  # the embedding model is downloaded once, not per container
+      # Uploaded PDFs (#85). Not under anything the web server serves; backed up by scripts/backup.sh (#94).
+      - uploads:/data/uploads
     # Starts once the database accepts connections, then migrates it (decision 015). It doesn't wait for vLLM:
     # /health and the rest work while the model is still loading, and /ask fails until it's ready.
     depends_on:
@@ -105,6 +107,15 @@ services:
     ports:
       - "8080:8080"
 
+  # Gives scripts/backup.sh and scripts/restore.sh the uploads volume, whatever the compose project is
+  # called. Never started by "up": the scripts run it once per backup with "docker compose run".
+  files:
+    image: busybox:1.37
+    volumes:
+      - uploads:/uploads
+    profiles: ["tools"]
+
 volumes:
   hf-cache:
   pgdata:
+  uploads:
