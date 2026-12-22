@@ -171,6 +171,10 @@ It prints retrieval (required sources in the top 5 and top 20 chunks), answer co
 
 Recorded in [`docs/decisions.md`](docs/decisions.md).
 
+## API
+
+Requests, responses, errors and streaming events are in [`docs/api.md`](docs/api.md). It's versioned, and every change to it gets a changelog line.
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
