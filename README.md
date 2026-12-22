@@ -145,6 +145,10 @@ python -m evals.run --retrieval-only   # seconds: scores search alone, without t
 
 It prints retrieval (required sources in the top 5 and top 20 chunks), answer correctness (every key fact stated), citation precision and recall, and "not found" honesty, and saves every answer with the settings used to `evals/results/<time>_<model>.json`.
 
+## Backups
+
+`scripts/backup.sh` writes the database and the uploaded files to one dated archive, encrypted if you set a passphrase. `scripts/restore.sh` puts an archive back. What's included, the nightly cron line, and how to restore onto a new server are in [`docs/backups.md`](docs/backups.md).
+
 ## Repository layout
 
 | Folder | What's inside |
@@ -155,7 +159,8 @@ It prints retrieval (required sources in the top 5 and top 20 chunks), answer co
 | `corpus/` | List of public test documents and the script that downloads them |
 | `evals/` | Test questions and the scoring script |
 | `benchmarks/` | Inference benchmarks (TTFT, ITL, throughput, cost) |
-| `docs/` | Architecture, design decisions, security notes |
+| `docs/` | Design decisions, API reference, security notes, backups |
+| `scripts/` | Secret check, backup and restore |
 | `tests/` | Automated tests run by CI |
 
 ## Roadmap
