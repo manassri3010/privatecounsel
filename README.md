@@ -46,7 +46,7 @@ FP8 and BF16 score within a few points of AWQ on the evals but are slower on the
 
 ## Quickstart
 
-> Requires a machine with an NVIDIA GPU (24 GB+ VRAM), Docker, and the NVIDIA Container Toolkit.
+> Requires a machine with an NVIDIA GPU (24 GB+ VRAM), Docker, and the NVIDIA Container Toolkit. **Setting up a server from scratch?** Follow the [install guide](docs/install.md), which covers each of these, a preflight check (`scripts/preflight.sh`), and troubleshooting.
 
 ```bash
 git clone https://github.com/manassri3010/privatecounsel.git
@@ -159,8 +159,8 @@ It prints retrieval (required sources in the top 5 and top 20 chunks), answer co
 | `corpus/` | List of public test documents and the script that downloads them |
 | `evals/` | Test questions and the scoring script |
 | `benchmarks/` | Inference benchmarks (TTFT, ITL, throughput, cost) |
-| `docs/` | Design decisions, API reference, security notes, backups |
-| `scripts/` | Secret check, backup and restore |
+| `docs/` | Install guide, design decisions, API reference, security notes, backups |
+| `scripts/` | Preflight, secret check, backup and restore |
 | `tests/` | Automated tests run by CI |
 
 ## Roadmap
