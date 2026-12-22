@@ -1,0 +1,202 @@
+# Installing PrivateCounsel on a GPU server
+
+This guide takes a fresh GPU server to a working PrivateCounsel: the model served, an admin account, a matter, and a first question answered with citations. Most of the time goes on downloads. The goal is under an hour, and #96 times it on a fresh server.
+
+> **Not built yet.** Three steps below depend on issues still open, and each is marked where it appears:
+> - **login in the browser (#80):** until then, anyone who can reach port 8080 can ask questions;
+> - **upload (#85);**
+> - **HTTPS (#92).**
+>
+> Until all three land, keep port 8080 closed to everything but the machine you test from (step 7).
+
+## What you need
+
+| | Minimum | Tested on |
+| --- | --- | --- |
+| GPU | NVIDIA, 24 GB of memory | NVIDIA L4 24 GB (E2E Networks) |
+| NVIDIA driver | 580 or later; older drivers work with the CUDA 12.9 image (step 4) | 570.133.20 |
+| Operating system | 64-bit Linux | Ubuntu 22.04 |
+| RAM | 16 GB | |
+| Disk | 50 GB free | |
+| Network | Outbound HTTPS, to download the images and the model (about 20 GB in all) | |
+
+Run every command below on the server, as a user with `sudo`.
+
+## 1. NVIDIA driver
+
+Many GPU cloud images come with the driver installed. Check:
+
+```bash
+nvidia-smi
+```
+
+If it prints a table with the GPU and a driver version, go to step 2. If it's missing, on Ubuntu:
+
+```bash
+sudo ubuntu-drivers install
+sudo reboot
+```
+
+## 2. Docker
+
+Docker's own install script, from [docs.docker.com](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script), installs Docker Engine and Docker Compose:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"    # run docker without sudo; log out and back in for it to apply
+```
+
+## 3. NVIDIA Container Toolkit
+
+This lets containers use the GPU. The commands are from [NVIDIA's install guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html):
+
+```bash
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+  | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
+  | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+  | sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker
+docker run --rm --gpus all ubuntu nvidia-smi    # the same table as step 1, from inside a container
+```
+
+## 4. The code and its settings
+
+```bash
+sudo git clone https://github.com/manassri3010/privatecounsel.git /opt/privatecounsel
+sudo chown -R "$USER" /opt/privatecounsel
+cd /opt/privatecounsel
+cp .env.example .env
+PG=$(openssl rand -hex 24); sed -i.bak -e "s/^VLLM_API_KEY=change-me$/VLLM_API_KEY=$(openssl rand -hex 32)/" \
+  -e "s/change-me/$PG/g" .env && rm .env.bak
+chmod 600 .env
+```
+
+The `sed` line replaces each `change-me` in `.env` with a random secret. The stack refuses to start while one is left.
+
+**`.env` holds the server's secrets.** Keep a copy in the firm's password manager, because backups don't include it (see [backups](backups.md)).
+
+**Settings to check in `.env`:**
+- **`LLM_MODEL`** is `Qwen/Qwen3-8B-AWQ` (decision 016). Leave it unless you have a reason to change it.
+- **`VLLM_TAG`:** if `nvidia-smi` shows a driver older than 580, set `VLLM_TAG=v0.32.0-cu129`.
+- **`HF_TOKEN`** is optional. The model isn't gated, and a token only raises Hugging Face's download rate limits.
+
+## 5. Preflight
+
+```bash
+scripts/preflight.sh
+```
+
+It checks the driver, the GPU's memory, Docker, Compose, the NVIDIA runtime, disk space, port 8080 and the secrets in `.env`. It changes nothing.
+- **Each `FAIL`** comes with the fix. Run the script again until it prints `Ready`.
+- **A `warn`** may be fine; read its note.
+
+## 6. Start
+
+```bash
+docker compose --profile gpu up -d
+docker compose ps
+```
+
+The first start downloads the vLLM image (about 10 GB) and the model (about 6 GB), so it takes 10–20 minutes. The api and the database are up within a minute. vLLM shows `health: starting` until the model is loaded, then `healthy`. To watch it:
+
+```bash
+docker compose logs -f vllm      # Ctrl-C stops watching, not the service
+curl http://localhost:8080/health
+```
+
+`/health` answers `"status": "ok"` once the API can reach the database. Questions need vLLM to be `healthy` too.
+
+All three services restart by themselves if they stop or the server reboots.
+
+## 7. Network access and HTTPS
+
+> **Not built yet (#92).** Two modes are planned:
+> - **A public domain name,** with a certificate from Let's Encrypt.
+> - **Office network only,** with Caddy's own certificate authority. You install its root certificate on each office machine.
+>
+> This section will say how to choose between them and set each one up.
+
+Until then the API serves plain HTTP on port 8080, with no login (#80). Allow only your own address, for example with `ufw`:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow from 203.0.113.10 to any port 8080 proto tcp   # your address
+sudo ufw enable
+```
+
+Ports published by Docker can bypass `ufw`. Check from another machine that port 8080 is closed to everyone else. If you're on a cloud server, also close it in the provider's firewall or security group.
+
+## 8. First admin and matter
+
+There's no sign-up page. An admin adds people and matters from the command line. Each person sees only the matters they're a member of (#81).
+
+```bash
+docker compose exec api python -m app.admin create-user admin@firm.example --admin   # asks for a password, 12+ characters
+docker compose exec api python -m app.admin create-matter sharma-v-gupta "Sharma v. Gupta (2026)"
+docker compose exec api python -m app.admin add-member admin@firm.example sharma-v-gupta
+docker compose exec api python -m app.admin list-users
+```
+
+Matter IDs use lower-case letters, digits and hyphens. The name is what people see.
+
+## 9. Add documents
+
+> **Not built yet (#85):** uploading PDFs to a matter from the browser.
+
+Until then, documents can be added only with the ingestion command, from a development checkout. See the README's "Test corpus" section, which uses the public test documents.
+
+## 10. Ask a question
+
+Open `http://<server>:8080` from the machine you allowed in step 7, type the matter ID, and ask. Each `[1]` in the answer links to the cited page of the PDF. From the command line:
+
+```bash
+curl -s localhost:8080/ask -H 'content-type: application/json' \
+  -d '{"question": "What is the limitation period for filing the appeal?", "matter_id": "sharma-v-gupta"}'
+```
+
+The response format is in the [API reference](api.md).
+
+## 11. Backups
+
+Set `BACKUP_PASSPHRASE_FILE` in `.env`, and add the nightly cron line from [backups](backups.md). That page covers:
+- what's included;
+- why the archive must be treated as client data;
+- where to keep it;
+- how to restore onto a new server.
+
+## Updating
+
+```bash
+cd /opt/privatecounsel
+scripts/backup.sh                       # first, always
+git pull
+scripts/preflight.sh
+docker compose --profile gpu up -d --build
+```
+
+The API applies any new database migrations when it starts (decision 015). If one fails, the API doesn't start, and the database stays as it was. Then:
+- `docker compose logs api` shows why;
+- `scripts/restore.sh` puts back the backup you just made.
+
+## Troubleshooting
+
+| What you see | Why, and the fix |
+| --- | --- |
+| `Refusing to start: VLLM_API_KEY in .env is empty or still 'change-me'` | A secret wasn't generated. Run the `sed` line in step 4. |
+| vLLM exits with `CUDA driver version is insufficient` | The driver is older than 580. Set `VLLM_TAG=v0.32.0-cu129` in `.env`, then `docker compose --profile gpu up -d`. |
+| vLLM `unhealthy` after 20 minutes | Read `docker compose logs vllm`. A download stuck on rate limits gets faster with an `HF_TOKEN`. `CUDA out of memory` means another process is using the GPU: check `nvidia-smi`. |
+| `/health` returns 503, `"database": "unreachable"` | Read `docker compose logs db`. |
+| `password authentication failed` after changing `POSTGRES_PASSWORD` | Postgres reads that setting only when it first creates the database. Set the new password inside it, as shown below, then restart. |
+| `/ask` fails while `/health` is ok | vLLM is still loading. Wait for `docker compose ps` to show it `healthy`. |
+| `port is already allocated` | Something else uses port 8080. `scripts/preflight.sh` shows it. |
+
+To set a new database password inside Postgres:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER USER CURRENT_USER PASSWORD '\''$1'\''"' _ "<new password>"
+```
+
+To see everything at once: `docker compose ps`, `docker compose logs --tail 100`, `nvidia-smi`. When you ask for help, `scripts/preflight.sh` output is safe to share: it never prints secrets.
