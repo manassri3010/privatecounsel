@@ -69,7 +69,7 @@ docker compose exec api python -m app.admin add-member priya@firm.in kapoor-v-me
 docker compose exec api python -m app.admin list-users
 ```
 
-Without compose, run the same commands as `python -m app.admin ...` from the `api/` folder. Login comes next (#80).
+Without compose, run the same commands as `python -m app.admin ...` from the `api/` folder. Then log in on the page with that email and password. Sessions last 4 hours idle and 12 hours at most. Disabling a user or resetting their password logs them out at once (decision 017).
 
 ### Local development (no GPU)
 
@@ -87,10 +87,14 @@ PG=$(openssl rand -hex 24); sed -i.bak "s/change-me/$PG/g" .env && rm .env.bak  
 python -m uvicorn app.main:app --app-dir api --port 8080   # "python -m" puts ingestion/ and retrieval/ on the path
 ```
 
+Set `DEV_INSECURE_COOKIES=1` in `.env` for local development. The login cookie is `Secure`, which some browsers (Safari) won't send over plain `http://localhost`. In dev mode, logins are accepted only from this machine. Create a user with `python -m app.admin create-user` (above), then log in on the page.
+
 Once the corpus is ingested (see below), open <http://localhost:8080> to ask questions in the browser (citations open the PDF at the cited page), or call the API:
 
 ```bash
-curl -s localhost:8080/ask -H 'content-type: application/json' \
+curl -s -c jar localhost:8080/login -H 'content-type: application/json' -d '{"email": "you@firm.in", "password": "..."}'
+CSRF=$(curl -s -b jar localhost:8080/me | python -c 'import json,sys; print(json.load(sys.stdin)["csrf_token"])')
+curl -s -b jar localhost:8080/ask -H 'content-type: application/json' -H "X-CSRF-Token: $CSRF" \
   -d '{"question": "Can I claim damages when the other party breaks the contract?", "matter_id": "public-corpus"}'
 ```
 

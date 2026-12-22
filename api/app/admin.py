@@ -66,11 +66,18 @@ def create_user(conn, email, password, admin=False):
 
 
 def reset_password(conn, email, password):
-    conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", (_checked(password), _user_id(conn, email)))
+    """Sets a new password and logs the user out everywhere, so a stolen session ends with the old password."""
+    user_id = _user_id(conn, email)
+    conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", (_checked(password), user_id))
+    conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
 
 
 def set_disabled(conn, email, disabled):
-    conn.execute("UPDATE users SET disabled = %s WHERE id = %s", (disabled, _user_id(conn, email)))
+    """Disabling also deletes the user's sessions, so they're logged out at once (decision 017)."""
+    user_id = _user_id(conn, email)
+    conn.execute("UPDATE users SET disabled = %s WHERE id = %s", (disabled, user_id))
+    if disabled:
+        conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
 
 
 def create_matter(conn, matter_id, name):

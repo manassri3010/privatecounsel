@@ -2,12 +2,9 @@
 
 This guide takes a fresh GPU server to a working PrivateCounsel: the model served, an admin account, a matter, and a first question answered with citations. Most of the time goes on downloads. The goal is under an hour, and #96 times it on a fresh server.
 
-> **Not built yet.** Three steps below depend on issues still open, and each is marked where it appears:
-> - **login in the browser (#80):** until then, anyone who can reach port 8080 can ask questions;
-> - **upload (#85);**
-> - **HTTPS (#92).**
->
-> Until all three land, keep port 8080 closed to everything but the machine you test from (step 7).
+> **Not built yet.** Two steps below depend on issues still open, and each is marked where it appears:
+> - **HTTPS (#92):** until it lands, reach PrivateCounsel through an SSH tunnel and keep port 8080 closed (step 7);
+> - **upload (#85).**
 
 ## What you need
 
@@ -119,15 +116,17 @@ All three services restart by themselves if they stop or the server reboots.
 >
 > This section will say how to choose between them and set each one up.
 
-Until then the API serves plain HTTP on port 8080, with no login (#80). Allow only your own address, for example with `ufw`:
+Until then, don't open port 8080 to the network. The API serves plain HTTP, and the login cookie is `Secure`, so a browser won't keep it over `http://<server>:8080` anyway.
+
+Reach the server through an SSH tunnel instead. On your own machine:
 
 ```bash
-sudo ufw allow OpenSSH
-sudo ufw allow from 203.0.113.10 to any port 8080 proto tcp   # your address
-sudo ufw enable
+ssh -N -L 8080:localhost:8080 you@<server>
 ```
 
-Ports published by Docker can bypass `ufw`. Check from another machine that port 8080 is closed to everyone else. If you're on a cloud server, also close it in the provider's firewall or security group.
+Then open <http://localhost:8080> in Chrome or Firefox. Both treat `localhost` as secure and accept the login cookie; Safari doesn't. The tunnel is encrypted by SSH.
+
+Keep port 8080 closed in the provider's firewall or security group. Docker publishes ports past `ufw`, so `ufw` alone doesn't close it. Check from another machine that `http://<server>:8080` doesn't answer.
 
 ## 8. First admin and matter
 
@@ -150,11 +149,19 @@ Until then, documents can be added only with the ingestion command, from a devel
 
 ## 10. Ask a question
 
-Open `http://<server>:8080` from the machine you allowed in step 7, type the matter ID, and ask. Each `[1]` in the answer links to the cited page of the PDF. From the command line:
+Open <http://localhost:8080> through the tunnel (step 7). Log in with the admin's email and password from step 8, type the matter ID, and ask. Each `[1]` in the answer links to the cited page of the PDF.
+
+- **Sessions:** a session ends after 4 hours idle or 12 hours after login. The page then asks you to log in again and keeps your question.
+- **Failed logins:** after 5 for one email, each further try has to wait, from 1 minute up to 30.
+
+From the command line on the server:
 
 ```bash
-curl -s localhost:8080/ask -H 'content-type: application/json' \
+curl -s -c jar localhost:8080/login -H 'content-type: application/json' -d '{"email": "admin@firm.example", "password": "..."}'
+CSRF=$(curl -s -b jar localhost:8080/me | python3 -c 'import json,sys; print(json.load(sys.stdin)["csrf_token"])')
+curl -s -b jar localhost:8080/ask -H 'content-type: application/json' -H "X-CSRF-Token: $CSRF" \
   -d '{"question": "What is the limitation period for filing the appeal?", "matter_id": "sharma-v-gupta"}'
+rm jar
 ```
 
 The response format is in the [API reference](api.md).
@@ -191,6 +198,8 @@ The API applies any new database migrations when it starts (decision 015). If on
 | `/health` returns 503, `"database": "unreachable"` | Read `docker compose logs db`. |
 | `password authentication failed` after changing `POSTGRES_PASSWORD` | Postgres reads that setting only when it first creates the database. Set the new password inside it, as shown below, then restart. |
 | `/ask` fails while `/health` is ok | vLLM is still loading. Wait for `docker compose ps` to show it `healthy`. |
+| The page asks you to log in again straight after you log in | The browser didn't keep the `Secure` cookie: you're on `http://` to a name other than `localhost`. Use the SSH tunnel (step 7) until HTTPS (#92). |
+| `Too many failed logins` | Wait the minutes it says. An admin can set a new password with `python -m app.admin reset-password`. |
 | `port is already allocated` | Something else uses port 8080. `scripts/preflight.sh` shows it. |
 
 To set a new database password inside Postgres:
