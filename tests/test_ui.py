@@ -6,12 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app.main
-from fakes import FakeEmbedder, add_document, make_pdf
+from fakes import LOGGED_IN, FakeEmbedder, add_document, make_pdf
 
 
 @pytest.fixture
 def client(conn):
     app.main.app.dependency_overrides[app.main.get_db] = lambda: conn
+    # Logged in: login itself is tested in test_auth.py.
+    app.main.app.dependency_overrides[app.main.current_user] = lambda: LOGGED_IN
     yield TestClient(app.main.app)
     app.main.app.dependency_overrides.clear()
 
@@ -20,7 +22,14 @@ def test_page_has_the_question_form():
     r = TestClient(app.main.app).get("/")
 
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert '<form id="ask">' in r.text and 'id="matter"' in r.text and 'id="question"' in r.text
+    assert '<form id="ask" hidden>' in r.text and 'id="matter"' in r.text and 'id="question"' in r.text
+
+
+def test_page_logs_in_and_sends_the_csrf_token():
+    page = (Path(app.main.STATIC) / "index.html").read_text()
+
+    assert '<form id="login" hidden>' in page and 'type="password"' in page
+    assert 'fetch("/me")' in page and '"X-CSRF-Token": csrfToken' in page
 
 
 def test_page_never_inserts_untrusted_text_as_html():

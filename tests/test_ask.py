@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 import app.main
 from app.config import settings
-from fakes import FakeEmbedder, add_document
+from fakes import LOGGED_IN, FakeEmbedder, add_document
 
 
 class FakeCompletions:
@@ -26,6 +26,8 @@ class FakeCompletions:
 def client(conn, monkeypatch):
     embedder = FakeEmbedder()
     app.main.app.dependency_overrides[app.main.get_db] = lambda: conn
+    # Logged in: login itself is tested in test_auth.py.
+    app.main.app.dependency_overrides[app.main.current_user] = lambda: LOGGED_IN
     app.main.app.dependency_overrides[app.main.get_embedder] = lambda: embedder
     yield TestClient(app.main.app), embedder
     app.main.app.dependency_overrides.clear()
@@ -78,6 +80,9 @@ def test_not_found_when_the_model_says_so(client, conn, monkeypatch):
 
 def test_matter_id_is_required(client):
     test_client, _ = client
-    assert test_client.post("/ask", json={"question": "Anything?"}).status_code == 422
+    r = test_client.post("/ask", json={"question": "Anything?"})
+    assert r.status_code == 400
+    assert r.json()["error"]["code"] == "invalid_request"
+    assert "matter_id" in r.json()["error"]["message"]
 
 

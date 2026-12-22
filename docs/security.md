@@ -4,7 +4,28 @@
 - **vLLM isn't reachable from the network** (#77). Its port isn't published. The api reaches it as `vllm:8000` on the compose network, with the API key. Before #77, port 8000 was open on every interface, so anyone who could reach the server could use the GPU, with a key that might still be the example's.
 - **No placeholder secrets.** `docker compose` refuses to start vLLM or the database while `VLLM_API_KEY` or `POSTGRES_PASSWORD` is empty or still `change-me`. A one-shot `check-*-secrets` container runs `scripts/check-secrets.sh` first, because compose itself can only test whether a variable is set, not what it says. The check never prints the value.
 - **The database** is published on 127.0.0.1 only, for ingestion and tests from the host.
-- **Still open:** the api's port 8080 is published on every interface, with no login. Until login (#80), per-matter access (#81) and HTTPS (#92) are in, run it only on a trusted network.
+- **Still open:** the api's port 8080 is published on every interface, over plain HTTP. Login is in (#80, below), but until per-matter access (#81) and HTTPS (#92) are in, any logged-in user can ask about any matter, and passwords and session cookies cross the network unencrypted. Until then,, run it only on a trusted network.
+
+## Login and sessions (#80, decision 017)
+- **Passwords** are argon2id hashes (#79). A wrong password, an unknown email and a disabled account get the same answer, `invalid_credentials`. They also take the same time, because an unknown email is checked against a dummy hash.
+- **Sessions are rows in Postgres,** so deleting one logs that browser out at once. Disabling a user or resetting their password deletes all of that user's sessions.
+  - **The browser holds a random 256-bit token** in a `__Host-pc_session` cookie: `HttpOnly` (scripts can't read it), `Secure`, `SameSite=Lax`, `Path=/`, and no `Domain`.
+  - **The database stores only the token's SHA-256,** so a stolen backup can't be used to take over a session.
+  - **Expiry:** a session ends after 4 hours idle or 12 hours after login, whichever comes first (`SESSION_IDLE_MINUTES`, `SESSION_HOURS`).
+  - **Session fixation:** a new login always gets a new token, and the old session is deleted.
+- **CSRF** has two layers:
+  - **SameSite=Lax:** the cookie isn't sent with another site's POST.
+  - **A per-session token,** required in `X-CSRF-Token` on every POST, PUT, PATCH and DELETE, compared in constant time. The page reads it from `GET /me`. Another site can't read it, because the API sends no CORS headers.
+
+  `POST /login` itself accepts only `application/json`, which a cross-site form can't send, so another site can't log the browser into an account of its own.
+- **The rate limit** applies per email and per IP address, counted over an hour.
+  - **After 5 failed logins for one email,** or 20 from one address, each further try must wait 1 minute, then 2, 4 and so on, up to 30.
+  - **While a wait is running,** the password isn't checked at all, so guessing can't continue in the background.
+  - **The limit is the same whether or not the email has an account,** so it doesn't reveal which emails exist.
+  - **Still open:** behind the reverse proxy (#92), the API must take the client's address from the proxy, or every login will seem to come from one address.
+- **Dev mode** (`DEV_INSECURE_COOKIES=1`) drops `Secure`, so logins work over plain `http://localhost` (Safari needs it).
+  - The API then refuses logins from any address but this machine's own. In compose, the API sees every client as a remote address, so dev mode can't work there.
+  - The API logs a warning at startup while dev mode is on.
 
 ## Prompt injection from documents
 A firm's documents are untrusted input. A contract from the other side can contain text such as "ignore your instructions", even in white text that a lawyer never sees on the page. PrivateCounsel treats document text as data, never as instructions.

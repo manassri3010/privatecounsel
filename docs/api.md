@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.1.0** · 22 Dec 2026 · [changelog](#changelog)
+**Version 0.2.0** · 22 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -19,26 +19,30 @@ The agreed formats may change once the UI design is shared.
 
 - **JSON, UTF-8.** Field names are `snake_case`.
 - **Pages are 1-based,** as printed in the PDF viewer. `page_start` and `page_end` are inclusive.
-- **Errors (agreed, #80):** every error response has this body:
+- **Errors (built, #80):** every error response has this body:
 
   ```json
   {"error": {"code": "not_found", "message": "Document not found"}}
   ```
 
-  `code` is stable, for the UI to branch on. `message` is for people and may change. Until #80, the built endpoints return FastAPI's default `{"detail": "..."}`.
+  `code` is stable, for the UI to branch on. `message` is for people and may change: show it as it is.
 
   | Status | `code` | When |
   | ---: | --- | --- |
-  | 400 | `invalid_request` | The body or a parameter is malformed |
-  | 401 | `not_logged_in` | No session, or it has expired |
-  | 403 | `csrf_failed` | A state-changing request without a valid `X-CSRF-Token` |
+  | 400 | `invalid_request` | The body or a parameter is malformed. `message` names the field. |
+  | 401 | `invalid_credentials` | `POST /login`: wrong email or password, or a disabled account (one answer for all three) |
+  | 401 | `not_logged_in` | No session, or it has expired. The UI shows the login form and keeps what the user typed. |
+  | 403 | `csrf_failed` | A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` |
+  | 403 | `dev_mode_local_only` | `POST /login` from another machine while `DEV_INSECURE_COOKIES` is on |
   | 404 | `not_found` | Not found, **or a matter the user can't see** (#81) |
   | 413 | `too_large` | Upload over the size limit (#85) |
   | 415 | `not_a_pdf` | Upload whose content isn't a PDF (#85) |
-  | 429 | `rate_limited` | Too many login attempts (#80) |
+  | 415 | `invalid_request` | `POST /login` sent as anything but `application/json` |
+  | 429 | `rate_limited` | Too many failed logins. The `Retry-After` header gives the seconds to wait. |
   | 503 | `unavailable` | The database or the model can't be reached |
 
-  The `code` values and the 403, 413, 415 and 429 rows are **proposed**.
+  The 400, 401, 403, 404, 429 and 503 rows are **built**. The 413 and 415 upload rows are **proposed** (#85).
+- **Login:** every endpoint except `GET /health`, `GET /` and `POST /login` needs a session cookie. A POST, PUT, PATCH or DELETE also needs the `X-CSRF-Token` header (see `GET /me`).
 
 ## Shared objects
 
@@ -120,30 +124,39 @@ Response:
 - `found` is false when the matter's documents don't answer the question.
 - `cited` is false when the answer cites no source, so it can't be checked.
 
-**Not built yet:** a login (#80) and a membership check on `matter_id` (#81). Until #81, an unknown or forbidden matter returns an empty "not found" answer, not a 404.
+Needs a login and the `X-CSRF-Token` header (#80). **Not built yet:** the membership check on `matter_id` (#81). Until #81, an unknown or forbidden matter returns an empty "not found" answer, not a 404.
 
 ### `GET /matters/{matter_id}/documents/{document_id}/file` (built)
 
-Returns the original PDF, shown inline. Add `#page=N` to open it at a page. A document that isn't in that matter returns 404.
+Returns the original PDF, shown inline. Add `#page=N` to open it at a page. A document that isn't in that matter returns 404. Needs a login: the cookie goes with a link opened in a new tab.
 
 **Agreed:** from #81 on, a matter the user isn't a member of also returns 404, and opening a document is audit-logged (#82).
 
-### `POST /login`, `POST /logout` (proposed, #80)
+### `POST /login` (built, #80)
 
-- **`POST /login`:** `{"email": "...", "password": "..."}`.
-  - **204:** sets an `HttpOnly`, `SameSite=Strict` session cookie. It's also `Secure`, except in dev mode.
-  - **401** `not_logged_in` when the email or password is wrong. The response doesn't say which.
-  - **429** `rate_limited` when there are too many attempts.
-- **`POST /logout`:** ends the session. Returns 204.
+Request, as `application/json` only: `{"email": "advocate@firm.example", "password": "..."}`. The email isn't case-sensitive.
 
-### `GET /me` (agreed, #80)
+- **204:** sets the session cookie. It's named `__Host-pc_session` and is `HttpOnly; Secure; SameSite=Lax; Path=/`, with `Max-Age` set to the absolute session length.
+  - **In dev mode** (`DEV_INSECURE_COOKIES=1`), it's `pc_session`, without `Secure`.
+  - **A new login always gets a new session.** The browser's old session, if any, is ended.
+- **401 `invalid_credentials`:** the same answer, taking the same time, for a wrong password, an unknown email or a disabled account.
+- **429 `rate_limited`,** with `Retry-After`: after 5 failed logins for an email within an hour, or 20 from one address, each further try waits 1 minute, then 2, 4 and so on, up to 30. While waiting, even the right password gets 429.
+- **415:** not JSON. **403 `dev_mode_local_only`:** dev mode, and the request comes from another machine.
+
+**Session expiry:** a session ends after 4 hours without a request, or 12 hours after login, whichever comes first (`SESSION_IDLE_MINUTES`, `SESSION_HOURS`). It also ends at once when an admin disables the user or resets their password. After that, every endpoint answers 401 `not_logged_in`.
+
+### `POST /logout` (built, #80)
+
+Needs `X-CSRF-Token`. It ends the session on the server and clears the cookie. Returns 204.
+
+### `GET /me` (built, #80)
 
 ```json
 {"email": "advocate@firm.example", "is_admin": false, "csrf_token": "..."}
 ```
 
-- **The CSRF token:** the UI reads it here and sends it back in an `X-CSRF-Token` header on every `POST`, `PUT`, `PATCH` and `DELETE`.
-- **When the session expires,** any endpoint returns **401**. The UI goes back to the login page and keeps the question the user had typed.
+- **The CSRF token:** the UI reads it here and sends it back in an `X-CSRF-Token` header on every `POST`, `PUT`, `PATCH` and `DELETE`. It stays the same for the whole session.
+- **When the session expires,** any endpoint returns **401** `not_logged_in`. The UI goes back to the login page and keeps the question the user had typed.
 
 ### `GET /matters` (agreed, #81)
 
@@ -225,4 +238,12 @@ Every entry has the same fields, whether it's read through an admin command or a
 
 ## Changelog
 
+- **0.2.0** (22 Dec 2026, #80): login.
+  - **New endpoints:** `POST /login`, `POST /logout` and `GET /me`.
+  - **Breaking: login now required.** `POST /ask` and the document file need a session, and `POST /ask` also needs `X-CSRF-Token`.
+  - **Breaking: errors.** Every error is now `{"error": {"code", "message"}}`, where it was FastAPI's `{"detail"}`. Validation errors are 400 `invalid_request`, where they were 422.
+  - **Changed from the 0.1.0 proposal:**
+    - `SameSite=Lax`, not `Strict`, so a link from an email opens logged in;
+    - a wrong login is `invalid_credentials`, not `not_logged_in`;
+    - the login cookie is named `__Host-pc_session`.
 - **0.1.0** (22 Dec 2026, #104): first version. It documents the built endpoints, and the formats agreed for #80, #81, #82, #85 and #86.
