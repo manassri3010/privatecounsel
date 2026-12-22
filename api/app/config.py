@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     db_pool_min: int = 1
     db_pool_max: int = 10
     db_pool_timeout: float = 10.0
+    # Sessions (#80, decision 017): logged out after this long without a request, and this long after login.
+    session_idle_minutes: int = 240
+    session_hours: int = 12
+    # Dev mode: the session cookie is sent without Secure, so logins work over plain http://localhost (Safari
+    # needs it). Logins are then refused from anywhere but this machine.
+    dev_insecure_cookies: bool = False
 
 
 settings = Settings()

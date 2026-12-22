@@ -10,15 +10,19 @@ from functools import lru_cache
 from pathlib import Path
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from openai import OpenAI
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ingestion import db
 from retrieval.answer import answer_question
 
+from . import auth
+from .auth import ApiError
 from .config import settings
 
 STATIC = Path(__file__).with_name("static")
@@ -62,6 +66,9 @@ pool: ConnectionPool | None = None  # opened at startup, after the migrations
 @asynccontextmanager
 async def lifespan(app):
     global pool
+    if settings.dev_insecure_cookies:
+        log.warning("DEV_INSECURE_COOKIES is on: session cookies aren't Secure, and logins are accepted from "
+                    "this machine only. Never use it on a server.")
     migrate_on_start(settings.database_url or None)
     pool = open_pool(settings.database_url or None)
     try:
@@ -74,6 +81,33 @@ async def lifespan(app):
 app = FastAPI(title="PrivateCounsel API", version="0.1.0", lifespan=lifespan)
 llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
 
+# Every error has the same shape, {"error": {"code", "message"}} (docs/api.md), so the page can branch on code.
+HTTP_CODES = {400: "invalid_request", 401: "not_logged_in", 403: "forbidden", 404: "not_found",
+              405: "method_not_allowed", 503: "unavailable"}
+
+
+def error_response(status, code, message, headers=None):
+    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status, headers=headers)
+
+
+@app.exception_handler(ApiError)
+def api_error(request, exc):
+    return error_response(exc.status, exc.code, exc.message, exc.headers)
+
+
+@app.exception_handler(StarletteHTTPException)  # FastAPI's HTTPException, and the router's own 404 and 405
+def http_error(request, exc):
+    status = getattr(exc, "status_code", 500)
+    return error_response(status, HTTP_CODES.get(status, "error"), str(getattr(exc, "detail", "Error")),
+                          getattr(exc, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(request, exc):
+    first = exc.errors()[0]
+    field = ".".join(str(part) for part in first["loc"] if part != "body")
+    return error_response(400, "invalid_request", f"{field}: {first['msg']}" if field else first["msg"])
+
 
 def get_db():
     """A connection from the pool for the length of one request, then back to the pool."""
@@ -81,6 +115,11 @@ def get_db():
         raise HTTPException(status_code=503, detail="The API is still starting")
     with pool.connection() as conn:
         yield conn
+
+
+def current_user(request: Request, conn=Depends(get_db)) -> auth.Session:
+    """The logged-in user (401 if none), with the CSRF token checked on POST, PUT, PATCH and DELETE."""
+    return auth.require_session(request, conn)
 
 
 @lru_cache
@@ -91,9 +130,20 @@ def get_embedder():
     return Embedder()
 
 
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class Me(BaseModel):
+    email: str
+    is_admin: bool
+    csrf_token: str  # send back in X-CSRF-Token on every POST, PUT, PATCH and DELETE
+
+
 class AskRequest(BaseModel):
     question: str
-    # No permission check yet: login and per-matter access control come in Phase 4.
+    # Login is checked (#80); whether the user is a member of the matter comes in #81.
     matter_id: str
 
 
@@ -170,8 +220,41 @@ def health():
     return {"status": "ok", "database": "ok", "model": settings.llm_model}
 
 
+@app.post("/login", status_code=204)
+def login(body: LoginRequest, request: Request, response: Response, conn=Depends(get_db)):
+    """Starts a session: sets the session cookie. Same answer, and the same time, for an unknown email."""
+    # JSON only: a form on another site can post form data cross-site, but not JSON without CORS
+    # permission, which this API never gives. That stops a site logging the browser into its own account.
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        raise ApiError(415, "invalid_request", "Send the login as JSON.")
+    auth.check_dev_mode(request)
+    old = request.cookies.get(auth.cookie_name())
+    if old:
+        auth.end_session(conn, old)  # a new login never keeps the old session's token
+    token, _ = auth.log_in(conn, body.email, body.password, request.client.host if request.client else "")
+    response.set_cookie(auth.cookie_name(), token, max_age=settings.session_hours * 3600, path="/",
+                        httponly=True, samesite="lax", secure=not settings.dev_insecure_cookies)
+    response.status_code = 204
+    return response
+
+
+@app.post("/logout", status_code=204)
+def logout(request: Request, response: Response, conn=Depends(get_db), user=Depends(current_user)):
+    auth.end_session(conn, request.cookies[auth.cookie_name()])
+    response.delete_cookie(auth.cookie_name(), path="/", httponly=True, samesite="lax",
+                           secure=not settings.dev_insecure_cookies)
+    response.status_code = 204
+    return response
+
+
+@app.get("/me", response_model=Me)
+def me(user=Depends(current_user)) -> Me:
+    return Me(email=user.email, is_admin=user.is_admin, csrf_token=user.csrf_token)
+
+
 @app.post("/ask", response_model=AskResponse)
-def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder)) -> AskResponse:
+def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
+        user=Depends(current_user)) -> AskResponse:
     result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
     return AskResponse(
         answer=result.text,
@@ -194,11 +277,12 @@ def index() -> FileResponse:
 
 
 @app.get("/matters/{matter_id}/documents/{document_id}/file")
-def document_file(matter_id: str, document_id: int, conn=Depends(get_db)) -> FileResponse:
+def document_file(matter_id: str, document_id: int, conn=Depends(get_db),
+                  user=Depends(current_user)) -> FileResponse:
     """The original PDF, shown in the browser; add #page=N to the URL to open it at a page.
 
     Only returned for the matter it belongs to, so a document can't be fetched by guessing its ID from
-    another matter. (Whether the user may see the matter at all is checked once logins exist, Phase 4.)
+    another matter. Needs a login (#80); whether the user is a member of the matter is checked in #81.
     """
     row = conn.execute("SELECT title, file_path FROM documents WHERE id = %s AND matter_id = %s",
                        (document_id, matter_id)).fetchone()

@@ -298,3 +298,35 @@ Set 22 Dec 2026 (#103). Provisional: it is re-checked in #84.
 - **Rejected:**
   - **Keeping BF16 as the default:** it is the slowest, the most expensive, and memory-limited at 32 users on the target GPU.
   - **Switching to FP8 on the 15 Dec numbers:** a 3-question gap from one run, before two answer fixes. The current AWQ runs are the only ones that meet every target.
+
+## 017: Server-side sessions in Postgres, with a CSRF token, for login
+Set 22 Dec 2026 (#80).
+- **What:**
+  - **A session is a row in Postgres** (`sessions`, migration 003). The browser holds a random 256-bit token in a `__Host-pc_session` cookie: `HttpOnly`, `Secure`, `SameSite=Lax`. Only the token's SHA-256 is stored.
+  - **Expiry:** a session ends after 4 hours idle or 12 hours after login, whichever comes first. It also ends at once when its user is disabled or their password is reset.
+  - **CSRF:** every POST, PUT, PATCH and DELETE must carry the session's own token in `X-CSRF-Token`. The page reads it from `GET /me`.
+  - **Failed logins are counted** per email and per IP address (`login_failures`). Waits double from 1 minute after 5 failures, or after 20 from one address.
+  - **Errors:** every error now has the same shape, `{"error": {"code", "message"}}` (docs/api.md 0.2.0).
+- **Why:**
+  - **Sessions instead of JWTs:**
+    - **They can be ended at once.** A firm disabling a departing associate, or resetting a leaked password, expects that person to lose access immediately. A signed token stays valid until it expires, unless every request also checks a revocation list, which is a session table by another name.
+    - **The cost is one indexed lookup per request.** That's nothing next to a model call.
+  - **The two expiry limits:** 4 hours idle covers a lawyer stepping away from an unlocked machine. 12 hours absolute covers a working day without logging in twice.
+  - **A token in a header, not just SameSite:**
+    - Lax still sends the cookie with top-level GET navigations, and SameSite is enforced by the browser alone.
+    - **A token another site can't read** is the standard second layer (OWASP, "synchronizer token").
+    - **Login is JSON-only.** A cross-site form can't send JSON, so another site can't log the browser into an account of its own.
+  - **Storing only the token's hash:** a database backup holds client documents already. It shouldn't also hold working logins.
+  - **The rate limit counts unknown emails too,** so a 429 doesn't reveal which emails have accounts. An unknown email is also checked against a dummy argon2 hash, so it takes as long as a wrong password.
+  - **Dev mode, `DEV_INSECURE_COOKIES=1`:**
+    - **What it does:** drops `Secure`, which Safari needs over `http://localhost`.
+    - **Its guard:** logins are refused from any address but the machine's own. That's checked on each login, because the app can't reliably see which address uvicorn is bound to.
+    - **Behind compose,** every client looks remote, so dev mode can't be turned on by mistake on a server.
+- **Rejected:**
+  - **JWTs:** they can't be revoked at once (see above).
+  - **Starlette's `SessionMiddleware`:**
+    - **What it is:** the session data, in a signed cookie.
+    - **Why not:** it can't be revoked either, and the firm's server would have no list of who is logged in.
+  - **A lockout that disables the account:** an attacker could lock every lawyer out by guessing wrong 5 times each. A wait that grows with each failure slows guessing without handing out that power.
+  - **`SameSite=Strict`:** a link to PrivateCounsel from an email or the firm's intranet would open logged out. The CSRF token already covers what Strict would add.
+  - **Validation errors as 422 (FastAPI's default):** the API now answers 400, `invalid_request`, with the field and the reason, in the same shape as every other error.

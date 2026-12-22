@@ -61,3 +61,12 @@ def nearby(vector, noise, seed):
     """A unit vector close to `vector`: the larger the noise, the further away."""
     v = vector + noise * np.random.default_rng(seed).standard_normal(768)
     return v / np.linalg.norm(v)
+
+
+def _logged_in():
+    from app.auth import Session
+    return Session(user_id=1, email="advocate@firm.example", is_admin=False, csrf_token="test-csrf")
+
+
+# A logged-in user, for API tests about something other than login (dependency_overrides[current_user]).
+LOGGED_IN = _logged_in()

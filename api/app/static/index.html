@@ -16,6 +16,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }  /* the forms set display: grid, which would override hidden */
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
@@ -51,7 +52,19 @@
   <h1>PrivateCounsel</h1>
   <p class="tagline">Ask a question about a matter's documents. Every answer cites the page it comes from.</p>
 
-  <form id="ask">
+  <form id="login" hidden>
+    <label>Email
+      <input id="email" type="email" autocomplete="username" required>
+    </label>
+    <label>Password
+      <input id="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit">Log in</button>
+  </form>
+
+  <p id="who" class="meta" hidden><span id="who-email"></span> · <a href="#" id="logout">Log out</a></p>
+
+  <form id="ask" hidden>
     <label>Matter
       <input id="matter" name="matter" value="public-corpus" required>
     </label>
@@ -148,6 +161,59 @@ function show(matter, data) {
   result.append(el("p", { class: "meta" }, `Model: ${data.model}`));
 }
 
+// Login (#80). The session cookie is HttpOnly, so the page can't read it; it reads the CSRF token from
+// /me and sends it back in X-CSRF-Token on every POST. A 401 at any point shows the login form again,
+// and the typed question stays where it is.
+const loginForm = document.getElementById("login");
+let csrfToken = "";
+
+async function errorMessage(response) {
+  try { return (await response.json()).error.message; } catch { return `The server returned ${response.status}.`; }
+}
+
+function showLogin(message = "") {
+  csrfToken = "";
+  loginForm.hidden = false;
+  form.hidden = true;
+  document.getElementById("who").hidden = true;
+  statusLine.textContent = message;
+}
+
+async function loadMe() {
+  const response = await fetch("/me");
+  if (response.status === 401) return showLogin();
+  if (!response.ok) return showLogin(await errorMessage(response));
+  const me = await response.json();
+  csrfToken = me.csrf_token;
+  document.getElementById("who-email").textContent = me.email;
+  document.getElementById("who").hidden = false;
+  loginForm.hidden = true;
+  form.hidden = false;
+  statusLine.textContent = "";
+}
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const response = await fetch("/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: document.getElementById("email").value,
+                           password: document.getElementById("password").value }),
+  });
+  document.getElementById("password").value = "";
+  if (!response.ok) return showLogin(await errorMessage(response));
+  await loadMe();
+});
+
+document.getElementById("logout").addEventListener("click", async event => {
+  event.preventDefault();
+  await fetch("/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken } });
+  result.replaceChildren();
+  showLogin("Logged out.");
+});
+
+loadMe();
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const matter = document.getElementById("matter").value.trim();
@@ -160,10 +226,14 @@ form.addEventListener("submit", async event => {
   try {
     const response = await fetch("/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
       body: JSON.stringify({ question, matter_id: matter }),
     });
-    if (!response.ok) throw new Error(`The server returned ${response.status}.`);
+    if (response.status === 401) {
+      showLogin("Your session has ended. Log in again; your question is kept.");
+      return;
+    }
+    if (!response.ok) throw new Error(await errorMessage(response));
     show(matter, await response.json());
     statusLine.textContent = `Answered in ${((Date.now() - started) / 1000).toFixed(1)} s.`;
   } catch (error) {
