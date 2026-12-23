@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PrivateCounsel sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#c4b99c}
+a{color:#a8410c;text-decoration:none}a:hover{color:#7d2f07}
+.nav a{color:#b9b3a6}.nav a:hover{color:#fff}
+button{font:inherit;cursor:pointer}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:12.5px}
+.t thead th{text-align:left;font-weight:600;font-size:11px;color:#6e6656;padding:10px 14px;border-bottom:1px solid #ddd6c6;background:#e8e2d4}
+.t tbody th{font-weight:500;color:#1d1b17;background:transparent}
+.t td{padding:12px 14px;border-bottom:1px solid #e3dccd;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 32px; background: #c4b99c; font-family: 'IBM Plex Mono', ui-monospace, monospace; color: #1d1b17; font-size: 14px; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 1040px; background: #151514; border-radius: 22px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; box-sizing: border-box">
+<section style="flex: 1 1 360px; background: #232321; border-radius: 14px; padding: 40px 36px; display: flex; flex-direction: column; gap: 22px; color: #e9e4d8; box-sizing: border-box; min-height: 560px">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f0ebe0" stroke-width="2" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; color: #f0ebe0">PrivateCounsel</span>
+</div>
+<div style="flex-grow: 1"></div>
+<p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; line-height: 1.25; font-weight: 500; color: #f0ebe0">Ask your case files.<br>Get answers that cite the page.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 12.5px; color: #b9b3a6; line-height: 1.5">
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #f47a35">→</span>Runs on your firm's own server. Documents never leave it.</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #f47a35">→</span>Each matter is walled off. You only see matters you're added to.</li>
+<li style="display: flex; gap: 10px"><span aria-hidden="true" style="color: #f47a35">→</span>Every answer is checked against the page it cites.</li>
+</ul>
+</section>
+<section style="flex: 1 1 360px; background: #efeadf; border-radius: 14px; padding: 48px 44px; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box">
+<h1 style="margin: 0 0 6px; font-size: 22px; font-weight: 600">Sign in</h1>
+<p style="margin: 0 0 28px; font-size: 12.5px; color: #6e6656">Use the account your firm's admin set up for you.</p>
+<form onSubmit="{{ noSubmit }}" style="display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #4a4438">Email<input type="email" value="manas@firm.local" autocomplete="username" style="height: 44px; padding: 0 14px; background: #faf7f0; border: 1px solid #d3cab8; border-radius: 9px; font: inherit; font-size: 13.5px; color: #1d1b17; outline: none; box-sizing: border-box; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #4a4438">Password<input type="password" value="correcthorse12" autocomplete="current-password" style="height: 44px; padding: 0 14px; background: #faf7f0; border: 1px solid #d3cab8; border-radius: 9px; font: inherit; font-size: 13.5px; color: #1d1b17; outline: none; box-sizing: border-box; width: 100%"></label>
+<a href="Matters.dc.html" style="display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 9px; background: #f26b1d; color: #fff; font-size: 14px; font-weight: 600; margin-top: 6px">Sign in</a>
+</form>
+<div role="note" style="margin-top: 18px; padding: 10px 12px; background: #f3ecdc; border-radius: 8px; font-size: 11.5px; color: #5c5446; line-height: 1.5">Forgot your password? Ask your firm's admin to reset it. There's no email reset, because nothing here talks to the internet.</div>
+<div style="margin-top: auto; padding-top: 28px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: #6e6656"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Secure connection · office network</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); } };
+}
+}
+</script>
+</body>
+</html>
