@@ -42,27 +42,28 @@ def entries(conn, user_email=None, matter_id=None, action=None, since: datetime 
     for column, value in [("user_email", user_email and user_email.strip().lower()), ("matter_id", matter_id),
                           ("action", action)]:
         if value is not None:
-            where.append(f"{column} = %s")
+            where.append(f"a.{column} = %s")
             args.append(value)
     since, until = (t.replace(tzinfo=timezone.utc) if t and t.tzinfo is None else t for t in (since, until))
     if since is not None:
-        where.append("at >= %s")
+        where.append("a.at >= %s")
         args.append(since)
     if until is not None:
-        where.append("at < %s")
+        where.append("a.at < %s")
         args.append(until)
     if before is not None:
-        where.append("id < %s")
+        where.append("a.id < %s")
         args.append(before)
     rows = conn.execute(
-        f"""SELECT id, at, request_id, user_email, matter_id, action, question, document_id, title,
-                   page_start, page_end, target_email, change, conversation_id
-            FROM audit_log {"WHERE " + " AND ".join(where) if where else ""}
-            ORDER BY id DESC LIMIT %s""", (*args, limit + 1)).fetchall()
+        f"""SELECT a.id, a.at, a.request_id, a.user_email, a.matter_id, a.action, a.question, a.document_id,
+                   a.title, a.page_start, a.page_end, a.target_email, a.change, a.conversation_id, m.name, u.name
+            FROM audit_log a LEFT JOIN matters m ON m.id = a.matter_id LEFT JOIN users u ON u.email = a.user_email
+            {"WHERE " + " AND ".join(where) if where else ""}
+            ORDER BY a.id DESC LIMIT %s""", (*args, limit + 1)).fetchall()
     page = [dict(id=r[0], time=r[1], request_id=str(r[2]), user_email=r[3], matter_id=r[4], action=r[5],
                  question=r[6], document_id=r[7], title=r[8],
                  pages=[r[9], r[10]] if r[9] is not None else None, target_email=r[11], change=r[12],
-                 conversation_id=r[13])
+                 conversation_id=r[13], matter_name=r[14], user_name=r[15])
             for r in rows[:limit]]
     return page, (page[-1]["id"] if len(rows) > limit else None)
 

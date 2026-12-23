@@ -488,3 +488,22 @@ Set 22 Dec 2026 (#80).
   - **Keeping the history in the browser only:** it would be lost on another machine or after clearing the browser, it couldn't be audited when exported, and #118 needs it on the server.
   - **Soft delete:** "delete" must mean deleted.
   - **Deleting audit entries along with the conversation:** see above.
+
+## 026: Admins manage matters and members from the UI; names, labels, flags and last activity for the screens
+- **What** (#130, the design's API additions, approved 23 Dec):
+  - **Users:** `name` and `title`.
+  - **Matters:** `client`, `description` and `status`.
+  - **Admin endpoints:** create a matter, change it, add and remove members, list users.
+  - **Read time:** `last_activity_at` and `members` on matters, and matter and user names on audit entries.
+  - **Documents:** OCR and AI-text pages per document, worked out once from the chunks and kept on the document (`documents.flags`).
+- **Why:**
+  - **Admins act only in matters they belong to,** as decision 018. Creating a matter makes the admin its first member, so it doesn't vanish from their own list. A non-admin gets 404, as for `/admin/audit`.
+  - **`title` is a label, not a role:** permissions stay one boolean (`is_admin`). A label like "associate" or "partner" is what the design shows, and making it a role would be a permission system no one asked for.
+  - **Names fall back to the email:** existing users keep working with no data change.
+  - **`last_activity_at` from the audit log, not a column:** every activity worth showing (questions, uploads, documents opened, access changes) is already logged there, with an index on `(matter_id, at)`. A column would need updating in four places.
+  - **Flags kept on the document, filled lazily:** documents added with the ingest command have no upload row, so the flags must come from the chunks. Scanning a matter's chunks on every list request would grow with the matter, so the result is kept. A re-ingested document is a new row, so its flags are worked out again.
+  - **`PATCH /matters/{id}`:** not in the design's list. Status is shown and filtered on, so an admin must be able to close a matter without the server's command line.
+  - **Names in the audit log at read time, not copied in:** an entry keeps the email as it was, which is the record. The name is today's, for display.
+- **Rejected:**
+  - **Roles per matter** (owner, editor, viewer): v1.0 needs "member or not".
+  - **Letting any member add people:** access is the admin's decision, as on the command line.
