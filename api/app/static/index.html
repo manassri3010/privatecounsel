@@ -120,7 +120,7 @@ function show(matter, data) {
   const removed = data.removed_sentences || [];
   if (!data.found && !removed.length) {
     result.append(el("div", { class: "warning" }, "Not found in this matter's documents."));
-  } else if (!data.cited) {
+  } else if (!data.cited && ["question", "follow_up"].includes(data.intent)) {  // other replies never cite (#117)
     result.append(el("div", { class: "warning" },
       "This answer doesn't cite any source, so it can't be checked against the documents. Treat it with caution."));
   }

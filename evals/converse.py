@@ -5,10 +5,11 @@ Usage: python -m evals.converse [--check] [--system baseline] [--ids conv1,conv2
 --check only checks the dialogues against evals/questions.toml: no database or model.
 
 A system answers one turn given the turns before it. The only one so far is the baseline:
-- **baseline** is today's POST /ask. It treats every message as a new question about the matter, so its
+- **baseline** is POST /ask before the router: every message is a new question about the matter, so its
   intent is always "question", and it ignores the turns before.
-
-The chat issues add systems as they're built: the intent router (#117), follow-ups (#118), and so on.
+- **router** is POST /ask with the intent router (#117): greetings and out-of-scope messages get fixed replies,
+  questions about the matter are answered from the database, and only questions and follow-ups are searched.
+  Follow-ups are still searched as written: rewriting them is #118.
 Results are saved as evals/results/conversations_<time>_<model>_<system>.json. Run python -m evals.run too:
 a chat change must not lose any of the single-question targets.
 """
@@ -30,6 +31,8 @@ from evals.dataset import load_questions
 from evals.run import RESULTS, LLMSettings, git_commit
 from ingestion import db
 from retrieval import answer as answering
+from retrieval import intent as intents
+from retrieval import replies
 from retrieval import search as searching
 
 
@@ -52,7 +55,29 @@ class Baseline:
                 "retrieved": [(self.keys[h.document_id], h.page_start, h.page_end) for h in hits]}
 
 
-SYSTEMS = {"baseline": Baseline}
+class Router(Baseline):
+    """POST /ask with the intent router (#117): only questions and follow-ups are searched."""
+
+    name = "router"
+
+    def __init__(self, conn, embedder, llm, model, matter):
+        super().__init__(conn, embedder, llm, model, matter)
+        row = conn.execute("SELECT name FROM matters WHERE id = %s", (matter,)).fetchone()
+        self.matter_name = row[0] if row else matter
+
+    def respond(self, history, message):
+        decided = intents.classify(message, [(m, r["text"]) for m, r in history], self.llm, self.model,
+                                   self.matter_name)
+        if decided.searched:
+            response = super().respond(history, message)
+        else:
+            text = (replies.about_matter(self.conn, self.matter, message) if decided.kind == "about_matter"
+                    else replies.fixed_reply(decided))
+            response = {"searched": None, "found": True, "text": text, "citations": [], "retrieved": []}
+        return {**response, "intent": decided.kind, "intent_by": decided.by}
+
+
+SYSTEMS = {"baseline": Baseline, "router": Router}
 
 
 def run(conversations, system, questions_by_id):

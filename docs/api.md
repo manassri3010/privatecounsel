@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.10.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.11.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -120,13 +120,15 @@ Request:
 
 - **`conversation_id`** (#116) is optional. Without it, a new conversation is started, titled by the question. With it, the question and its answer are added to that conversation. It must be one of the user's own conversations in this matter, or the answer is 404 `not_found`.
 - **Every question is stored in a conversation,** with its answer as the user saw it. See [Conversations](#conversations-built-116).
-- **Follow-ups** ("And a pledge?") aren't understood yet: each question is still answered on its own. That's #118.
+- **Follow-ups** ("And a pledge?") are recognised (`intent: "follow_up"`) but still searched as written: rewriting them into a standalone question is #118.
+- **Not every message is searched** (#117, decision 027). The server first decides what kind of message it is: see [Intents](#intents-built-117).
 
 Response:
 
 ```json
 {
   "conversation_id": 7,
+  "intent": "question",
   "answer": "Under section 74, ... [1].",
   "found": true,
   "cited": true,
@@ -139,9 +141,24 @@ Response:
 ```
 
 - `found` is false when the matter's documents don't answer the question.
-- `cited` is false when the answer cites no source, so it can't be checked.
+- `cited` is false when the answer cites no source, so it can't be checked. Only show the "can't be checked" warning when `intent` is `question` or `follow_up`: the other replies never cite.
+- `intent`: see [Intents](#intents-built-117).
 
 Needs a login and the `X-CSRF-Token` header (#80). A `matter_id` the user isn't a member of returns **404 `not_found`** (#81), before any search or model call.
+
+### Intents (built, #117)
+
+Before anything is searched, each message is sorted into one of five intents (decision 027). Rules decide first; a small model call, constrained to JSON, decides only when the rules can't (a message after earlier turns that may lean on them). A message neither can place is a `question`.
+
+| `intent` | Example | The reply |
+| --- | --- | --- |
+| `question` | "Can a minor enter into a contract?" | Searched and answered from the documents, as before. |
+| `follow_up` | "And a pledge?" | Searched and answered. Only possible after an earlier turn in the conversation. |
+| `about_matter` | "Which judgments do you have here?" | From the database: the matter's document titles and page counts. Not searched, no model, no citations. |
+| `greeting` | "Thanks!", "What can you do?" | Fixed text that says what the assistant can do. No model, no citations. |
+| `out_of_scope` | "Draft a notice", "Will we win?", another matter | Fixed text that says what the assistant can't do and what it can. No model, no citations. |
+
+For the last three, `found` is true, `cited` is false, and `citations`, `warnings`, `removed_sentences` and `grounding_flags` are empty. Each is still stored in the conversation and audit-logged as an `ask`.
 
 ### `GET /matters/{matter_id}/documents/{document_id}/file` (built)
 
@@ -326,12 +343,13 @@ Events, in the order they can arrive:
 | `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
 | `partial` | `{"sentences_sent": 2, "message": "The documents in this matter only partly answer this question."}` | Just before `done`, when the model stopped with "not found" after some sentences. The sentences sent stand; the UI says the documents only partly answer the question. Never sent with a full answer or a full "not found". |
-| `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "model": "..."}` | Last, once. `citations` is the full list for the answer. |
+| `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "model": "...", "intent": "question"}` | Last, once. `citations` is the full list for the answer. `intent` is the message's [intent](#intents-built-117). |
 | `error` | `{"error": {"code": "unavailable", "message": "..."}}` | Last, instead of `done`, if the answer can't be finished. Sentences sent before it stand. |
 
 - **When a sentence is sent:** once the model has started the next one (so a `[1]` written after the full stop stays with its sentence), at a line break, or at the end of the reply. The first sentence therefore arrives a sentence's worth of tokens after the model starts writing.
 - **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`. The same happens when every sentence was removed, with the text saying the answer was withheld.
 - **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, a `partial` event follows, and `found` is true in `done`. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
+- **A reply that isn't searched** (`about_matter`, `greeting`, `out_of_scope`) arrives the same way: its `sentence` events, without citations, then `done`. A list's items each start a line.
 - **The audit log** records the question and the sources the sent sentences cite, also when the answer fails or the browser goes away mid-answer.
 - **The conversation stores what was sent:** the sentences, flags and `removed` events, never a removed sentence's text. An answer that failed or that the browser left mid-way is stored as far as it got, with `failed: true`.
 
@@ -360,14 +378,15 @@ One conversation with its messages, oldest first.
 ```json
 {"id": 7, "matter_id": "public-corpus", "title": "...", "created_at": "...", "last_active_at": "...",
  "messages": [
-   {"id": 31, "role": "user", "text": "What is the penalty ...?", "found": null, "partial": false, "failed": false,
+   {"id": 31, "role": "user", "text": "What is the penalty ...?", "intent": "question", "found": null, "partial": false, "failed": false,
     "citations": [], "warnings": [], "removed": [], "flags": [], "created_at": "..."},
-   {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "found": true, "partial": false,
+   {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "intent": null, "found": true, "partial": false,
     "failed": false, "citations": [Citation], "warnings": [SourceWarning], "removed": [RemovedSentence],
     "flags": [GroundingFlag], "created_at": "..."}]}
 ```
 
 - **`text`** of an answer is what the user saw. Sentences are joined by a space, or by a line break where `starts_line` was true.
+- **`intent`** of a question is what the router decided it was (#117). It's null on answers, and on questions asked before the router.
 - **`partial`:** the model stopped with "not found" after some sentences (the `partial` event).
 - **`failed`:** the answer couldn't be finished. `text` holds what was sent before that, which may be empty.
 - **`flags`** are GroundingFlags, with the flagged sentence's text.
@@ -432,6 +451,10 @@ Each entry also has **`matter_name`** and **`user_name`** (#130): the matter's a
 Newest first. `next_before` is null on the last page. Pages are cut by `id` (keyset pagination), so entries arriving while an admin reads don't shift the next page.
 
 ## Changelog
+
+- **0.11.0** (23 Dec 2026, #117): the intent router.
+  - **New fields:** `intent` in the `POST /ask` response, in the stream's `done` event, and on a conversation's messages.
+  - **Changed behaviour:** greetings, out-of-scope messages and questions about the matter are no longer searched. They get fixed text, or a list of documents from the database.
 
 - **0.10.0** (23 Dec 2026, #130): data for the UI's screens.
   - **New fields:** `GET /me` adds `user_id`, `name`, `initials` and `title`. `GET /matters` adds `client`, `description`, `status`, `last_activity_at` and `members`. The documents list adds `added_by`, `flags`, `pages_done` and `error`. Audit entries add `matter_name` and `user_name`.
