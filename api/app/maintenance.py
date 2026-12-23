@@ -1,12 +1,13 @@
-"""Daily housekeeping in the API (decision 022): audit entries past AUDIT_RETENTION_DAYS are deleted.
+"""Daily housekeeping in the API: audit entries past AUDIT_RETENTION_DAYS (decision 022) and conversations idle for
+CONVERSATION_RETENTION_DAYS (decision 025) are deleted.
 
-Runs once at startup, then every 24 hours, in a background thread. Conversations (#116) join it later.
+Runs once at startup, then every 24 hours, in a background thread.
 """
 
 import logging
 import threading
 
-from . import audit
+from . import audit, conversations
 from .config import settings
 
 log = logging.getLogger(__name__)
@@ -15,14 +16,19 @@ EVERY_SECONDS = 24 * 60 * 60
 
 
 def run_once(conn):
-    """One round of housekeeping. Returns how many audit entries were deleted."""
-    if settings.audit_retention_days <= 0:
-        return 0
-    deleted = audit.purge(conn, settings.audit_retention_days)
-    if deleted:
-        log.warning("Deleted %s audit entries older than %s days (AUDIT_RETENTION_DAYS)", deleted,
-                    settings.audit_retention_days)
-    return deleted
+    """One round of housekeeping. Returns (audit entries deleted, conversations deleted)."""
+    entries = chats = 0
+    if settings.audit_retention_days > 0:
+        entries = audit.purge(conn, settings.audit_retention_days)
+        if entries:
+            log.warning("Deleted %s audit entries older than %s days (AUDIT_RETENTION_DAYS)", entries,
+                        settings.audit_retention_days)
+    if settings.conversation_retention_days > 0:
+        chats = conversations.purge(conn, settings.conversation_retention_days)
+        if chats:
+            log.warning("Deleted %s conversations idle for over %s days (CONVERSATION_RETENTION_DAYS)", chats,
+                        settings.conversation_retention_days)
+    return entries, chats
 
 
 class Maintenance(threading.Thread):

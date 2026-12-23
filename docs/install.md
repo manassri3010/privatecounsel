@@ -143,6 +143,8 @@ Matter IDs use lower-case letters, digits and hyphens. The name is what people s
 
 Admins can read the audit log of questions asked, documents opened and logins at `GET /admin/audit` (docs/api.md). Entries are kept for `AUDIT_RETENTION_DAYS` (365 by default), then deleted by the API once a day. Set `0` in `.env` to keep them for ever, or a larger number if the firm's own rules need it (decision 022).
 
+Each user's conversations are kept for `CONVERSATION_RETENTION_DAYS` (90 by default) after their last message, then deleted the same way. Users can delete their own sooner. A deleted conversation's questions stay in the audit log for its own period (decision 025).
+
 ## 9. Add documents
 
 Upload PDFs to a matter through the API (`POST /matters/{matter_id}/documents`, docs/api.md). The upload page in the UI comes with #88. Until then, with the cookie jar from the curl example in step 10:
