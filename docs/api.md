@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.3.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.4.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -130,7 +130,7 @@ Needs a login and the `X-CSRF-Token` header (#80). A `matter_id` the user isn't 
 
 Returns the original PDF, shown inline. Add `#page=N` to open it at a page. A document that isn't in that matter returns 404. Needs a login: the cookie goes with a link opened in a new tab.
 
-A matter the user isn't a member of also returns 404 (#81). **Agreed:** opening a document is audit-logged (#82).
+A matter the user isn't a member of also returns 404 (#81). Opening a document is audit-logged (#82).
 
 ### `POST /login` (built, #80)
 
@@ -222,28 +222,57 @@ Events, in the order they can arrive:
 - **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`.
 - **Agreed vs proposed:** the event names and their fields were agreed. The `index` field, the order rules and `model` in `done` are **proposed**.
 
-## Audit log (agreed, #82)
+## Audit log (built, #82)
 
-Every entry has the same fields, whether it's read through an admin command or an endpoint (proposed in #82):
+Insert-only: entries can't be changed, and are deleted only by the admin command `purge-audit` (decision 019). Every entry has these fields:
 
 ```json
-{"time": "2026-12-22T10:31:04Z", "user_email": "advocate@firm.example", "matter_id": "sharma-v-gupta",
- "action": "ask", "question": "...", "document_id": null, "title": null, "pages": null}
+{"id": 4182, "time": "2026-12-22T10:31:04Z", "request_id": "6f1c…", "user_email": "advocate@firm.example",
+ "matter_id": "sharma-v-gupta", "action": "ask", "question": "...", "document_id": 12, "title": "Lease deed",
+ "pages": [31, 32], "target_email": null, "change": null}
 ```
 
 `action` is one of the values below. A field that doesn't apply to the action is `null`.
 
-| `action` | Fields set besides `time`, `user_email` |
+| `action` | Fields set besides `id`, `time`, `request_id`, `user_email` |
 | --- | --- |
-| `ask` | `matter_id`, `question`, plus `document_id`, `title` and `pages` for each cited source |
-| `open_document` | `matter_id`, `document_id`, `title`, `pages` |
-| `upload` | `matter_id`, `document_id`, `title` |
+| `ask` | `matter_id`, `question`, plus `document_id`, `title` and `pages` of a cited source |
+| `open_document` | `matter_id`, `document_id`, `title` (`pages` is null: the whole PDF is sent, and the `#page` in the link never reaches the server) |
+| `upload` | `matter_id`, `document_id`, `title` (#85) |
 | `login` | none |
 | `login_failed` | none; `user_email` is the email that was tried |
-| `membership_change` | `matter_id`, plus who was added or removed |
+| `membership_change` | `matter_id`, `target_email` (who was added or removed), `change` (`added` or `removed`). `user_email` is null: changes are made with the admin command line. |
+
+- **One entry per cited source.** An `ask` citing three sources is three entries with the same `request_id` and `question`. An `ask` citing nothing (or whose model call failed) is one entry with no document. The UI groups by `request_id`.
+- **`pages`** is `[first, last]`, 1-based and inclusive.
+- **Not recorded:** a request to a matter the user isn't a member of (it's refused before anything happens), and a login refused by the rate limit (the failures that caused it are recorded).
+
+### `GET /admin/audit` (built, #82)
+
+Admins only. **Anyone else gets 404 `not_found`,** as if the endpoint didn't exist.
+
+Query parameters, all optional:
+
+| Parameter | Meaning |
+| --- | --- |
+| `user` | entries by this email (not case-sensitive) |
+| `matter_id` | entries in this matter |
+| `action` | one of the actions above |
+| `since`, `until` | ISO 8601 times: `since` ≤ time < `until`. A time without a zone is read as UTC. |
+| `limit` | entries per page, 1–200, default 50 |
+| `before` | the `next_before` of the previous page |
+
+```json
+{"entries": [AuditEntry], "next_before": 4133}
+```
+
+Newest first. `next_before` is null on the last page. Pages are cut by `id` (keyset pagination), so entries arriving while an admin reads don't shift the next page.
 
 ## Changelog
 
+- **0.4.0** (23 Dec 2026, #82): the audit log.
+  - **New endpoint:** `GET /admin/audit`.
+  - **Added to the entry agreed in 0.1.0:** `id` and `request_id` (for paging and for grouping an ask's sources), and `target_email` and `change` for membership changes. `pages` is `[first, last]`.
 - **0.3.0** (23 Dec 2026, #81): per-matter access.
   - **New endpoints:** `GET /matters` and `GET /matters/{matter_id}/documents`.
   - **Breaking:** `POST /ask` and the document file answer 404 `not_found` for a matter the user isn't a member of. `POST /ask` used to answer "not found" in the body, with status 200.
