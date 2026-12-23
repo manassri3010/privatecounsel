@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from openai import OpenAI
@@ -22,7 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ingestion import db
 from retrieval.answer import answer_question
 
-from . import auth
+from . import audit, auth
 from .auth import ApiError
 from .config import settings
 
@@ -161,6 +161,27 @@ class Document(BaseModel):
     status: str  # an upload state (docs/api.md); "done" for every document until uploads come in (#85)
 
 
+class AuditEntry(BaseModel):
+    """One audit log entry (docs/api.md). A field that doesn't apply to the action is null."""
+    id: int
+    time: datetime
+    request_id: str  # the entries of one request share it: an ask has one entry per cited source
+    user_email: str | None  # null for a change made with the admin command line
+    matter_id: str | None
+    action: str
+    question: str | None
+    document_id: int | None
+    title: str | None
+    pages: list[int] | None  # [first, last], 1-based; null when the whole document was opened
+    target_email: str | None  # membership_change: who was added or removed
+    change: str | None  # membership_change: "added" or "removed"
+
+
+class AuditPage(BaseModel):
+    entries: list[AuditEntry]
+    next_before: int | None  # pass as ?before= for the next (older) page; null on the last page
+
+
 class Citation(BaseModel):
     number: int  # the [n] used in the answer
     document_id: int
@@ -270,7 +291,13 @@ def me(user=Depends(current_user)) -> Me:
 def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
         user=Depends(current_user)) -> AskResponse:
     auth.require_member(conn, user, req.matter_id)
-    result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
+    result = None
+    try:
+        result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
+    finally:  # recorded even when the model fails: the question was still asked (#82)
+        audit.record(conn, "ask", user.email, req.matter_id, req.question,
+                     [audit.Source(c.document_id, c.title, c.page_start, c.page_end)
+                      for c in (result.citations if result else [])])
     return AskResponse(
         answer=result.text,
         found=result.found,
@@ -306,6 +333,18 @@ def matter_documents(matter_id: str, conn=Depends(get_db), user=Depends(current_
     return [Document(id=i, title=t, pages=p, uploaded_at=at, status="done") for i, t, p, at in rows]
 
 
+@app.get("/admin/audit", response_model=AuditPage)
+def audit_log(user_email: str | None = Query(None, alias="user"), matter_id: str | None = None,
+              action: str | None = None, since: datetime | None = None, until: datetime | None = None,
+              before: int | None = None, limit: int = Query(50, ge=1, le=audit.MAX_PAGE),
+              conn=Depends(get_db), user=Depends(current_user)) -> AuditPage:
+    """The audit log, newest first, for admins only. Anyone else gets 404, as if it didn't exist."""
+    if not user.is_admin:
+        raise ApiError(404, "not_found", "Not Found")
+    page, next_before = audit.entries(conn, user_email, matter_id, action, since, until, before, limit)
+    return AuditPage(entries=[AuditEntry(**e) for e in page], next_before=next_before)
+
+
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
@@ -325,6 +364,7 @@ def document_file(matter_id: str, document_id: int, conn=Depends(get_db),
     if row is None or not Path(row[1]).is_file():
         raise HTTPException(status_code=404, detail="Document not found")
     title, file_path = row
+    audit.record(conn, "open_document", user.email, matter_id, sources=[audit.Source(document_id, title)])
     return FileResponse(file_path, media_type="application/pdf", filename=f"{title}.pdf",
                         content_disposition_type="inline")
 

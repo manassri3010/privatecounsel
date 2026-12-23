@@ -342,3 +342,22 @@ Set 22 Dec 2026 (#80).
   - **403 for a matter that exists:** it reveals which matters exist (above).
   - **Admins see everything:** simpler, but it removes the ethical wall for one account, and makes that account the obvious target.
   - **Relying on the SQL matter filter alone:** it keeps other matters out of the answer, but anyone could still ask in any matter and read its documents through the file route.
+
+## 019: An insert-only audit log in Postgres, kept until the firm purges it
+- **What:** an `audit_log` table (#82) records questions with their cited sources, documents opened, logins, failed logins and membership changes (uploads from #85). Admins read it through `GET /admin/audit`, filtered by user, matter, action and date, newest first, paginated by id.
+  - **Insert-only:** a trigger refuses every UPDATE and TRUNCATE, and every DELETE except inside `python -m app.admin purge-audit DAYS`, which sets a transaction-local flag.
+  - **How long entries are kept:** until the firm purges them. Nothing is deleted automatically.
+  - **The question text is stored.** It is client data, so it lives in the same database as the documents and is in every backup (`scripts/backup.sh`), encrypted when backups are.
+- **Why:**
+  - **Kept until purged, not for a fixed period:** the right period depends on the firm's own record-keeping rules and its clients' contracts, which the software can't know. A default that deletes would destroy evidence a firm may need. A firm that wants a limit runs `purge-audit` from cron.
+  - **The question text, not just "asked a question":** the point of the log is to answer "who looked at what in this matter". A question often reveals more than the documents it opened, so an entry without it can't answer that. It's protected as the documents are: same database, same backups.
+  - **One row per cited source:** each row keeps the flat shape agreed for the UI on 22 Dec, and "who saw page 31 of this deed" is one indexed query. `request_id` groups the rows of one question.
+  - **A trigger, not a separate database role:** in compose the API connects as the database's owner, which can't be stopped from doing anything. The trigger stops the app's own code (a bug, or an injected query) from changing history, which is the realistic risk. A separate insert-only role is the stronger fix and is listed below.
+  - **404 for non-admins,** like a matter they can't see (decision 018): the endpoint's existence tells an outsider nothing, but there's no reason to confirm it either.
+  - **Recorded even when the model call fails:** the question was asked, and the asker saw the sources load.
+- **Rejected:**
+  - **A log file:** it can't be filtered by matter or user without parsing, it's rotated away by default, and it isn't in the database backups.
+  - **Hash-chaining entries to detect tampering:** it helps only against someone with database access, who can also rewrite the chain unless its head is stored elsewhere. Worth revisiting with a separate role, later.
+  - **Logging a refused request to a matter the user can't see:** useful as an alarm, but it would record a matter ID the user typed, which may not exist. Left for the Prometheus metrics (#93), as a count.
+- **Still open:** a separate database role for the API that has only INSERT and SELECT on `audit_log`, so that even the database owner's credentials in the API container can't change it.
+

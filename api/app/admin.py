@@ -7,6 +7,7 @@ Usage (inside compose: docker compose exec api python -m app.admin ...):
     python -m app.admin create-matter MATTER_ID NAME
     python -m app.admin add-member EMAIL MATTER_ID | remove-member EMAIL MATTER_ID
     python -m app.admin list-users
+    python -m app.admin purge-audit DAYS      (deletes audit entries older than DAYS days)
 
 Passwords are asked for at a prompt, never passed as arguments, so they don't end up in shell history or
 in the process list.
@@ -21,7 +22,7 @@ import psycopg
 
 from ingestion import db
 
-from . import passwords
+from . import audit, passwords
 from .config import settings
 
 MATTER_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")  # safe in URLs and file paths, like "public-corpus"
@@ -94,14 +95,22 @@ def create_matter(conn, matter_id, name):
 def add_member(conn, email, matter_id):
     user_id = _user_id(conn, email)
     _require_matter(conn, matter_id)
-    conn.execute("INSERT INTO matter_members (user_id, matter_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                 (user_id, matter_id))
+    added = conn.execute("INSERT INTO matter_members (user_id, matter_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                         (user_id, matter_id)).rowcount
+    if added:
+        # By the command line, so there's no user: user_email is null (docs/api.md, audit log).
+        audit.record(conn, "membership_change", None, matter_id, target_email=normalise_email(email),
+                     change="added")
 
 
 def remove_member(conn, email, matter_id):
     user_id = _user_id(conn, email)
     _require_matter(conn, matter_id)
-    conn.execute("DELETE FROM matter_members WHERE user_id = %s AND matter_id = %s", (user_id, matter_id))
+    removed = conn.execute("DELETE FROM matter_members WHERE user_id = %s AND matter_id = %s",
+                           (user_id, matter_id)).rowcount
+    if removed:
+        audit.record(conn, "membership_change", None, matter_id, target_email=normalise_email(email),
+                     change="removed")
 
 
 def list_users(conn):
@@ -136,6 +145,8 @@ def main(argv=None):
         member.add_argument("email")
         member.add_argument("matter_id")
     commands.add_parser("list-users")
+    purge = commands.add_parser("purge-audit", help="delete audit entries older than DAYS days (decision 019)")
+    purge.add_argument("days", type=int)
     args = parser.parse_args(argv)
 
     conn = db.connect(settings.database_url or None)
@@ -158,6 +169,11 @@ def main(argv=None):
                 for email, admin, disabled, matters in list_users(conn):
                     flags = " (admin)" * admin + " (disabled)" * disabled
                     print(f"{email}{flags}: {', '.join(matters) or 'no matters'}")
+                return
+            case "purge-audit":
+                if args.days < 1:
+                    raise AdminError("DAYS must be at least 1")
+                print(f"Deleted {audit.purge(conn, args.days)} audit entries older than {args.days} days.")
                 return
     except AdminError as e:
         sys.exit(f"Error: {e}")
