@@ -23,10 +23,12 @@ from ingestion.parse import parse_pdf
 DEFAULT_MANIFEST = db.ROOT / "data" / "corpus" / "manifest.json"
 
 
-def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
+def ingest_document(conn, embedder, *, matter_id, source_key, title, path, progress=None):
     """Store one PDF and its chunks. Returns the number of chunks, or None if it was unchanged.
 
     Unchanged means the same file, embedding model and chunking; a change to any of them re-ingests.
+    progress(stage, done, total, ocr), if given, is called with stage "page" before each page (see
+    parse.parse_pdf), then once with "embedding" (#85).
     """
     path = Path(path)
     sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -38,7 +40,12 @@ def ingest_document(conn, embedder, *, matter_id, source_key, title, path):
         return None
 
     # The slow work (OCR, embedding) happens before the transaction, so it isn't held open for minutes.
-    pages = parse_pdf(path)
+    if progress:
+        pages = parse_pdf(path, on_page=lambda done, total, ocr: progress("page", done, total, ocr))
+    else:
+        pages = parse_pdf(path)
+    if progress:
+        progress("embedding", len(pages), len(pages), False)
     chunks = chunk_pages(pages, max_tokens=CHUNK_TOKENS, count_tokens=embedder.count_tokens)
     vectors = embedder.embed_passages([passage_text(title, c.heading, c.text) for c in chunks]) if chunks else []
     ocr_pages = {p.number for p in pages if p.ocr}

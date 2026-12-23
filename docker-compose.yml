@@ -87,6 +87,7 @@ services:
     environment:
       # Inside compose the database is the db service, whatever .env says for running on the host.
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - UPLOAD_DIR=/data/uploads  # the uploads volume below
     volumes:
       - hf-cache:/root/.cache/huggingface  # the embedding model is downloaded once, not per container
       # Uploaded PDFs (#85). Not under anything the web server serves; backed up by scripts/backup.sh (#94).

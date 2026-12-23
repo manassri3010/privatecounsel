@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.4.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.5.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -35,13 +35,15 @@ The agreed formats may change once the UI design is shared.
   | 403 | `csrf_failed` | A POST, PUT, PATCH or DELETE without the session's `X-CSRF-Token` |
   | 403 | `dev_mode_local_only` | `POST /login` from another machine while `DEV_INSECURE_COOKIES` is on |
   | 404 | `not_found` | Not found, **or a matter the user can't see** (#81) |
+  | 409 | `duplicate` | Upload of a file already in the matter (#85) |
+  | 409 | `not_failed` | Retry of an upload that hasn't failed (#85) |
   | 413 | `too_large` | Upload over the size limit (#85) |
-  | 415 | `not_a_pdf` | Upload whose content isn't a PDF (#85) |
+  | 415 | `not_a_pdf` | Upload whose content isn't a usable PDF (#85) |
   | 415 | `invalid_request` | `POST /login` sent as anything but `application/json` |
   | 429 | `rate_limited` | Too many failed logins. The `Retry-After` header gives the seconds to wait. |
   | 503 | `unavailable` | The database or the model can't be reached |
 
-  The 400, 401, 403, 404, 429 and 503 rows are **built**. The 413 and 415 upload rows are **proposed** (#85).
+  Every row is **built**.
 - **Login:** every endpoint except `GET /health`, `GET /` and `POST /login` needs a session cookie. A POST, PUT, PATCH or DELETE also needs the `X-CSRF-Token` header (see `GET /me`).
 
 ## Shared objects
@@ -166,40 +168,68 @@ The matters the logged-in user is a member of, sorted by name. Admins see only t
 [{"id": "sharma-v-gupta", "name": "Sharma v. Gupta", "document_count": 14}]
 ```
 
-### `GET /matters/{matter_id}/documents` (built, #81)
+### `GET /matters/{matter_id}/documents` (built, #81 and #85)
 
-The documents in a matter, sorted by title. A matter the user isn't a member of returns 404.
+The documents in a matter, and its uploads that aren't done yet, sorted by title. A matter the user isn't a member of returns 404.
 
 ```json
-[{"id": 12, "title": "Lease deed", "pages": 14, "uploaded_at": "2026-12-23T10:15:00Z", "status": "done"}]
+[{"id": 12, "upload_id": 31, "title": "Lease deed", "pages": 14, "uploaded_at": "2026-12-23T10:15:00Z", "status": "done"},
+ {"id": null, "upload_id": 32, "title": "Sale deed", "pages": null, "uploaded_at": "2026-12-23T10:16:02Z", "status": "queued"}]
 ```
 
-`status` is one of the upload states below. Until uploads are built (#85), every document is `done`, and `uploaded_at` is when it was ingested.
+- **`status`** is one of the upload states below. Only a `done` document can be searched or opened.
+- **`id`** is null until the upload is done. **`upload_id`** is null for a document added with the ingest command, and **`uploaded_at`** is then when it was ingested.
+- **`pages`** is null until the upload has been opened.
+- **A failed upload stays listed,** so it can be retried.
 
-### `POST /matters/{matter_id}/documents` (agreed states; path proposed, #85)
+### `POST /matters/{matter_id}/documents` (built, #85)
 
-Uploads one PDF, as `multipart/form-data` with the file in a field named `file`.
+Uploads one PDF, as `multipart/form-data` with the file in a field named `file`. Members only. Needs `X-CSRF-Token`.
 
-- **The checks:**
-  - There is a size limit.
-  - The file must be a PDF by its content, not just by its name or `Content-Type`.
-  - It's stored outside anything the web server serves.
-- **202:** `{"upload_id": 31, "state": "queued"}`
-- **413** `too_large`, **415** `not_a_pdf`
+- **The checks, in order:**
+  - **Size:** at most `UPLOAD_MAX_MB` (50 by default). It's counted while the body streams in, so an oversized upload is cut off, not received in full first.
+  - **A PDF by its content:** `%PDF-` in the first 1024 bytes, then PyMuPDF must open it, find pages and need no password. The filename and `Content-Type` are ignored.
+  - **Not already in the matter:** the same file (by SHA-256) can't be added twice.
+- **Stored** as `<UPLOAD_DIR>/<matter>/<sha256>.pdf`, outside anything the web server serves. The user's filename becomes the title only.
+- **202:** `{"upload_id": 31, "state": "queued"}`. Then poll the upload's status.
 
-### `GET /matters/{matter_id}/uploads/{upload_id}` (agreed, #85)
+| Status | `code` | When |
+| ---: | --- | --- |
+| 400 | `invalid_request` | Not `multipart/form-data`, or no field named `file` |
+| 404 | `not_found` | Not a member of the matter |
+| 409 | `duplicate` | The same file is in the matter already, or is being uploaded. `message` names the document. |
+| 413 | `too_large` | Over the size limit |
+| 415 | `not_a_pdf` | Not a PDF, empty, damaged, without pages, or password-protected. `message` says which. |
+
+### `GET /matters/{matter_id}/uploads/{upload_id}` (built, #85)
 
 The UI polls this **every 2 seconds** until `state` is `done` or `failed`.
 
 ```json
-{"upload_id": 31, "document_id": null, "state": "ocr", "pages_done": 3, "pages_total": 12,
+{"upload_id": 31, "document_id": null, "title": "Lease deed", "state": "ocr", "pages_done": 3, "pages_total": 12,
  "error": null, "flagged_pages": []}
 ```
 
-- **`state`** moves through `queued` → `parsing` → `ocr` → `embedding`, and ends at either `done` or `failed`. A document whose pages all have text skips `ocr`.
-- **`error`** is a message for people, set only when the state is `failed`.
-- **`flagged_pages`** lists the pages that OCR read with low confidence, for someone to check.
+- **`state`** moves through `queued` → `parsing` → `ocr` → `embedding`, and ends at either `done` or `failed`.
+  - A document whose pages all have text skips `ocr`.
+  - Once a page has needed OCR, the state stays `ocr` until embedding, even for later text pages.
+- **`pages_done`** of **`pages_total`** pages have been read. `pages_total` is null until the file is opened.
+- **`error`** is a message for people, set only when the state is `failed`. The details go to the server log.
+- **`flagged_pages`** lists pages for someone to check, once the state is `done`:
+
+  ```json
+  [{"page": 2, "reason": "ocr", "phrases": []},
+   {"page": 5, "reason": "ai_instructions", "phrases": ["ignore all previous instructions"]}]
+  ```
+
+  - **`ocr`:** the page was read by OCR, so its text may have errors.
+  - **`ai_instructions`:** the page has text addressed to AI systems (possible prompt injection). The page given is the first page of the passage that holds it.
 - **`document_id`** is set once the state is `done`.
+- An upload in another matter returns 404.
+
+### `POST /matters/{matter_id}/uploads/{upload_id}/retry` (built, #85)
+
+Queues a failed upload again. Needs `X-CSRF-Token`. Returns **202** `{"upload_id": 31, "state": "queued"}`. Answers **409 `not_failed`** if the upload hasn't failed, and **409 `duplicate`** if the same file has been uploaded again since.
 
 ### `POST /ask/stream` (agreed events; path proposed, #86)
 
@@ -238,7 +268,7 @@ Insert-only: entries can't be changed, and are deleted only by the admin command
 | --- | --- |
 | `ask` | `matter_id`, `question`, plus `document_id`, `title` and `pages` of a cited source |
 | `open_document` | `matter_id`, `document_id`, `title` (`pages` is null: the whole PDF is sent, and the `#page` in the link never reaches the server) |
-| `upload` | `matter_id`, `document_id`, `title` (#85) |
+| `upload` | `matter_id`, `title`. `document_id` is null: the entry is made when the file is accepted, before it's ingested, so a failed upload is recorded too. |
 | `login` | none |
 | `login_failed` | none; `user_email` is the email that was tried |
 | `membership_change` | `matter_id`, `target_email` (who was added or removed), `change` (`added` or `removed`). `user_email` is null: changes are made with the admin command line. |
@@ -270,6 +300,14 @@ Newest first. `next_before` is null on the last page. Pages are cut by `id` (key
 
 ## Changelog
 
+- **0.5.0** (23 Dec 2026, #85): uploads.
+  - **New endpoints:** `POST /matters/{matter_id}/documents`, `GET /matters/{matter_id}/uploads/{upload_id}` and `POST /matters/{matter_id}/uploads/{upload_id}/retry`.
+  - **New errors:** 409 `duplicate` and 409 `not_failed`.
+  - **`GET /matters/{matter_id}/documents`** also lists unfinished uploads, and gains `upload_id`. `id` and `pages` may be null.
+  - **Changed from the agreed format:**
+    - each `flagged_pages` entry is an object, `{page, reason, phrases}`, not a page number, because it covers two reasons: OCR, and text addressed to AI;
+    - the upload status gains `title`;
+    - the `upload` audit entry has no `document_id` (see the audit log).
 - **0.4.0** (23 Dec 2026, #82): the audit log.
   - **New endpoint:** `GET /admin/audit`.
   - **Added to the entry agreed in 0.1.0:** `id` and `request_id` (for paging and for grouping an ask's sources), and `target_email` and `change` for membership changes. `pages` is `[first, last]`.
