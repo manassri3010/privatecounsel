@@ -1,4 +1,4 @@
-"""Daily housekeeping (decision 022): audit entries past AUDIT_RETENTION_DAYS are deleted."""
+"""Daily housekeeping: audit entries past AUDIT_RETENTION_DAYS (decision 022); conversations in test_conversations_api."""
 
 import threading
 from contextlib import contextmanager
@@ -24,7 +24,7 @@ def test_entries_past_the_retention_period_are_deleted(conn, monkeypatch):
     audit.record(conn, "ask", "a@firm.example", "m", "recent")
     backdate(conn, 400)
 
-    assert maintenance.run_once(conn) == 1
+    assert maintenance.run_once(conn) == (1, 0)
     assert questions(conn) == ["recent"]
 
 
@@ -33,7 +33,7 @@ def test_entries_within_the_period_are_kept(conn, monkeypatch):
     audit.record(conn, "ask", "a@firm.example", "m", "old")
     backdate(conn, 300)
 
-    assert maintenance.run_once(conn) == 0 and questions(conn) == ["old"]
+    assert maintenance.run_once(conn) == (0, 0) and questions(conn) == ["old"]
 
 
 def test_zero_keeps_entries_for_ever(conn, monkeypatch):
@@ -41,7 +41,7 @@ def test_zero_keeps_entries_for_ever(conn, monkeypatch):
     audit.record(conn, "ask", "a@firm.example", "m", "old")
     backdate(conn, 5000)
 
-    assert maintenance.run_once(conn) == 0 and questions(conn) == ["old"]
+    assert maintenance.run_once(conn) == (0, 0) and questions(conn) == ["old"]
 
 
 def test_the_default_is_a_year():

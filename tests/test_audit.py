@@ -146,7 +146,8 @@ def test_admins_read_the_log_newest_first(conn, firm):
     assert [e["action"] for e in body["entries"]] == ["login", "login", "membership_change"]
     assert body["entries"][1]["user_email"] == ALICE and body["next_before"] is None
     assert set(body["entries"][0]) == {"id", "time", "request_id", "user_email", "matter_id", "action",
-                                       "question", "document_id", "title", "pages", "target_email", "change"}
+                                       "question", "document_id", "title", "pages", "target_email", "change",
+                                       "conversation_id"}
 
 
 def test_the_log_is_filtered_by_user_matter_action_and_date(conn, firm):

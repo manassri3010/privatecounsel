@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.8.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.9.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -114,13 +114,19 @@ Answers a question from one matter's documents, all at once. The streaming versi
 Request:
 
 ```json
-{"question": "What is the penalty for breach under section 74?", "matter_id": "public-corpus"}
+{"question": "What is the penalty for breach under section 74?", "matter_id": "public-corpus",
+ "conversation_id": 7}
 ```
+
+- **`conversation_id`** (#116) is optional. Without it, a new conversation is started, titled by the question. With it, the question and its answer are added to that conversation. It must be one of the user's own conversations in this matter, or the answer is 404 `not_found`.
+- **Every question is stored in a conversation,** with its answer as the user saw it. See [Conversations](#conversations-built-116).
+- **Follow-ups** ("And a pledge?") aren't understood yet: each question is still answered on its own. That's #118.
 
 Response:
 
 ```json
 {
+  "conversation_id": 7,
   "answer": "Under section 74, ... [1].",
   "found": true,
   "cited": true,
@@ -253,6 +259,7 @@ Events, in the order they can arrive:
 
 | Event | `data` | When |
 | --- | --- | --- |
+| `conversation` | `{"conversation_id": 7}` | First, once (#116). The conversation the question and answer are stored in: the one named in the request, or a new one. |
 | `sentence` | `{"index": 0, "text": "Under section 74, ... [1].", "starts_line": true, "citations": [Citation]}` | One per sentence that passed the copy check. `index` counts sent sentences from 0. `citations` are the sources that this sentence cites. `starts_line` is true when the model began it on a new line (a list item or a new paragraph), so the UI can keep the layout. |
 | `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
@@ -264,26 +271,75 @@ Events, in the order they can arrive:
 - **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`. The same happens when every sentence was removed, with the text saying the answer was withheld.
 - **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, a `partial` event follows, and `found` is true in `done`. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
 - **The audit log** records the question and the sources the sent sentences cite, also when the answer fails or the browser goes away mid-answer.
+- **The conversation stores what was sent:** the sentences, flags and `removed` events, never a removed sentence's text. An answer that failed or that the browser left mid-way is stored as far as it got, with `failed: true`.
+
+## Conversations (built, #116)
+
+Each user's conversations in a matter (decision 025). Only the owner sees a conversation, and only while they're a member of its matter. Anyone else gets 404 `not_found`, as for matters.
+- **Kept for `CONVERSATION_RETENTION_DAYS`** after the last message, 90 by default, then deleted by the daily housekeeping. `0` keeps them.
+- **Deleting a conversation doesn't delete its audit entries:** the audit log keeps each question for `AUDIT_RETENTION_DAYS` (decision 022).
+- **Conversations are in every backup.**
+
+### `GET /matters/{matter_id}/conversations` (built, #116)
+
+The user's own conversations in the matter, the most recently active first.
+
+```json
+[{"id": 7, "title": "What is the penalty for breach under section 74?", "created_at": "2026-12-23T10:02:11Z",
+  "last_active_at": "2026-12-23T10:09:40Z", "message_count": 4}]
+```
+
+`title` is the first question, on one line, cut at a word to 80 characters at most.
+
+### `GET /matters/{matter_id}/conversations/{conversation_id}` (built, #116)
+
+One conversation with its messages, oldest first.
+
+```json
+{"id": 7, "matter_id": "public-corpus", "title": "...", "created_at": "...", "last_active_at": "...",
+ "messages": [
+   {"id": 31, "role": "user", "text": "What is the penalty ...?", "found": null, "partial": false, "failed": false,
+    "citations": [], "warnings": [], "removed": [], "flags": [], "created_at": "..."},
+   {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "found": true, "partial": false,
+    "failed": false, "citations": [Citation], "warnings": [SourceWarning], "removed": [RemovedSentence],
+    "flags": [GroundingFlag], "created_at": "..."}]}
+```
+
+- **`text`** of an answer is what the user saw. Sentences are joined by a space, or by a line break where `starts_line` was true.
+- **`partial`:** the model stopped with "not found" after some sentences (the `partial` event).
+- **`failed`:** the answer couldn't be finished. `text` holds what was sent before that, which may be empty.
+- **`flags`** are GroundingFlags, with the flagged sentence's text.
+
+### `DELETE /matters/{matter_id}/conversations/{conversation_id}` (built, #116)
+
+Needs `X-CSRF-Token`. Deletes the conversation and its messages, and returns 204. It's 404 if the conversation isn't the user's in this matter.
+
+### `GET /matters/{matter_id}/conversations/{conversation_id}/export` (built, #116)
+
+The conversation as a Markdown file, for "Export chat": `text/markdown`, with `Content-Disposition: attachment; filename="conversation-7.md"`.
+- **The file:** each question, then each answer with its numbered sources, followed by notes for grounding flags, removed sentences, source warnings, and partial or unfinished answers.
+- **Audit:** each export is logged as `chat_export`.
 
 ## Audit log (built, #82)
 
-Insert-only: entries can't be changed, and are deleted only by the admin command `purge-audit` (decision 019). Every entry has these fields:
+Insert-only: entries can't be changed. They're deleted only once they're older than `AUDIT_RETENTION_DAYS` (decision 022), by the daily housekeeping or the admin command `purge-audit`. Every entry has these fields:
 
 ```json
 {"id": 4182, "time": "2026-12-22T10:31:04Z", "request_id": "6f1c…", "user_email": "advocate@firm.example",
  "matter_id": "sharma-v-gupta", "action": "ask", "question": "...", "document_id": 12, "title": "Lease deed",
- "pages": [31, 32], "target_email": null, "change": null}
+ "pages": [31, 32], "target_email": null, "change": null, "conversation_id": 7}
 ```
 
 `action` is one of the values below. A field that doesn't apply to the action is `null`.
 
 | `action` | Fields set besides `id`, `time`, `request_id`, `user_email` |
 | --- | --- |
-| `ask` | `matter_id`, `question`, plus `document_id`, `title` and `pages` of a cited source |
+| `ask` | `matter_id`, `question`, `conversation_id`, plus `document_id`, `title` and `pages` of a cited source |
 | `open_document` | `matter_id`, `document_id`, `title` (`pages` is null: the whole PDF is sent, and the `#page` in the link never reaches the server) |
 | `upload` | `matter_id`, `title`. `document_id` is null: the entry is made when the file is accepted, before it's ingested, so a failed upload is recorded too. |
 | `login` | none |
 | `login_failed` | none; `user_email` is the email that was tried |
+| `chat_export` | `matter_id`, `conversation_id` (#116) |
 | `membership_change` | `matter_id`, `target_email` (who was added or removed), `change` (`added` or `removed`). `user_email` is null: changes are made with the admin command line. |
 
 - **One entry per cited source.** An `ask` citing three sources is three entries with the same `request_id` and `question`. An `ask` citing nothing (or whose model call failed) is one entry with no document. The UI groups by `request_id`.
@@ -313,6 +369,10 @@ Newest first. `next_before` is null on the last page. Pages are cut by `id` (key
 
 ## Changelog
 
+- **0.9.0** (23 Dec 2026, #116): conversations.
+  - **New endpoints:** list, read, delete and export your own conversations (`/matters/{matter_id}/conversations/...`).
+  - **`POST /ask` and `POST /ask/stream`:** an optional `conversation_id` in the request. `POST /ask` returns `conversation_id`, and the stream sends a first `conversation` event.
+  - **Audit:** a `chat_export` action, and a `conversation_id` field on entries.
 - **0.8.0** (23 Dec 2026, #87): the React UI is served at `GET /app/{path:path}`, where `path` can contain slashes.
 - **0.7.0** (23 Dec 2026): a `partial` stream event, before `done`, for an answer the model stopped with "not found" after some sentences.
 - **0.6.0** (23 Dec 2026, #86): streaming.

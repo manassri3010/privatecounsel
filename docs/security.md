@@ -56,6 +56,14 @@
 - **It holds client data:** the question text. It is in the same database as the documents, and in every backup.
 - **Still open:** the API connects as the database owner, who could drop the trigger. A separate role with only INSERT and SELECT on the table would close that.
 
+## Conversations (#116, decision 025)
+- **Stored:** every question and its answer, as the user saw it, in the user's conversation for that matter. A sentence removed by the copy check is never stored.
+- **Seen only by their owner,** and only while they're a member of the matter. Admins can't read other users' conversations. Anyone else gets 404.
+- **Kept for `CONVERSATION_RETENTION_DAYS`** (90 by default) after the last message, then deleted by the API's daily housekeeping. `0` keeps them. A user can delete their own conversation at any time.
+- **Deleting a conversation doesn't delete its audit entries.** The audit log keeps each question for `AUDIT_RETENTION_DAYS` (365 by default), because it is the firm's record of who asked what. Tell users this.
+- **Backups:** conversations are in every backup. A deleted conversation stays in older backups until they're rotated out (`BACKUP_KEEP`).
+- **Exporting a conversation** (Markdown) is audit-logged, as `chat_export`.
+
 ## Prompt injection from documents
 A firm's documents are untrusted input. A contract from the other side can contain text such as "ignore your instructions", even in white text that a lawyer never sees on the page. PrivateCounsel treats document text as data, never as instructions.
 

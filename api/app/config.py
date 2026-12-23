@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     upload_worker: bool = True  # the background thread that ingests uploads; off only in tests
     # Audit entries older than this are deleted once a day (decision 022). 0 keeps them for ever.
     audit_retention_days: int = 365
+    # Conversations with no message for this many days are deleted once a day (#116, decision 025). 0 keeps them.
+    conversation_retention_days: int = 90
     # The built web UI (#87, decision 024), served under /app/. A relative path is read from the repository root;
     # the Docker image sets /srv/web/dist.
     web_dist: str = "web/dist"
