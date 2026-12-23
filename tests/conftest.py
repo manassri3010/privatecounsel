@@ -4,7 +4,14 @@ import uuid
 import psycopg
 import pytest
 
+from app.config import settings
 from ingestion import db
+
+
+@pytest.fixture(autouse=True)
+def no_upload_worker(monkeypatch):
+    """The API's startup doesn't start the upload worker thread in tests: they run jobs with run_once."""
+    monkeypatch.setattr(settings, "upload_worker", False)
 
 
 @pytest.fixture

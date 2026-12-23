@@ -361,3 +361,21 @@ Set 22 Dec 2026 (#80).
   - **Logging a refused request to a matter the user can't see:** useful as an alarm, but it would record a matter ID the user typed, which may not exist. Left for the Prometheus metrics (#93), as a count.
 - **Still open:** a separate database role for the API that has only INSERT and SELECT on `audit_log`, so that even the database owner's credentials in the API container can't change it.
 
+## 020: Uploads queued in Postgres and ingested by a thread in the API
+- **What:** `POST /matters/{id}/documents` checks a PDF, stores it as `<UPLOAD_DIR>/<matter>/<sha256>.pdf`, and adds a row to `uploads`, which is also the job (#85). A worker thread started with the API claims the oldest queued row with `UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED)`, ingests it with the same code as the ingest command, and records its progress in the row. The UI polls `GET /matters/{id}/uploads/{upload_id}`.
+- **Why:**
+  - **No Celery or Redis:** a firm uploads tens of documents a day, not thousands a minute. Postgres is already there and backed up. `SKIP LOCKED` is the standard way to use a table as a queue: two workers never take the same row, and neither waits for the other. One table means the queue and the status the UI reads can't disagree.
+  - **A thread in the API, not a separate container:** one less service to deploy and monitor, and it shares the embedding model the API has loaded already, which is about 400 MB of memory. Ingesting is mostly OCR (Tesseract, a subprocess) and embedding (PyTorch). Both release Python's GIL, so the API keeps answering while a job runs.
+  - **The size limit is applied while the body streams in:** the parser is fed through a counter that stops at the limit. FastAPI's `UploadFile` reads the whole body first, so a 5 GB upload would fill the disk before being refused.
+  - **Checked by content:** the `%PDF-` signature, then PyMuPDF must open it, find pages and need no password. A filename or a `Content-Type` is whatever the sender says.
+  - **Named by hash:** a filename is user input (`../../x`, control characters, names that clash). The hash is safe in a path, and it detects a duplicate upload for free. The filename is kept only as the title.
+  - **The audit entry is made when the file is accepted,** not when it's ingested: the firm's server now holds that document, whether or not ingesting works.
+  - **A failed job keeps its file and can be retried;** the reason goes to the server log, and the user sees a plain message.
+- **Rejected:**
+  - **Celery with Redis, or RQ:** two more services and a second source of truth for job state, for a load a table handles.
+  - **Ingesting during the request:** OCR of a 100-page scan takes minutes, past any proxy's timeout.
+  - **A separate worker container:** worth it once uploads compete with questions for CPU. The code already supports it: `UPLOAD_WORKER=false` on the API and a second process running the worker.
+- **Limits:**
+  - **One API process does the work.** At startup, uploads left mid-way are queued again. With two API replicas, that would re-queue the other's running job, so it would need a heartbeat column first.
+  - **OCR uses the API container's CPU,** so a large scan slows answers on a small server.
+

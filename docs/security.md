@@ -35,6 +35,14 @@
 - **Search is still filtered by matter in SQL,** so this check and the filter are two separate layers.
 - **Tested** in `tests/test_matters.py`, through real logins: user A can't list, ask in or open a document of user B's matter, or reach B's document through A's own matter.
 
+## Uploads (#85, decision 020)
+- **Members only,** checked before a byte of the body is read. Needs the CSRF token.
+- **Size limit, while streaming:** the upload is cut off at `UPLOAD_MAX_MB`. It isn't received in full first, so a huge upload can't fill the disk.
+- **A PDF by its content,** never by its name or `Content-Type`: the `%PDF-` signature, then PyMuPDF must open it. A renamed program, a damaged file and a password-protected PDF are refused.
+- **Stored outside anything served,** in the `uploads` volume, as `<matter>/<sha256>.pdf`. The user's filename never becomes a path, so `../` in it does nothing. The file is served only through the document route, which checks membership.
+- **Its text is untrusted,** like any document: the prompt-injection defences below apply, and pages with text addressed to AI are listed in the upload's status.
+- **Still open:** PDFs are parsed by PyMuPDF (MuPDF, C code) inside the API process. A malicious PDF that exploits a MuPDF bug would run with the API's access. Keep PyMuPDF up to date. Parsing in a separate, locked-down container is the stronger fix.
+
 ## Audit log (#82, decision 019)
 - **Recorded:** every question, with the document and pages of each cited source; every document opened; logins and failed logins; membership changes. Uploads are added with #85.
 - **Read by admins only,** through `GET /admin/audit`. Anyone else gets 404.

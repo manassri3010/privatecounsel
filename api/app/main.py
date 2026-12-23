@@ -13,16 +13,19 @@ from pathlib import Path
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from openai import OpenAI
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
+from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ingestion import db
 from retrieval.answer import answer_question
 
-from . import audit, auth
+from . import audit, auth, uploads
 from .auth import ApiError
 from .config import settings
 
@@ -62,19 +65,30 @@ def open_pool(url=None):
 
 
 pool: ConnectionPool | None = None  # opened at startup, after the migrations
+worker: uploads.Worker | None = None  # ingests uploads in the background (#85)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    global pool
+    global pool, worker
     if settings.dev_insecure_cookies:
         log.warning("DEV_INSECURE_COOKIES is on: session cookies aren't Secure, and logins are accepted from "
                     "this machine only. Never use it on a server.")
     migrate_on_start(settings.database_url or None)
     pool = open_pool(settings.database_url or None)
+    if settings.upload_worker:
+        with pool.connection() as conn:
+            if requeued := uploads.recover(conn):
+                log.warning("Queued %s unfinished uploads again", requeued)
+        worker = uploads.Worker(pool, get_embedder)
+        worker.start()
     try:
         yield
     finally:
+        if worker:
+            worker.stop()
+            worker.join(timeout=30)
+            worker = None
         pool.close()
         pool = None
 
@@ -154,11 +168,35 @@ class Matter(BaseModel):
 
 
 class Document(BaseModel):
-    id: int
+    id: int | None  # null until an upload is done
+    upload_id: int | None  # null for a document added with the ingest command
     title: str
-    pages: int
+    pages: int | None  # null until an upload has been opened
     uploaded_at: datetime
-    status: str  # an upload state (docs/api.md); "done" for every document until uploads come in (#85)
+    status: str  # an upload state (docs/api.md): done for a document that can be searched
+
+
+class UploadAccepted(BaseModel):
+    upload_id: int
+    state: str
+
+
+class FlaggedPage(BaseModel):
+    """A page for someone to check: read by OCR, so it may have errors, or holding text addressed to AI."""
+    page: int
+    reason: str  # "ocr" or "ai_instructions"
+    phrases: list[str]  # ai_instructions: the phrases found; empty for ocr
+
+
+class UploadStatus(BaseModel):
+    upload_id: int
+    document_id: int | None
+    title: str
+    state: str
+    pages_done: int
+    pages_total: int | None
+    error: str | None
+    flagged_pages: list[FlaggedPage]
 
 
 class AuditEntry(BaseModel):
@@ -328,9 +366,70 @@ def matters(conn=Depends(get_db), user=Depends(current_user)) -> list[Matter]:
 def matter_documents(matter_id: str, conn=Depends(get_db), user=Depends(current_user)) -> list[Document]:
     """The documents in one of the user's matters, by title."""
     auth.require_member(conn, user, matter_id)
-    rows = conn.execute("SELECT id, title, pages, ingested_at FROM documents WHERE matter_id = %s "
-                        "ORDER BY title, id", (matter_id,)).fetchall()
-    return [Document(id=i, title=t, pages=p, uploaded_at=at, status="done") for i, t, p, at in rows]
+    rows = conn.execute(
+        """SELECT d.id, u.id, d.title, d.pages, coalesce(u.created_at, d.ingested_at), 'done'
+           FROM documents d LEFT JOIN uploads u ON u.document_id = d.id WHERE d.matter_id = %(m)s
+           UNION ALL
+           SELECT NULL, id, filename, pages_total, created_at, state FROM uploads
+           WHERE matter_id = %(m)s AND state <> 'done'
+           ORDER BY 3, 1, 2""", {"m": matter_id}).fetchall()
+    return [Document(id=i, upload_id=u, title=t, pages=p, uploaded_at=at, status=s) for i, u, t, p, at, s in rows]
+
+
+@app.post("/matters/{matter_id}/documents", status_code=202, response_model=UploadAccepted)
+async def upload_document(matter_id: str, request: Request, conn=Depends(get_db),
+                          user=Depends(current_user)) -> UploadAccepted:
+    """One PDF, as multipart/form-data in a field named "file". Checked, stored, then ingested in the
+    background: poll GET /matters/{matter_id}/uploads/{upload_id}. The size limit is applied while the body
+    streams in, so an oversized upload is cut off, not received in full first."""
+    await run_in_threadpool(auth.require_member, conn, user, matter_id)  # before reading a byte of it
+    limit = uploads.max_bytes() + uploads.MULTIPART_OVERHEAD
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > limit:
+        raise uploads.too_large()
+
+    async def body():
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > limit:
+                raise uploads.too_large()
+            yield chunk
+
+    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+        raise ApiError(400, "invalid_request", "Send the file as multipart/form-data, in a field named file.")
+    try:
+        form = await MultiPartParser(request.headers, body(), max_files=1, max_fields=0).parse()
+    except MultiPartException as e:
+        raise ApiError(400, "invalid_request", str(e)) from None
+    file = form.get("file")
+    if not isinstance(file, UploadFile):
+        raise ApiError(400, "invalid_request", "file: send the PDF in a field named file.")
+    try:
+        file.file.seek(0)
+        upload_id = await run_in_threadpool(uploads.store, conn, user.email, matter_id, file.filename, file.file)
+    finally:
+        await file.close()
+    if worker:
+        worker.wake()
+    return UploadAccepted(upload_id=upload_id, state="queued")
+
+
+@app.get("/matters/{matter_id}/uploads/{upload_id}", response_model=UploadStatus)
+def upload_status(matter_id: str, upload_id: int, conn=Depends(get_db), user=Depends(current_user)) -> UploadStatus:
+    """Where an upload has got to. The UI polls it every 2 seconds until the state is done or failed."""
+    auth.require_member(conn, user, matter_id)
+    return UploadStatus(**uploads.status(conn, matter_id, upload_id))
+
+
+@app.post("/matters/{matter_id}/uploads/{upload_id}/retry", status_code=202, response_model=UploadAccepted)
+def retry_upload(matter_id: str, upload_id: int, conn=Depends(get_db), user=Depends(current_user)) -> UploadAccepted:
+    """Queues a failed upload again."""
+    auth.require_member(conn, user, matter_id)
+    uploads.retry(conn, matter_id, upload_id)
+    if worker:
+        worker.wake()
+    return UploadAccepted(upload_id=upload_id, state="queued")
 
 
 @app.get("/admin/audit", response_model=AuditPage)
