@@ -4,7 +4,7 @@
 - **vLLM isn't reachable from the network** (#77). Its port isn't published. The api reaches it as `vllm:8000` on the compose network, with the API key. Before #77, port 8000 was open on every interface, so anyone who could reach the server could use the GPU, with a key that might still be the example's.
 - **No placeholder secrets.** `docker compose` refuses to start vLLM or the database while `VLLM_API_KEY` or `POSTGRES_PASSWORD` is empty or still `change-me`. A one-shot `check-*-secrets` container runs `scripts/check-secrets.sh` first, because compose itself can only test whether a variable is set, not what it says. The check never prints the value.
 - **The database** is published on 127.0.0.1 only, for ingestion and tests from the host.
-- **Still open:** the api's port 8080 is published on every interface, over plain HTTP. Login is in (#80, below), but until per-matter access (#81) and HTTPS (#92) are in, any logged-in user can ask about any matter, and passwords and session cookies cross the network unencrypted. Until then,, run it only on a trusted network.
+- **Still open:** the api's port 8080 is published on every interface, over plain HTTP. Login (#80) and per-matter access (#81) are in, but until HTTPS (#92) passwords and session cookies cross the network unencrypted. Until then, run it only on a trusted network.
 
 ## Login and sessions (#80, decision 017)
 - **Passwords** are argon2id hashes (#79). A wrong password, an unknown email and a disabled account get the same answer, `invalid_credentials`. They also take the same time, because an unknown email is checked against a dummy hash.
@@ -26,6 +26,14 @@
 - **Dev mode** (`DEV_INSECURE_COOKIES=1`) drops `Secure`, so logins work over plain `http://localhost` (Safari needs it).
   - The API then refuses logins from any address but this machine's own. In compose, the API sees every client as a remote address, so dev mode can't work there.
   - The API logs a warning at startup while dev mode is on.
+
+## Per-matter access (#81, decision 018)
+- **Every route that takes a matter checks membership first:** `/ask`, the document list and the document file. The check runs before any search or model call.
+- **Not a member gets 404 `not_found`,** with the same message as a matter that doesn't exist, so matter IDs can't be discovered by trying them. A 403 would confirm that the matter exists.
+- **Admins aren't members of every matter.** An admin adds themselves (`python -m app.admin add-member`) to see one, so being an admin doesn't by itself expose every client's files.
+- **Removing a member takes effect on their next request,** because membership is read from the database on each request, not stored in the session.
+- **Search is still filtered by matter in SQL,** so this check and the filter are two separate layers.
+- **Tested** in `tests/test_matters.py`, through real logins: user A can't list, ask in or open a document of user B's matter, or reach B's document through A's own matter.
 
 ## Prompt injection from documents
 A firm's documents are untrusted input. A contract from the other side can contain text such as "ignore your instructions", even in white text that a lawyer never sees on the page. PrivateCounsel treats document text as data, never as instructions.

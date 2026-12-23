@@ -63,10 +63,19 @@ def nearby(vector, noise, seed):
     return v / np.linalg.norm(v)
 
 
-def _logged_in():
+
+def member_of(conn, *matters, email="advocate@firm.example"):
+    """A real user who is a member of these matters (created if need be), as the session current_user gives.
+
+    For API tests about something other than login (dependency_overrides[current_user]): the membership
+    check (#81) reads the database, so the user and the memberships must be in it.
+    """
     from app.auth import Session
-    return Session(user_id=1, email="advocate@firm.example", is_admin=False, csrf_token="test-csrf")
-
-
-# A logged-in user, for API tests about something other than login (dependency_overrides[current_user]).
-LOGGED_IN = _logged_in()
+    user_id = conn.execute(
+        """INSERT INTO users (email, password_hash) VALUES (%s, 'not-a-hash')
+           ON CONFLICT (email) DO UPDATE SET email = excluded.email RETURNING id""", (email,)).fetchone()[0]
+    for matter in matters:
+        db.ensure_matter(conn, matter)
+        conn.execute("INSERT INTO matter_members (user_id, matter_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                     (user_id, matter))
+    return Session(user_id=user_id, email=email, is_admin=False, csrf_token="test-csrf")
