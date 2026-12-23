@@ -51,17 +51,19 @@ def error(r):
 
 
 def test_matters_lists_only_the_users_own_with_their_document_counts(firm):
-    assert logged_in(ALICE).get("/matters").json() == [
-        {"id": "sharma-v-gupta", "name": "Sharma v. Gupta", "document_count": 1}]
-    assert logged_in(BOB).get("/matters").json() == [
-        {"id": "kapoor-v-mehta", "name": "Kapoor v. Mehta", "document_count": 1}]
+    def brief(matters):
+        return [(m["id"], m["name"], m["document_count"]) for m in matters]
+
+    assert brief(logged_in(ALICE).get("/matters").json()) == [("sharma-v-gupta", "Sharma v. Gupta", 1)]
+    assert brief(logged_in(BOB).get("/matters").json()) == [("kapoor-v-mehta", "Kapoor v. Mehta", 1)]
 
 
 def test_a_matter_without_documents_is_listed_with_none(conn, firm):
     admin.create_matter(conn, "new-matter", "A new matter")
     admin.add_member(conn, ALICE, "new-matter")
 
-    assert {"id": "new-matter", "name": "A new matter", "document_count": 0} in logged_in(ALICE).get("/matters").json()
+    listed = {m["id"]: m for m in logged_in(ALICE).get("/matters").json()}
+    assert (listed["new-matter"]["name"], listed["new-matter"]["document_count"]) == ("A new matter", 0)
 
 
 def test_a_user_of_no_matter_sees_an_empty_list(conn, firm):

@@ -36,6 +36,7 @@
 - **Every route that takes a matter checks membership first:** `/ask`, the document list and the document file. The check runs before any search or model call.
 - **Not a member gets 404 `not_found`,** with the same message as a matter that doesn't exist, so matter IDs can't be discovered by trying them. A 403 would confirm that the matter exists.
 - **Admins aren't members of every matter.** An admin adds themselves (`python -m app.admin add-member`) to see one, so being an admin doesn't by itself expose every client's files.
+- **Admins can also add and remove members from the web UI (#130),** but only in matters they belong to. Each change is audit-logged with the admin's email. A non-admin gets 404 from those endpoints.
 - **Removing a member takes effect on their next request,** because membership is read from the database on each request, not stored in the session.
 - **Search is still filtered by matter in SQL,** so this check and the filter are two separate layers.
 - **Tested** in `tests/test_matters.py`, through real logins: user A can't list, ask in or open a document of user B's matter, or reach B's document through A's own matter.
