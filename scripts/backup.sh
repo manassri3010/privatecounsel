@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 # Backs up PrivateCounsel (#94): the database and the uploaded files, in one dated archive.
 #
-#   scripts/backup.sh            writes backups/privatecounsel-YYYYMMDDTHHMMSSZ.tar
+#   scripts/backup.sh                 writes backups/privatecounsel-YYYYMMDDTHHMMSSZ.tar.gpg, encrypted
+#   scripts/backup.sh --unencrypted   writes a plain .tar: only for a disk that is itself encrypted
 #
 # Run it from anywhere, while the stack is up: pg_dump takes a consistent snapshot without stopping the
 # database. Settings, all optional, from the environment or .env:
 #   BACKUP_DIR              where archives go (default: backups/ in the repo, which git ignores).
 #                           Set in .env, a relative path is relative to the repo.
 #   BACKUP_KEEP             how many archives to keep; older ones are deleted (default 14, 0 keeps all)
-#   BACKUP_PASSPHRASE_FILE  a file holding a passphrase: the archive is encrypted with it (gpg, AES-256)
-#                           and gets a .gpg suffix. Keep the passphrase somewhere other than the backups.
+#   BACKUP_PASSPHRASE_FILE  required: a file holding a passphrase. The archive is encrypted with it (gpg,
+#                           AES-256) and gets a .gpg suffix. Keep the passphrase somewhere other than the
+#                           backups. Without it, the script refuses to run unless given --unencrypted.
 #
 # The archive holds client documents and every user's password hash, so it is as sensitive as the server.
 # It does not hold .env: back that up separately (see docs/install.md).
 set -euo pipefail
+unencrypted=0
+case "${1:-}" in
+  --unencrypted) unencrypted=1 ;;
+  "") ;;
+  *) echo "Usage: scripts/backup.sh [--unencrypted]" >&2; exit 2 ;;
+esac
 
 # Paths given relative to where you ran the script, made absolute before moving to the repo.
 absolute() { (cd "$(dirname "$1")" && echo "$PWD/$(basename "$1")"); }
@@ -28,6 +36,22 @@ if [ -f .env ]; then
   done < <(grep -E '^BACKUP_[A-Z_]+=' .env || true)
 fi
 BACKUP_DIR=${BACKUP_DIR:-backups}
+# Encrypted at rest (decision 022): a backup holds every client document. Checked before anything runs.
+if [ "$unencrypted" = 0 ]; then
+  if [ -z "${BACKUP_PASSPHRASE_FILE:-}" ]; then
+    echo "Backups are encrypted: set BACKUP_PASSPHRASE_FILE (see docs/backups.md)." >&2
+    echo "Use --unencrypted only if the backup disk is encrypted itself." >&2
+    exit 1
+  fi
+  if [ ! -s "$BACKUP_PASSPHRASE_FILE" ]; then
+    echo "BACKUP_PASSPHRASE_FILE ($BACKUP_PASSPHRASE_FILE) is missing or empty." >&2
+    exit 1
+  fi
+  command -v gpg >/dev/null || { echo "gpg isn't installed: sudo apt-get install gnupg" >&2; exit 1; }
+else
+  BACKUP_PASSPHRASE_FILE=""
+  echo "Warning: writing an unencrypted backup. Keep it only on an encrypted disk." >&2
+fi
 BACKUP_KEEP=${BACKUP_KEEP:-14}
 
 umask 077   # the archive, and everything on the way to it, readable by this user only

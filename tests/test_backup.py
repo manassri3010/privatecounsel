@@ -85,3 +85,38 @@ def test_a_sound_backup_given_by_a_relative_path_passes_the_checks(tmp_path):
     # It gets past every check and stops only at the first compose command, which is "false" here.
     assert "created: 20261222T000000Z" in r.stdout
     assert "damaged" not in r.stderr and "Usage" not in r.stderr
+
+
+BACKUP = ROOT / "scripts" / "backup.sh"
+
+
+def backup(*args, **env):
+    # COMPOSE is "false": the script must stop before touching a stack, or fail at its first compose command.
+    return subprocess.run(["bash", str(BACKUP), *args], capture_output=True, text=True,
+                          env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin:/sbin", "COMPOSE": "false",
+                               "BACKUP_PASSPHRASE_FILE": "", **env})
+
+
+def test_a_backup_without_a_passphrase_is_refused_before_anything_runs():
+    r = backup()
+
+    assert r.returncode == 1 and "set BACKUP_PASSPHRASE_FILE" in r.stderr and "Dumping" not in r.stdout
+
+
+def test_an_empty_passphrase_file_is_refused(tmp_path):
+    empty = tmp_path / "pass"
+    empty.write_text("")
+
+    r = backup(BACKUP_PASSPHRASE_FILE=str(empty))
+
+    assert r.returncode == 1 and "missing or empty" in r.stderr
+
+
+def test_unencrypted_must_be_asked_for_and_warns(tmp_path):
+    r = backup("--unencrypted", BACKUP_DIR=str(tmp_path))
+
+    assert "unencrypted backup" in r.stderr and "Dumping" in r.stdout  # it went on, to the (fake) compose
+
+
+def test_an_unknown_option_is_refused():
+    assert backup("--encrypt").returncode == 2

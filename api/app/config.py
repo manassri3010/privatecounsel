@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     upload_dir: str = "data/uploads"
     upload_max_mb: int = 50
     upload_worker: bool = True  # the background thread that ingests uploads; off only in tests
+    # Audit entries older than this are deleted once a day (decision 022). 0 keeps them for ever.
+    audit_retention_days: int = 365
 
 
 settings = Settings()

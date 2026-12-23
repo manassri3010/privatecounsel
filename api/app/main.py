@@ -28,7 +28,7 @@ from retrieval import stream
 from retrieval.answer import TOP_K, answer_question
 from retrieval.search import search
 
-from . import audit, auth, uploads
+from . import audit, auth, maintenance, uploads
 from .auth import ApiError
 from .config import settings
 
@@ -69,11 +69,12 @@ def open_pool(url=None):
 
 pool: ConnectionPool | None = None  # opened at startup, after the migrations
 worker: uploads.Worker | None = None  # ingests uploads in the background (#85)
+housekeeping: maintenance.Maintenance | None = None  # daily audit purge (decision 022)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    global pool, worker
+    global pool, worker, housekeeping
     if settings.dev_insecure_cookies:
         log.warning("DEV_INSECURE_COOKIES is on: session cookies aren't Secure, and logins are accepted from "
                     "this machine only. Never use it on a server.")
@@ -85,9 +86,16 @@ async def lifespan(app):
                 log.warning("Queued %s unfinished uploads again", requeued)
         worker = uploads.Worker(pool, get_embedder)
         worker.start()
+    if settings.audit_retention_days > 0:
+        housekeeping = maintenance.Maintenance(pool)
+        housekeeping.start()
     try:
         yield
     finally:
+        if housekeeping:
+            housekeeping.stop()
+            housekeeping.join(timeout=10)
+            housekeeping = None
         if worker:
             worker.stop()
             worker.join(timeout=30)
