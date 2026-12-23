@@ -133,13 +133,16 @@ Keep port 8080 closed in the provider's firewall or security group. Docker publi
 There's no sign-up page. An admin adds people and matters from the command line. Each person sees only the matters they're a member of (#81), admins included, so the admin is added to the matter too.
 
 ```bash
-docker compose exec api python -m app.admin create-user admin@firm.example --admin   # asks for a password, 12+ characters
-docker compose exec api python -m app.admin create-matter sharma-v-gupta "Sharma v. Gupta (2026)"
+docker compose exec api python -m app.admin create-user admin@firm.example --admin --name "Priya K." --title partner
+                                                     # asks for a password, 12+ characters
+docker compose exec api python -m app.admin create-matter sharma-v-gupta "Sharma v. Gupta (2026)" --client "Sharma Traders"
 docker compose exec api python -m app.admin add-member admin@firm.example sharma-v-gupta
 docker compose exec api python -m app.admin list-users
 ```
 
 Matter IDs use lower-case letters, digits and hyphens. The name is what people see.
+
+`--name` is shown in the UI instead of the email, and `--title` is a label next to it; it grants nothing. Change either later with `set-user EMAIL --name ... --title ...`. Once logged in, an admin can also create matters and add or remove people from the web UI, in the matters they belong to. `set-matter` changes a matter's client, description or status (`active`, `on_hold` or `closed`).
 
 Admins can read the audit log of questions asked, documents opened and logins at `GET /admin/audit` (docs/api.md). Entries are kept for `AUDIT_RETENTION_DAYS` (365 by default), then deleted by the API once a day. Set `0` in `.env` to keep them for ever, or a larger number if the firm's own rules need it (decision 022).
 

@@ -28,7 +28,7 @@ from retrieval import stream
 from retrieval.answer import NOT_FOUND_MESSAGE, TOP_K, answer_question
 from retrieval.search import search
 
-from . import audit, auth, conversations, maintenance, uploads
+from . import audit, auth, conversations, maintenance, matters, uploads
 from .auth import ApiError
 from .config import settings
 
@@ -159,9 +159,45 @@ class LoginRequest(BaseModel):
 
 
 class Me(BaseModel):
+    user_id: int
     email: str
+    name: str  # the display name, or the email when none is set (#130)
+    initials: str
+    title: str | None  # a label such as "associate"; grants nothing
     is_admin: bool
     csrf_token: str  # send back in X-CSRF-Token on every POST, PUT, PATCH and DELETE
+
+
+class Person(BaseModel):
+    """A user as the UI shows them (#130)."""
+    user_id: int
+    email: str
+    name: str
+    initials: str
+    title: str | None
+    is_admin: bool
+
+
+class AdminUser(Person):
+    disabled: bool
+
+
+class NewMatter(BaseModel):
+    name: str
+    client: str | None = None
+    description: str | None = None
+    id: str | None = None  # made from the name when left out
+
+
+class MatterChanges(BaseModel):
+    name: str | None = None
+    client: str | None = None
+    description: str | None = None
+    status: str | None = None
+
+
+class NewMember(BaseModel):
+    user_id: int
 
 
 class AskRequest(BaseModel):
@@ -173,7 +209,17 @@ class AskRequest(BaseModel):
 class Matter(BaseModel):
     id: str
     name: str
+    client: str | None
+    description: str | None
+    status: str  # active, on_hold or closed
     document_count: int
+    last_activity_at: datetime
+    members: list[Person]
+
+
+class DocumentFlags(BaseModel):
+    ocr_pages: list[int]  # read by OCR: check names and numbers against the original
+    ai_text_pages: list[int]  # text addressed to AI systems, kept out of answers
 
 
 class Document(BaseModel):
@@ -183,6 +229,10 @@ class Document(BaseModel):
     pages: int | None  # null until an upload has been opened
     uploaded_at: datetime
     status: str  # an upload state (docs/api.md): done for a document that can be searched
+    added_by: str | None  # the uploader's name; null for a document added with the ingest command (#130)
+    flags: DocumentFlags | None  # null until the document is done
+    pages_done: int | None  # while an upload runs
+    error: str | None  # a failed upload's reason
 
 
 class UploadAccepted(BaseModel):
@@ -223,6 +273,8 @@ class AuditEntry(BaseModel):
     target_email: str | None  # membership_change: who was added or removed
     change: str | None  # membership_change: "added" or "removed"
     conversation_id: int | None  # ask and chat_export (#116); the conversation may since have been deleted
+    matter_name: str | None  # null if the matter has since been deleted (#130)
+    user_name: str | None  # the user's display name now, if they have one
 
 
 class AuditPage(BaseModel):
@@ -364,8 +416,10 @@ def logout(request: Request, response: Response, conn=Depends(get_db), user=Depe
 
 
 @app.get("/me", response_model=Me)
-def me(user=Depends(current_user)) -> Me:
-    return Me(email=user.email, is_admin=user.is_admin, csrf_token=user.csrf_token)
+def me(conn=Depends(get_db), user=Depends(current_user)) -> Me:
+    name, title = conn.execute("SELECT name, title FROM users WHERE id = %s", (user.user_id,)).fetchone()
+    p = matters.person(user.user_id, user.email, name, title, user.is_admin)
+    return Me(**p, csrf_token=user.csrf_token)
 
 
 @app.post("/ask", response_model=AskResponse)
@@ -413,14 +467,60 @@ def stored_answer(result):
 
 
 @app.get("/matters", response_model=list[Matter])
-def matters(conn=Depends(get_db), user=Depends(current_user)) -> list[Matter]:
-    """The matters the user is a member of, by name."""
-    rows = conn.execute(
-        """SELECT m.id, m.name, count(d.id) FROM matter_members mm
-           JOIN matters m ON m.id = mm.matter_id
-           LEFT JOIN documents d ON d.matter_id = m.id
-           WHERE mm.user_id = %s GROUP BY m.id, m.name ORDER BY m.name, m.id""", (user.user_id,)).fetchall()
-    return [Matter(id=i, name=n, document_count=c) for i, n, c in rows]
+def list_matters(conn=Depends(get_db), user=Depends(current_user)) -> list[Matter]:
+    """The matters the user is a member of, by name, with what the matter cards show."""
+    return [Matter(**m) for m in matters.listing(conn, user.user_id)]
+
+
+@app.post("/matters", status_code=201, response_model=Matter)
+def create_matter(body: NewMatter, conn=Depends(get_db), user=Depends(current_user)) -> Matter:
+    """A new matter, admins only; its creator is its first member (#130)."""
+    matter_id = matters.create(conn, user, body.name, body.client, body.description, body.id)
+    return Matter(**matters.listing(conn, user.user_id, matter_id)[0])
+
+
+@app.get("/matters/{matter_id}", response_model=Matter)
+def get_matter(matter_id: str, conn=Depends(get_db), user=Depends(current_user)) -> Matter:
+    auth.require_member(conn, user, matter_id)
+    return Matter(**matters.listing(conn, user.user_id, matter_id)[0])
+
+
+@app.patch("/matters/{matter_id}", response_model=Matter)
+def change_matter(matter_id: str, body: MatterChanges, conn=Depends(get_db), user=Depends(current_user)) -> Matter:
+    """Changes a matter's name, client, description or status: admins who are members only (#130)."""
+    auth.require_member(conn, user, matter_id)
+    matters.update(conn, user, matter_id, body.model_dump(exclude_unset=True))
+    return Matter(**matters.listing(conn, user.user_id, matter_id)[0])
+
+
+@app.get("/matters/{matter_id}/members", response_model=list[Person])
+def matter_members(matter_id: str, conn=Depends(get_db), user=Depends(current_user)) -> list[Person]:
+    """Everyone with access to the matter: shown to every member ("People with access")."""
+    auth.require_member(conn, user, matter_id)
+    return [Person(**p) for p in matters.members(conn, matter_id)]
+
+
+@app.post("/matters/{matter_id}/members", status_code=201, response_model=list[Person])
+def add_matter_member(matter_id: str, body: NewMember, conn=Depends(get_db),
+                      user=Depends(current_user)) -> list[Person]:
+    """Adds a user to the matter: admins who are members only. Audit-logged. Returns the members."""
+    auth.require_member(conn, user, matter_id)
+    matters.add_member(conn, user, matter_id, body.user_id)
+    return [Person(**p) for p in matters.members(conn, matter_id)]
+
+
+@app.delete("/matters/{matter_id}/members/{user_id}", status_code=204)
+def remove_matter_member(matter_id: str, user_id: int, conn=Depends(get_db), user=Depends(current_user)) -> Response:
+    """Removes a user from the matter: admins who are members only. Audit-logged."""
+    auth.require_member(conn, user, matter_id)
+    matters.remove_member(conn, user, matter_id, user_id)
+    return Response(status_code=204)
+
+
+@app.get("/admin/users", response_model=list[AdminUser])
+def admin_users(conn=Depends(get_db), user=Depends(current_user)) -> list[AdminUser]:
+    """Every user, for admins only (#130). Anyone else gets 404."""
+    return [AdminUser(**u) for u in matters.users(conn, user)]
 
 
 @app.get("/matters/{matter_id}/documents", response_model=list[Document])
@@ -428,13 +528,20 @@ def matter_documents(matter_id: str, conn=Depends(get_db), user=Depends(current_
     """The documents in one of the user's matters, by title."""
     auth.require_member(conn, user, matter_id)
     rows = conn.execute(
-        """SELECT d.id, u.id, d.title, d.pages, coalesce(u.created_at, d.ingested_at), 'done'
-           FROM documents d LEFT JOIN uploads u ON u.document_id = d.id WHERE d.matter_id = %(m)s
+        """SELECT d.id, u.id, d.title, d.pages, coalesce(u.created_at, d.ingested_at), 'done',
+                  coalesce(p.name, u.user_email), NULL::int, NULL
+           FROM documents d LEFT JOIN uploads u ON u.document_id = d.id LEFT JOIN users p ON p.email = u.user_email
+           WHERE d.matter_id = %(m)s
            UNION ALL
-           SELECT NULL, id, filename, pages_total, created_at, state FROM uploads
-           WHERE matter_id = %(m)s AND state <> 'done'
+           SELECT NULL, u.id, u.filename, u.pages_total, u.created_at, u.state, coalesce(p.name, u.user_email),
+                  u.pages_done, u.error
+           FROM uploads u LEFT JOIN users p ON p.email = u.user_email
+           WHERE u.matter_id = %(m)s AND u.state <> 'done'
            ORDER BY 3, 1, 2""", {"m": matter_id}).fetchall()
-    return [Document(id=i, upload_id=u, title=t, pages=p, uploaded_at=at, status=s) for i, u, t, p, at, s in rows]
+    return [Document(id=i, upload_id=u, title=t, pages=p, uploaded_at=at, status=s, added_by=by,
+                     flags=DocumentFlags(**matters.document_flags(conn, i)) if i is not None else None,
+                     pages_done=done if s != "done" else None, error=err)
+            for i, u, t, p, at, s, by, done, err in rows]
 
 
 @app.post("/matters/{matter_id}/documents", status_code=202, response_model=UploadAccepted)

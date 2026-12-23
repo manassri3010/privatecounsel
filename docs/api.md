@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.9.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.10.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -169,28 +169,90 @@ Needs `X-CSRF-Token`. It ends the session on the server and clears the cookie. R
 ### `GET /me` (built, #80)
 
 ```json
-{"email": "advocate@firm.example", "is_admin": false, "csrf_token": "..."}
+{"user_id": 4, "email": "advocate@firm.example", "name": "A. Iyer", "initials": "AI", "title": "associate",
+ "is_admin": false, "csrf_token": "..."}
 ```
+
+- **`name`** (#130) is the display name the admin set, or the email when there's none. **`initials`** are two letters for the avatar. **`title`** is a label such as "associate", or null. It grants no permissions: `is_admin` does.
 
 - **The CSRF token:** the UI reads it here and sends it back in an `X-CSRF-Token` header on every `POST`, `PUT`, `PATCH` and `DELETE`. It stays the same for the whole session.
 - **When the session expires,** any endpoint returns **401** `not_logged_in`. The UI goes back to the login page and keeps the question the user had typed.
 
-### `GET /matters` (built, #81)
+### Person (built, #130)
+
+A user as the UI shows them.
+
+```json
+{"user_id": 4, "email": "advocate@firm.example", "name": "A. Iyer", "initials": "AI", "title": "associate",
+ "is_admin": false}
+```
+
+### `GET /matters` (built, #81, #130)
 
 The matters the logged-in user is a member of, sorted by name. Admins see only the matters they're members of too.
 
 ```json
-[{"id": "sharma-v-gupta", "name": "Sharma v. Gupta", "document_count": 14}]
+[{"id": "sharma-v-gupta", "name": "Sharma v. Gupta", "client": "Sharma Traders",
+  "description": "Early exit from a shop licence, Thane.", "status": "active", "document_count": 14,
+  "last_activity_at": "2026-12-23T10:31:04Z", "members": [Person]}]
 ```
+
+- **`status`** is `active`, `on_hold` or `closed`. **`client`** and **`description`** may be null.
+- **`last_activity_at`:** the latest question, upload, document opened or membership change in the matter, from the audit log. It's when the matter was created if the audit log has nothing left for it.
+- **`members`:** everyone with access, by name. Disabled users are left out.
+
+### `GET /matters/{matter_id}` (built, #130)
+
+One matter, in the same shape. 404 for a non-member.
+
+### `POST /matters` (built, #130)
+
+Admins only; anyone else gets 404. Needs `X-CSRF-Token`.
+
+```json
+{"name": "Rao Constructions: arbitration", "client": "Rao Constructions", "description": "Delay claims.", "id": null}
+```
+
+- **201,** with the new Matter.
+- **The admin who creates it is its first member.** That's audit-logged as a `membership_change`.
+- **`id`** is made from the name when it's left out (`rao-constructions-arbitration`, then `-2` and so on if taken). A given `id` must be lower-case letters, digits and hyphens. **409 `duplicate`** if it's taken. **400** for a blank name or a bad ID.
+
+### `PATCH /matters/{matter_id}` (built, #130)
+
+Admins who are members of the matter; anyone else gets 404. Needs `X-CSRF-Token`. Send any of `name`, `client`, `description` and `status`. An empty `client` or `description` clears it. Returns the Matter.
+
+### `GET /matters/{matter_id}/members`, `POST /matters/{matter_id}/members`, `DELETE /matters/{matter_id}/members/{user_id}` (built, #130)
+
+- **`GET`:** every member sees who has access: `[Person]`.
+- **`POST`** with `{"user_id": 7}`, and **`DELETE`:** admins who are members of the matter only; anyone else gets 404. Both need `X-CSRF-Token`.
+  - `POST` returns 201 with the members. Adding someone already in the matter changes nothing.
+  - `DELETE` returns 204.
+  - An unknown or disabled user, or removing someone who isn't a member, is 404.
+- **Each change is audit-logged** as a `membership_change`, with the admin as `user_email`.
+- **An admin can remove themselves.** The matter then disappears from their list, like anyone else's.
+
+### `GET /admin/users` (built, #130)
+
+Admins only; anyone else gets 404. Every user, by name, for the audit log's Person filter and for "+ Add person": `[Person]`, each with `"disabled": false`.
 
 ### `GET /matters/{matter_id}/documents` (built, #81 and #85)
 
 The documents in a matter, and its uploads that aren't done yet, sorted by title. A matter the user isn't a member of returns 404.
 
 ```json
-[{"id": 12, "upload_id": 31, "title": "Lease deed", "pages": 14, "uploaded_at": "2026-12-23T10:15:00Z", "status": "done"},
- {"id": null, "upload_id": 32, "title": "Sale deed", "pages": null, "uploaded_at": "2026-12-23T10:16:02Z", "status": "queued"}]
+[{"id": 12, "upload_id": 31, "title": "Lease deed", "pages": 14, "uploaded_at": "2026-12-23T10:15:00Z", "status": "done",
+  "added_by": "A. Iyer", "flags": {"ocr_pages": [1, 2], "ai_text_pages": [7]}, "pages_done": null, "error": null},
+ {"id": null, "upload_id": 32, "title": "Sale deed", "pages": 12, "uploaded_at": "2026-12-23T10:16:02Z", "status": "ocr",
+  "added_by": "A. Iyer", "flags": null, "pages_done": 3, "error": null}]
 ```
+
+- **`added_by`** (#130): the uploader's name, or their email without one. It's null for a document added with the ingest command.
+- **`flags`** (#130), once the document is done:
+  - **`ocr_pages`:** pages read by OCR, so check names and numbers against the original;
+  - **`ai_text_pages`:** pages with text addressed to AI systems, which is kept out of answers.
+
+  They're worked out from the stored chunks the first time the list is asked for, then kept with the document. They're null while an upload runs or has failed.
+- **`pages_done`** while an upload runs, and **`error`**, the reason a failed upload gives. Both are null otherwise.
 
 - **`status`** is one of the upload states below. Only a `done` document can be searched or opened.
 - **`id`** is null until the upload is done. **`upload_id`** is null for a document added with the ingest command, and **`uploaded_at`** is then when it was ingested.
@@ -365,10 +427,18 @@ Query parameters, all optional:
 {"entries": [AuditEntry], "next_before": 4133}
 ```
 
+Each entry also has **`matter_name`** and **`user_name`** (#130): the matter's and the user's names now, or null if there's no such matter, or no name is set.
+
 Newest first. `next_before` is null on the last page. Pages are cut by `id` (keyset pagination), so entries arriving while an admin reads don't shift the next page.
 
 ## Changelog
 
+- **0.10.0** (23 Dec 2026, #130): data for the UI's screens.
+  - **New fields:** `GET /me` adds `user_id`, `name`, `initials` and `title`. `GET /matters` adds `client`, `description`, `status`, `last_activity_at` and `members`. The documents list adds `added_by`, `flags`, `pages_done` and `error`. Audit entries add `matter_name` and `user_name`.
+  - **New endpoints:**
+    - `GET /matters/{matter_id}`;
+    - admins: `POST /matters`, `PATCH /matters/{matter_id}`, `POST` and `DELETE` on members, and `GET /admin/users`;
+    - every member: `GET /matters/{matter_id}/members`.
 - **0.9.0** (23 Dec 2026, #116): conversations.
   - **New endpoints:** list, read, delete and export your own conversations (`/matters/{matter_id}/conversations/...`).
   - **`POST /ask` and `POST /ask/stream`:** an optional `conversation_id` in the request. `POST /ask` returns `conversation_id`, and the stream sends a first `conversation` event.
