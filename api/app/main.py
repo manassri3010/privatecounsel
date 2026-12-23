@@ -24,8 +24,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ingestion import db
-from retrieval import stream
-from retrieval.answer import NOT_FOUND_MESSAGE, TOP_K, answer_question
+from retrieval import intent as intents
+from retrieval import replies, stream
+from retrieval.answer import NOT_FOUND_MESSAGE, TOP_K, Answer, answer_question
 from retrieval.search import search
 
 from . import audit, auth, conversations, maintenance, matters, uploads
@@ -331,6 +332,7 @@ class Message(BaseModel):
     id: int
     role: str  # "user" or "assistant"
     text: str
+    intent: str | None  # user messages: what the router decided the message was (#117); null before it
     found: bool | None  # assistant only
     partial: bool
     failed: bool
@@ -352,6 +354,7 @@ class Conversation(BaseModel):
 
 class AskResponse(BaseModel):
     conversation_id: int
+    intent: str  # what the router decided the message was (#117): only question and follow_up are searched
     answer: str
     found: bool  # False when the matter's documents don't answer the question
     cited: bool  # False when the answer cites no source, so it can't be checked
@@ -428,10 +431,14 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
     auth.require_member(conn, user, req.matter_id)
     conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
                                                  req.question)
-    conversations.add_question(conn, conversation_id, req.question)
+    decided = route(conn, req, conversation_id)
+    conversations.add_question(conn, conversation_id, req.question, decided.kind)
     result = None
     try:
-        result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
+        if decided.searched:
+            result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
+        else:
+            result = Answer(reply_text(conn, decided, req.matter_id, req.question), True, [], [])
     finally:  # recorded even when the model fails: the question was still asked (#82)
         conversations.add_answer(conn, conversation_id, stored_answer(result))
         audit.record(conn, "ask", user.email, req.matter_id, req.question,
@@ -439,6 +446,7 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
                       for c in (result.citations if result else [])], conversation_id=conversation_id)
     return AskResponse(
         conversation_id=conversation_id,
+        intent=decided.kind,
         answer=result.text,
         found=result.found,
         cited=result.cited,
@@ -451,6 +459,32 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
                          for f in result.grounding_flags],
         model=settings.llm_model,
     )
+
+
+def route(conn, req, conversation_id):
+    """What kind of message the question is (#117, decision 027), from its words and the conversation so far."""
+    earlier = conversations.history(conn, conversation_id)
+    matter_name = conn.execute("SELECT name FROM matters WHERE id = %s", (req.matter_id,)).fetchone()[0]
+    decided = intents.classify(req.question, [(q, a) for q, _, a in earlier], llm, settings.llm_model, matter_name)
+    log.info("Message sorted as %s (%s%s): matter %r, conversation %d", decided.kind, decided.by,
+             f", {decided.detail}" if decided.detail else "", req.matter_id, conversation_id)
+    return decided
+
+
+def reply_text(conn, decided, matter_id, question):
+    """The reply to a message that isn't searched: from the database, or fixed text. Never from the model."""
+    if decided.kind == "about_matter":
+        return replies.about_matter(conn, matter_id, question)
+    return replies.fixed_reply(decided)
+
+
+def reply_events(text):
+    """A reply that isn't searched, as stream events: its sentences, then done, without citations."""
+    buffer = stream.SentenceBuffer()
+    pieces = buffer.feed(text) + buffer.flush()
+    for index, (sentence, starts_line) in enumerate(pieces):
+        yield stream.Sentence(index, sentence, [], starts_line)
+    yield stream.Done(found=True, citations=[], warnings=(), removed_citations=[])
 
 
 def stored_answer(result):
@@ -722,15 +756,23 @@ def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embed
     auth.require_member(conn, user, req.matter_id)
     conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
                                                  req.question)
-    conversations.add_question(conn, conversation_id, req.question)
-    hits = search(conn, embedder, req.question, req.matter_id, k=TOP_K)  # now: the connection is the request's
+    decided = route(conn, req, conversation_id)
+    conversations.add_question(conn, conversation_id, req.question, decided.kind)
+    if decided.searched:  # now: the connection is the request's
+        hits = search(conn, embedder, req.question, req.matter_id, k=TOP_K)
+        answering = stream.stream_answer(llm, settings.llm_model, req.question, hits, req.matter_id)  # lazy
+    else:
+        text = reply_text(conn, decided, req.matter_id, req.question)
+        answering = reply_events(text)
 
     def events():
         seen = SeenAnswer()
         try:
             yield sse("conversation", {"conversation_id": conversation_id})
-            for event in stream.stream_answer(llm, settings.llm_model, req.question, hits, req.matter_id):
+            for event in answering:
                 name, data = stream_event(event)
+                if name == "done":
+                    data["intent"] = decided.kind
                 seen.add(event, data)
                 yield sse(name, data)
         except Exception:

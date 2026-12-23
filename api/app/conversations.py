@@ -63,9 +63,10 @@ class Answer:
     flags: list = field(default_factory=list)  # [{sentence, value, reason}], as GroundingFlag
 
 
-def add_question(conn, conversation_id, question):
-    conn.execute("INSERT INTO messages (conversation_id, role, text) VALUES (%s, 'user', %s)",
-                 (conversation_id, question))
+def add_question(conn, conversation_id, question, intent=None):
+    """intent: what the router (#117) decided the question was."""
+    conn.execute("INSERT INTO messages (conversation_id, role, text, intent) VALUES (%s, 'user', %s, %s)",
+                 (conversation_id, question, intent))
     conn.execute("UPDATE conversations SET last_active_at = now() WHERE id = %s", (conversation_id,))
 
 
@@ -77,6 +78,26 @@ def add_answer(conn, conversation_id, answer: Answer):
         (conversation_id, answer.text, answer.found, answer.partial, answer.failed, Jsonb(answer.citations),
          Jsonb(answer.warnings), Jsonb(answer.removed), Jsonb(answer.flags)))
     conn.execute("UPDATE conversations SET last_active_at = now() WHERE id = %s", (conversation_id,))
+
+
+HISTORY_TURNS = 6  # earlier turns read for a new message: enough for the router and for follow-ups (#118)
+
+
+def history(conn, conversation_id, turns=HISTORY_TURNS):
+    """The last earlier turns, oldest first: [(question, intent, answer_text)]. answer_text is "" while a
+    question has no answer stored (its answer failed before it could be stored)."""
+    rows = conn.execute(
+        """SELECT role, text, intent FROM messages WHERE conversation_id = %s ORDER BY id DESC LIMIT %s""",
+        (conversation_id, turns * 2)).fetchall()
+    out = []
+    answer = ""
+    for role, text, intent in rows:  # newest first: an answer comes before its question
+        if role == "assistant":
+            answer = text
+        else:
+            out.append((text, intent, answer))
+            answer = ""
+    return out[::-1][-turns:]
 
 
 def listing(conn, user_id, matter_id):
@@ -98,9 +119,10 @@ def read(conn, user_id, matter_id, conversation_id):
     if row is None:
         raise _not_found()
     messages = conn.execute(
-        """SELECT id, role, text, found, partial, failed, citations, warnings, removed, flags, created_at
+        """SELECT id, role, text, intent, found, partial, failed, citations, warnings, removed, flags,
+                  created_at
            FROM messages WHERE conversation_id = %s ORDER BY id""", (conversation_id,)).fetchall()
-    keys = ("id", "role", "text", "found", "partial", "failed", "citations", "warnings", "removed", "flags",
+    keys = ("id", "role", "text", "intent", "found", "partial", "failed", "citations", "warnings", "removed", "flags",
             "created_at")
     return {"id": row[0], "matter_id": row[1], "title": row[2], "created_at": row[3], "last_active_at": row[4],
             "messages": [dict(zip(keys, m)) for m in messages]}

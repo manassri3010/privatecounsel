@@ -507,3 +507,42 @@ Set 22 Dec 2026 (#80).
 - **Rejected:**
   - **Roles per matter** (owner, editor, viewer): v1.0 needs "member or not".
   - **Letting any member add people:** access is the admin's decision, as on the command line.
+
+## 027: An intent router before search: rules first, the model only for "question or follow-up?"
+- **What** (#117): each chat message is sorted before anything is searched (`retrieval/intent.py`).
+  - **Five intents:** question, follow-up, about the matter, greeting, out of scope. Only questions and follow-ups are searched.
+  - **Replies that aren't searched** (`retrieval/replies.py`):
+    - greetings and out-of-scope messages get fixed text, which says what the assistant can and can't do;
+    - questions about the matter get a list of document titles and page counts from the database.
+  - **Rules first.** The model is asked only when a message comes after earlier turns, matches no rule, and may lean on those turns (it says "it", "that", "its", or is six words or fewer).
+  - **The model chooses between `question` and `follow_up` only,** in one call constrained by a JSON schema. Its reply can't be used (bad JSON, the model down)? The message is a question.
+  - **Stored:** each question's intent goes on its message (`messages.intent`, migration 008), and the API returns it (`intent` in `POST /ask` and in the stream's `done`, api.md 0.11.0).
+- **Why:**
+  - **No model for small talk or out-of-scope replies:** fixed text can't make a legal claim or cite a document. A model asked to "be friendly" can do both.
+  - **The matter's contents from the database:** the model only ever sees the five passages retrieved, so it can't know what the matter holds. The database does.
+  - **Rules first:** they're instant, free and testable line by line. A model call on every message would add a round trip before every answer.
+  - **Why the model only picks between two answers:** both are searched, so a wrong call never keeps a real question from search. A wrongly sorted question costs an answer; a wrongly sorted greeting costs nothing.
+    - **What the first eval run showed:** qwen2.5:3b was offered all five intents. It got all four of its calls wrong, and one was harmful: it called "Within what time must the tribunal make its award?" a question about the matter. That follow-up got a document list instead of an answer, and it accounts for the whole fall in not-found honesty in that run (92% → 83%). Results file: `conversations_20261223T114018Z_qwen2.5-3b_router.json`.
+  - **Guarded by a test:** every question in the single-question eval set is still searched, with or without earlier turns (`tests/test_intent.py`).
+- **Measured** (qwen2.5:3b on the laptop, 23 Dec; 96 turns of the conversational set, decision 023):
+  - **Rules alone on the conversational set:** 91 of 96 right, 4 left to the model, 1 wrong. That number is optimistic, because the rules were written while looking at these dialogues.
+  - **Rules alone on held-out messages** (`evals/intents_heldout.toml`, 57 messages written afterwards in different wording): the first run got 45 right, left 10 to the model, and got 2 wrong. After fixing the misses that showed real gaps: 50 right, 7 to the model, 0 wrong. That second number is optimistic too; a fresh file is the honest test.
+  - **End to end, with the model limited to two choices** (`conversations_20261223T121635Z_qwen2.5-3b_router.json`), against the baseline (decision 023):
+
+    | Metric | Baseline | Router | Target |
+    | --- | ---: | ---: | --- |
+    | intent accuracy | 42% | **98%** | ≥ 90% |
+    | small talk uncited | 94% | **100%** | ≥ 95% |
+    | not-found honesty | 92% | 92% | ≥ 90% |
+    | about the matter | 0% | **57%** | ≥ 90% |
+    | follow-up correct | 46% | 46% | ≥ 70% (#118) |
+    | wrongly refused | 24% | 24% | ≤ 10% (#119, #120) |
+
+    - **The model's calls:** 3 of 4 right. Two intent misses are left, both follow-ups taken as questions; both are still searched.
+    - **About the matter, 57%:** the three misses all expect the Arbitration and Conciliation Act or the IT (Amendment) Act to be named. Both are in `corpus/sources.toml`, but India Code serves an HTML page instead of the PDF just now, so the local corpus doesn't have them. Re-run once they download.
+    - **Follow-ups and refusals are unchanged,** as expected: follow-ups are still searched as written until #118.
+- **Rejected:**
+  - **A model call for every message:** slower, and a small model mislabels short legal questions as small talk.
+  - **An embedding classifier** (nearest labelled examples): needs a labelled training set the size of the eval set again, and its errors are harder to explain than a rule's.
+  - **Letting the model answer greetings:** see above.
+  - **Out-of-scope by refusing after search:** a request to draft a notice would be searched, and the model might well draft it from the sources.
