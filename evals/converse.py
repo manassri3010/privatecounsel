@@ -27,7 +27,7 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from evals.conversations import (CONVERSATIONS, counts, format_summary, load_conversations, problems,
+from evals.conversations import (CONVERSATIONS, HELD_OUT, counts, format_summary, load_conversations, problems,
                                  score_turn, summarise)
 from evals.dataset import load_questions
 from evals.run import RESULTS, LLMSettings, git_commit
@@ -103,7 +103,8 @@ class FollowUps(Router):
 SYSTEMS = {"baseline": Baseline, "router": Router, "follow_ups": FollowUps}
 
 
-def run(conversations, system, questions_by_id):
+def run(conversations, system, questions_by_id, held_out=False):
+    """Each turn in order. For held-out dialogues nothing about the result is printed (decision 029)."""
     records = []
     total = sum(len(c.turns) for c in conversations)
     n = 0
@@ -117,7 +118,8 @@ def run(conversations, system, questions_by_id):
             scores = score_turn(turn, response, questions_by_id)
             records.append({"turn": turn.id, "message": turn.message, "standalone": turn.standalone,
                             "scores": scores, "response": response, "seconds": round(time.time() - started, 1)})
-            print(f"[{n:3}/{total}] {turn.intent:<12} {_one_line(scores):<26} {turn.id}", flush=True)
+            shown = "(held out)" if held_out else f"{turn.intent:<12} {_one_line(scores):<26} {turn.id}"
+            print(f"[{n:3}/{total}] {shown}", flush=True)
     return records
 
 
@@ -134,9 +136,12 @@ def _one_line(s):
 def check():
     questions = load_questions()
     conversations = load_conversations(questions=questions)
-    issues = problems(conversations, questions)
-    n_conv, n_turns, by_intent = counts(conversations)
-    print(f"{n_conv} conversations, {n_turns} turns: " + ", ".join(f"{v} {k}" for k, v in by_intent.items()))
+    held_out = load_conversations(HELD_OUT, questions=questions)
+    issues = problems(conversations + held_out, questions)
+    for name, convs in (("Dev", conversations), ("Held out", held_out)):
+        n_conv, n_turns, by_intent = counts(convs)
+        print(f"{name}: {n_conv} conversations, {n_turns} turns: "
+              + ", ".join(f"{v} {k}" for k, v in by_intent.items()))
     for issue in issues:
         print("  " + issue)
     print("The dialogues check out." if not issues else f"{len(issues)} problem(s).")
@@ -148,7 +153,9 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="check the dialogues only: no database or model")
     parser.add_argument("--system", choices=sorted(SYSTEMS), default="baseline")
     parser.add_argument("--matter", default="public-corpus")
-    parser.add_argument("--ids", help="comma-separated conversation ids, to run a subset")
+    parser.add_argument("--held-out-only", action="store_true",
+                        help="run only the held-out dialogues: how prompt changes are judged (decision 029)")
+    parser.add_argument("--ids", help="comma-separated dev conversation ids, to run a subset of the dev set only")
     parser.add_argument("--out", default=RESULTS)
     args = parser.parse_args(argv)
     if args.check:
@@ -156,11 +163,15 @@ def main(argv=None):
 
     questions = load_questions()
     conversations = load_conversations(questions=questions)
-    if issues := problems(conversations, questions):
+    held_out = load_conversations(HELD_OUT, questions=questions)
+    if issues := problems(conversations + held_out, questions):
         sys.exit("The dialogues have problems; run with --check.\n" + "\n".join(issues))
-    if args.ids:
+    if args.ids:  # a dev subset for a quick look; the held-out set always runs whole, or not at all
         wanted = set(args.ids.split(","))
         conversations = [c for c in conversations if c.id in wanted]
+        held_out = []
+    if args.held_out_only:
+        conversations = []
     settings = LLMSettings()
     llm = OpenAI(base_url=settings.llm_base_url, api_key=settings.vllm_api_key)
 
@@ -169,12 +180,20 @@ def main(argv=None):
     embedder = Embedder()
     system = SYSTEMS[args.system](db.connect(), embedder, llm, settings.llm_model, args.matter)
     started = datetime.now(timezone.utc)
-    records = run(conversations, system, {q.id: q for q in questions})
-    summary = summarise([r["scores"] for r in records])
-    print(f"\n{format_summary(summary)}")
+    by_id = {q.id: q for q in questions}
+    records = run(conversations, system, by_id)
+    held_records = run(held_out, system, by_id, held_out=True) if held_out else []
+    summary = summarise([r["scores"] for r in records]) if records else None
+    if summary:
+        print(f"\nDev set ({len(records)} turns):\n{format_summary(summary)}")
+    held_summary = summarise([r["scores"] for r in held_records]) if held_records else None
+    if held_summary:
+        print(f"\nHeld out ({len(held_records)} turns; prompt changes are judged on these):\n"
+              f"{format_summary(held_summary)}")
 
     result = {
         "summary": summary,
+        "held_out_summary": held_summary,
         "settings": {
             "started": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "seconds": round((datetime.now(timezone.utc) - started).total_seconds()),
@@ -182,13 +201,17 @@ def main(argv=None):
             "llm_base_url": settings.llm_base_url, "embedding_model": embedder.name, "matter": args.matter,
             "conversations": len(conversations), "turns": len(records),
             "conversations_sha256": hashlib.sha256(CONVERSATIONS.read_bytes()).hexdigest()[:16],
+            "held_out_sha256": hashlib.sha256(HELD_OUT.read_bytes()).hexdigest()[:16],
+            "held_out_conversations": len(held_out), "held_out_turns": len(held_records),
         },
         "turns": records,
+        "held_out_turns": held_records,  # not to be read turn by turn while tuning (decision 029)
     }
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     model = re.sub(r"[^A-Za-z0-9.]+", "-", settings.llm_model).strip("-")
-    name = f"conversations_{started:%Y%m%dT%H%M%SZ}_{model}_{args.system}.json"
+    part = "_heldout" if args.held_out_only else ""
+    name = f"conversations_{started:%Y%m%dT%H%M%SZ}_{model}_{args.system}{part}.json"
     (out / name).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     print(f"\nSaved {out / name}")
     return 0
