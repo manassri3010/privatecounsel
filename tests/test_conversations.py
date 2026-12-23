@@ -199,3 +199,35 @@ def test_sources_of_turns_are_the_checked_ones():
     # A turn has no sources of its own: they come from questions.toml, which check_questions verifies
     assert not hasattr(Turn, "sources")
     assert isinstance(BY_ID["act-minor"].sources[0], Source) and isinstance(BY_ID["act-minor"], Question)
+
+
+# --- The held-out dialogues (decision 029)
+
+def test_the_held_out_dialogues_are_well_formed_and_separate_from_the_dev_set():
+    from evals.conversations import HELD_OUT
+    questions = load_questions()
+    dev = load_conversations(questions=questions)
+    held_out = load_conversations(HELD_OUT, questions=questions)
+
+    assert problems(held_out, questions) == []
+    assert 8 <= len(held_out) <= 15
+    assert not {c.id for c in dev} & {c.id for c in held_out}
+    dev_messages = {t.message.lower() for c in dev for t in c.turns}
+    assert not any(t.message.lower() in dev_messages for c in held_out for t in c.turns)  # new wording
+
+
+def test_a_held_out_run_prints_no_per_turn_result(capsys):
+    from evals.conversations import HELD_OUT
+    from evals.converse import run
+    questions = load_questions()
+    held_out = load_conversations(HELD_OUT, questions=questions)[:2]
+
+    class Silent:
+        def respond(self, history, message):
+            return {"intent": "question", "found": False, "text": "", "citations": [], "retrieved": []}
+
+    run(held_out, Silent(), {q.id: q for q in questions}, held_out=True)
+
+    out = capsys.readouterr().out
+    assert out.count("(held out)") == sum(len(c.turns) for c in held_out)
+    assert not any(word in out for word in ("✓", "✗", "facts", "ret@5", "refused", held_out[0].id))

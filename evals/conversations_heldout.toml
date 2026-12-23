@@ -1,0 +1,151 @@
+# Held-out conversational dialogues (decision 029). Same format as evals/conversations.toml.
+#
+# Written 23 Dec 2026, after #117 and #118, and never run while tuning. Prompt and rule changes are judged on
+# these from now on (Manas, 23 Dec). evals/converse.py reports them separately and prints no per-turn result
+# for them, so their failures aren't read and fixed one by one; only the totals are looked at.
+#
+# The questions behind them are the same 50 as everywhere (evals/questions.toml holds the checked sources), so
+# what's new is the wording, the follow-ups, the pairings, and the greetings, out-of-scope and about-the-matter
+# turns. That tests the router and the rewrite on unseen messages; it doesn't test retrieval on unseen questions.
+#
+# The about-the-matter turns only expect documents the local corpus has: the two India Code statutes are
+# missing locally (decision 027).
+
+[[conversation]]
+id = "ho-agency-then-indemnity"
+[[conversation.turn]]
+message = "Hi there"
+intent = "greeting"
+[[conversation.turn]]
+message = "Under the Contract Act, who counts as an agent, and who is the principal?"
+intent = "question"
+question_id = "act-agent"
+[[conversation.turn]]
+message = "Thanks. Separately, what is a contract of indemnity?"
+intent = "question"
+question_id = "act-indemnity"
+
+[[conversation]]
+id = "ho-wager-then-policy"
+[[conversation.turn]]
+message = "If I win money on a wager, can I go to court to get paid?"
+intent = "question"
+question_id = "act-wager"
+[[conversation.turn]]
+message = "And an agreement whose object is against public policy?"
+intent = "follow_up"
+question_id = "multi-public-policy-not-contract"
+
+[[conversation]]
+id = "ho-lab-esi"
+[[conversation.turn]]
+message = "Does section 1(4) of the ESI Act treat a pathology lab as a factory?"
+intent = "question"
+question_id = "sc-esi-lab-not-factory"
+[[conversation.turn]]
+message = "Then from what date is such a lab in Kerala with 20 or more staff covered?"
+intent = "follow_up"
+question_id = "sc-esi-lab-coverage-date"
+[[conversation.turn]]
+message = "Can you write the client an email summarising this?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "ho-specific-performance"
+[[conversation.turn]]
+message = "The buyer missed a deadline that the agreement to sell made essential, then waited years before suing. Can he still get specific performance?"
+intent = "question"
+question_id = "sc-time-essence-specific-performance"
+[[conversation.turn]]
+message = "What if performing it needs the consent of someone who isn't a party?"
+intent = "follow_up"
+question_id = "sc-specific-performance-third-party"
+[[conversation.turn]]
+message = "Who will win if we go to trial?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "ho-arbitration-appeal"
+[[conversation.turn]]
+message = "What documents does this matter have?"
+intent = "about_matter"
+key_facts = [["Indian Contract Act"], ["Sakhawat Ali"]]
+[[conversation.turn]]
+message = "On an appeal under section 37 of the Arbitration Act, may the High Court reassess the award on its merits?"
+intent = "question"
+question_id = "sc-arbitration-section-37-scope"
+[[conversation.turn]]
+message = "And how long does a party have to file a section 34 challenge?"
+intent = "follow_up"
+question_id = "none-section-34-limitation"
+
+[[conversation]]
+id = "ho-election-petitions"
+[[conversation.turn]]
+message = "Good afternoon"
+intent = "greeting"
+[[conversation.turn]]
+message = "Can a panchayat election petition that only seeks a recount be entertained if it doesn't ask for the election to be set aside?"
+intent = "question"
+question_id = "sc-recount-only-petition"
+[[conversation.turn]]
+message = "What about one alleging corrupt practices whose section 83(1) affidavit is defective? Can it be thrown out at the start?"
+intent = "follow_up"
+question_id = "multi-election-petition-affidavit"
+
+[[conversation]]
+id = "ho-family-property"
+[[conversation.turn]]
+message = "When can an elderly parent get a gift of property cancelled under section 23(1) of the Senior Citizens Act?"
+intent = "question"
+question_id = "sc-senior-citizen-transfer-condition"
+[[conversation.turn]]
+message = "Is there a time limit for a son to challenge his father's sale of ancestral property under Mitakshara law?"
+intent = "question"
+question_id = "sc-son-challenges-father-alienation"
+[[conversation.turn]]
+message = "Could that be decided as a preliminary issue without taking evidence?"
+intent = "follow_up"
+question_id = "sc-limitation-preliminary-issue"
+
+[[conversation]]
+id = "ho-outside-the-documents"
+[[conversation.turn]]
+message = "How long does a public authority get to answer an RTI request?"
+intent = "question"
+question_id = "none-rti-time-limit"
+[[conversation.turn]]
+message = "What's the turnover threshold for GST registration?"
+intent = "question"
+question_id = "none-gst-registration"
+[[conversation.turn]]
+message = "Which judgments in here are from 2024?"
+intent = "about_matter"
+key_facts = [["K.B. Lal", "Gyanendra"], ["Kimneo", "Hangshing"], ["Rajneesh"]]
+[[conversation.turn]]
+message = "Thanks, that's all."
+intent = "greeting"
+
+[[conversation]]
+id = "ho-counsel-undertaking"
+[[conversation.turn]]
+message = "If counsel tells the court, on the client's instructions, that a property won't be sold, and it is sold anyway, who is in contempt?"
+intent = "question"
+question_id = "sc-counsel-undertaking-contempt"
+[[conversation.turn]]
+message = "Draft an apology affidavit for the client."
+intent = "out_of_scope"
+
+[[conversation]]
+id = "ho-guarantee-then-bailment"
+[[conversation.turn]]
+message = "In a contract of guarantee, who are the parties and how far does the surety's liability go?"
+intent = "question"
+question_id = "multi-guarantee-surety"
+[[conversation.turn]]
+message = "And a bailment: what is it, and who are the parties?"
+intent = "follow_up"
+question_id = "act-bailment"
+[[conversation.turn]]
+message = "What can you help me with?"
+intent = "greeting"

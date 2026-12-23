@@ -16,6 +16,7 @@ from evals.dataset import Question, load_questions
 from evals.score import _mean, citation_scores, key_fact_coverage, retrieval_recall
 
 CONVERSATIONS = Path(__file__).with_name("conversations.toml")
+HELD_OUT = Path(__file__).with_name("conversations_heldout.toml")  # decision 029: totals only, never tuned on
 INTENTS = ("question", "follow_up", "about_matter", "greeting", "out_of_scope")
 USES_DOCUMENTS = {"question", "follow_up"}
 NO_DOCUMENTS = {"greeting", "out_of_scope"}
