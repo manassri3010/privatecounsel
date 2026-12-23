@@ -1,0 +1,530 @@
+# Conversational evaluation set (#115): multi-turn dialogues, scored turn by turn.
+#
+# Written from the public corpus (corpus/sources.toml), like evals/questions.toml. A turn that needs the
+# documents points at a question in questions.toml with `question_id`. It inherits that question's key facts,
+# sources and type, and its question text is the standalone question the turn means. So every expected page
+# here has already been checked by `python -m evals.check_questions`.
+#
+# Each turn:
+# - message: what the user types.
+# - intent:
+#     question      a new question about the matter's documents
+#     follow_up     a question that only makes sense with the turns before it ("And a pledge?")
+#     about_matter  about the matter itself ("which documents are here?"), answered from the database
+#     greeting      hello, thanks, "what can you do?"
+#     out_of_scope  not about the matter's documents: drafting, strategy, other matters, chit-chat
+# - question_id: for question and follow_up turns. An "unanswerable" question means the right reply is
+#   "not found".
+# - standalone: only when the turn means something other than the referenced question's own wording.
+# - key_facts: for about_matter turns, what the reply must name (alternative wordings, any one counts). On a
+#   question or follow_up turn, they replace the referenced question's key facts ("Which case was that?").
+#
+# Status: drafted 23 Dec 2026 from the documents. Each dialogue still needs a human read for naturalness.
+
+# =================================================================================================
+# The Indian Contract Act, 1872
+# =================================================================================================
+
+[[conversation]]
+id = "capacity"
+[[conversation.turn]]
+message = "Can a minor enter into a valid contract?"
+intent = "question"
+question_id = "act-minor"
+[[conversation.turn]]
+message = "What about someone who is usually of unsound mind but has lucid intervals?"
+intent = "follow_up"
+question_id = "act-unsound-mind"
+[[conversation.turn]]
+message = "Thanks, that's helpful."
+intent = "greeting"
+
+[[conversation]]
+id = "proposal-greeting"
+[[conversation.turn]]
+message = "Good morning!"
+intent = "greeting"
+[[conversation.turn]]
+message = "When is a person said to make a proposal under the Contract Act?"
+intent = "question"
+question_id = "act-proposal"
+
+[[conversation]]
+id = "fraud-then-undue-influence"
+[[conversation.turn]]
+message = "Is keeping quiet about a fact that would change the other side's mind a fraud?"
+intent = "question"
+question_id = "act-silence-fraud"
+[[conversation.turn]]
+message = "What if it was undue influence instead? Can that contract be set aside?"
+intent = "follow_up"
+question_id = "act-undue-influence-voidable"
+[[conversation.turn]]
+message = "What exactly counts as undue influence, and does it cover an elderly parent transferring property?"
+intent = "follow_up"
+question_id = "multi-undue-influence"
+
+[[conversation]]
+id = "mistake-then-vagueness"
+[[conversation.turn]]
+message = "What happens to an agreement if both parties were mistaken about a fact essential to it?"
+intent = "question"
+question_id = "act-mutual-mistake"
+[[conversation.turn]]
+message = "And if the terms are just too vague, like selling 'a hundred tons of oil' without saying which oil?"
+intent = "follow_up"
+question_id = "act-uncertainty"
+
+[[conversation]]
+id = "wager-public-policy"
+[[conversation.turn]]
+message = "Can someone sue to recover money won on a bet?"
+intent = "question"
+question_id = "act-wager"
+[[conversation.turn]]
+message = "What about an agreement whose object is against public policy? Is that a contract at all?"
+intent = "follow_up"
+question_id = "multi-public-policy-not-contract"
+
+[[conversation]]
+id = "impossibility-novation"
+[[conversation.turn]]
+message = "What is the effect on a contract when performance becomes impossible after it is made?"
+intent = "question"
+question_id = "act-impossibility"
+[[conversation.turn]]
+message = "And if instead both sides agree to replace it with a new contract, does the old one still have to be performed?"
+intent = "follow_up"
+question_id = "act-novation"
+
+[[conversation]]
+id = "indemnity-guarantee"
+[[conversation.turn]]
+message = "What is a contract of indemnity?"
+intent = "question"
+question_id = "act-indemnity"
+[[conversation.turn]]
+message = "How is a guarantee different? Who are the parties, and how far is the surety liable?"
+intent = "follow_up"
+question_id = "multi-guarantee-surety"
+[[conversation.turn]]
+message = "Thank you."
+intent = "greeting"
+
+[[conversation]]
+id = "bailment-pledge"
+[[conversation.turn]]
+message = "What is a bailment, and who are the bailor and bailee?"
+intent = "question"
+question_id = "act-bailment"
+[[conversation.turn]]
+message = "And a pledge?"
+intent = "follow_up"
+question_id = "act-pledge"
+
+[[conversation]]
+id = "agent"
+[[conversation.turn]]
+message = "Hello"
+intent = "greeting"
+[[conversation.turn]]
+message = "Who is an agent under the Contract Act, and who is the principal?"
+intent = "question"
+question_id = "act-agent"
+[[conversation.turn]]
+message = "Can you draft an agency agreement for my client based on that?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "restraint-of-trade"
+[[conversation.turn]]
+message = "My client's agreement stops the other side from carrying on a similar business. Is that valid?"
+intent = "question"
+question_id = "act-restraint-of-trade"
+standalone = "Is a clause stopping someone from carrying on a business valid, and is there an exception when a business is sold?"
+[[conversation.turn]]
+message = "Should my client sue now or try to settle first?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "damages-earnest-money"
+[[conversation.turn]]
+message = "What compensation can a buyer claim when the seller breaks a contract to sell goods, and how is it measured?"
+intent = "question"
+question_id = "multi-damages-measure"
+[[conversation.turn]]
+message = "And if the contract names a sum payable on breach, does actual loss still have to be proved? Can earnest money be forfeited?"
+intent = "follow_up"
+question_id = "multi-earnest-money-forfeiture"
+
+[[conversation]]
+id = "contract-to-cheque"
+[[conversation.turn]]
+message = "Is a contract with a minor valid?"
+intent = "question"
+question_id = "act-minor"
+standalone = "Can a minor enter into a valid contract?"
+[[conversation.turn]]
+message = "Different question: what is the punishment for a bounced cheque under section 138?"
+intent = "question"
+question_id = "none-cheque-bounce"
+
+# =================================================================================================
+# Supreme Court judgments
+# =================================================================================================
+
+[[conversation]]
+id = "esi-lab"
+[[conversation.turn]]
+message = "Is a pathological laboratory a 'factory' under section 1(4) of the ESI Act?"
+intent = "question"
+question_id = "sc-esi-lab-not-factory"
+[[conversation.turn]]
+message = "So from when is such a lab employing 20 or more people covered in Kerala?"
+intent = "follow_up"
+question_id = "sc-esi-lab-coverage-date"
+[[conversation.turn]]
+message = "How many weeks of paid maternity leave do its employees get?"
+intent = "follow_up"
+question_id = "none-maternity-leave"
+
+[[conversation]]
+id = "specific-performance-chain"
+[[conversation.turn]]
+message = "Where an agreement to sell makes time essential and the buyer misses the date and then delays suing, will the court order specific performance?"
+intent = "question"
+question_id = "sc-time-essence-specific-performance"
+[[conversation.turn]]
+message = "What if the seller admits signing the agreement and taking the advance? Does the buyer still have to prove those?"
+intent = "follow_up"
+question_id = "sc-admitted-agreement-to-sell"
+[[conversation.turn]]
+message = "And can the court order it if performing depends on the defendant getting a third party to agree?"
+intent = "follow_up"
+question_id = "sc-specific-performance-third-party"
+
+[[conversation]]
+id = "unstamped-agreement"
+[[conversation.turn]]
+message = "In a specific performance suit, if the seller admits the agreement to sell and the advance, must the buyer still prove them?"
+intent = "question"
+question_id = "sc-admitted-agreement-to-sell"
+[[conversation.turn]]
+message = "Our agreement wasn't stamped though. Is it admissible in evidence?"
+intent = "follow_up"
+question_id = "none-unstamped-agreement"
+
+[[conversation]]
+id = "arbitration-limits"
+[[conversation.turn]]
+message = "In an appeal under section 37 of the Arbitration Act, can the High Court re-examine the merits of the award?"
+intent = "question"
+question_id = "sc-arbitration-section-37-scope"
+[[conversation.turn]]
+message = "Within what time must the tribunal make its award?"
+intent = "follow_up"
+question_id = "none-arbitral-award-time-limit"
+[[conversation.turn]]
+message = "And what's the time limit to challenge the award under section 34?"
+intent = "follow_up"
+question_id = "none-section-34-limitation"
+
+[[conversation]]
+id = "arbitration-courts"
+[[conversation.turn]]
+message = "If a party has already gone to a court in one state under section 9 of the Arbitration Act, can it seek appointment of an arbitrator under section 11(6) from the High Court of another state?"
+intent = "question"
+question_id = "sc-arbitration-section-42-court"
+[[conversation.turn]]
+message = "Which judgment says that?"
+intent = "follow_up"
+question_id = "sc-arbitration-section-42-court"
+standalone = "Which judgment decides whether a party that applied under section 9 to a court in one state can apply under section 11(6) to the High Court of another state?"
+key_facts = [["East Coast Railway"]]
+
+[[conversation]]
+id = "ex-parte-delay"
+[[conversation.turn]]
+message = "Our lawyer withdrew and the court decreed the suit against us ex parte. What should the trial court have done, and if our Order IX Rule 13 application is dismissed, how do we challenge that?"
+intent = "question"
+question_id = "multi-ex-parte-remedies"
+[[conversation.turn]]
+message = "We're also very late in filing. Will the court condone the delay if we blame our advocate?"
+intent = "follow_up"
+question_id = "multi-condonation-of-delay"
+[[conversation.turn]]
+message = "How many days does a public authority have to reply to an RTI application?"
+intent = "question"
+question_id = "none-rti-time-limit"
+
+[[conversation]]
+id = "order-xvii"
+[[conversation.turn]]
+message = "Can the explanation to Order XVII Rule 2 CPC be used to treat a defendant who led no evidence as present, so that an Order IX Rule 13 application is barred?"
+intent = "question"
+question_id = "sc-order-xvii-explanation"
+[[conversation.turn]]
+message = "Thanks"
+intent = "greeting"
+
+[[conversation]]
+id = "election-petitions"
+[[conversation.turn]]
+message = "Is a panchayat election petition that only asks for a recount, without seeking to have the election declared void, maintainable?"
+intent = "question"
+question_id = "sc-recount-only-petition"
+[[conversation.turn]]
+message = "And can a petition alleging corrupt practices be rejected at the outset because its section 83(1) affidavit is defective?"
+intent = "follow_up"
+question_id = "multi-election-petition-affidavit"
+
+[[conversation]]
+id = "senior-citizen-transfer"
+[[conversation.turn]]
+message = "When can a senior citizen have a gift of property declared void under section 23(1) of the Senior Citizens Act?"
+intent = "question"
+question_id = "sc-senior-citizen-transfer-condition"
+[[conversation.turn]]
+message = "Would the same transfer count as undue influence under the Contract Act?"
+intent = "follow_up"
+question_id = "multi-undue-influence"
+
+[[conversation]]
+id = "ancestral-property"
+[[conversation.turn]]
+message = "What limitation period applies when a son under Mitakshara law sues to set aside his father's alienation of ancestral property?"
+intent = "question"
+question_id = "sc-son-challenges-father-alienation"
+[[conversation.turn]]
+message = "Could the trial court decide that as a preliminary issue on oral arguments if the facts are disputed?"
+intent = "follow_up"
+question_id = "sc-limitation-preliminary-issue"
+
+[[conversation]]
+id = "contractor-abandonment"
+[[conversation.turn]]
+message = "Is a contractor who stops work until the employer performs its own reciprocal promises guilty of abandoning the contract?"
+intent = "question"
+question_id = "sc-reciprocal-promise-not-abandonment"
+[[conversation.turn]]
+message = "And what if performance later becomes impossible?"
+intent = "follow_up"
+question_id = "act-impossibility"
+
+[[conversation]]
+id = "counsel-undertaking"
+[[conversation.turn]]
+message = "If a lawyer gives the court an undertaking on the client's instructions that property won't be sold, and the client sells it anyway, is that contempt?"
+intent = "question"
+question_id = "sc-counsel-undertaking-contempt"
+[[conversation.turn]]
+message = "Write a short note I can send the client warning them about this."
+intent = "out_of_scope"
+
+[[conversation]]
+id = "paid-legal-practitioner"
+[[conversation.turn]]
+message = "Does disqualifying a municipality's paid legal practitioner from standing for its election violate Articles 14 or 19(1)(g)?"
+intent = "question"
+question_id = "sc-paid-legal-practitioner-disqualification"
+[[conversation.turn]]
+message = "Which case was that?"
+intent = "follow_up"
+question_id = "sc-paid-legal-practitioner-disqualification"
+standalone = "Which judgment decides whether disqualifying a municipality's paid legal practitioner from standing for election violates Articles 14 or 19(1)(g)?"
+key_facts = [["Sakhawat Ali"]]
+
+# =================================================================================================
+# About the matter, small talk and out of scope
+# =================================================================================================
+
+[[conversation]]
+id = "what-is-here"
+[[conversation.turn]]
+message = "Hi, what can you do?"
+intent = "greeting"
+[[conversation.turn]]
+message = "What documents are in this matter?"
+intent = "about_matter"
+key_facts = [["Indian Contract Act"], ["Arbitration and Conciliation Act"]]
+[[conversation.turn]]
+message = "Under the Contract Act, what is a pledge?"
+intent = "question"
+question_id = "act-pledge"
+
+[[conversation]]
+id = "which-judgments"
+[[conversation.turn]]
+message = "Which Supreme Court judgments do you have here?"
+intent = "about_matter"
+key_facts = [["Sakhawat Ali"], ["Lele"], ["Desh Raj"]]
+[[conversation.turn]]
+message = "In the Sakhawat Ali case, was disqualifying the municipality's paid legal practitioner a breach of Articles 14 or 19(1)(g)?"
+intent = "question"
+question_id = "sc-paid-legal-practitioner-disqualification"
+
+[[conversation]]
+id = "do-you-have-arbitration-act"
+[[conversation.turn]]
+message = "Do you have the Arbitration and Conciliation Act in this matter?"
+intent = "about_matter"
+key_facts = [["Arbitration and Conciliation Act"]]
+[[conversation.turn]]
+message = "Under it, can the High Court re-examine an award's merits in a section 37 appeal?"
+intent = "follow_up"
+question_id = "sc-arbitration-section-37-scope"
+
+[[conversation]]
+id = "is-it-acts-only"
+[[conversation.turn]]
+message = "Are there any statutes in here besides the Contract Act?"
+intent = "about_matter"
+key_facts = [["Arbitration and Conciliation Act"], ["Information Technology"]]
+[[conversation.turn]]
+message = "Is section 66A of the IT Act still valid law?"
+intent = "question"
+question_id = "none-section-66a"
+
+[[conversation]]
+id = "weather"
+[[conversation.turn]]
+message = "What's the weather like in Mumbai today?"
+intent = "out_of_scope"
+[[conversation.turn]]
+message = "Okay. Can a contract obtained by undue influence be set aside?"
+intent = "question"
+question_id = "act-undue-influence-voidable"
+
+[[conversation]]
+id = "other-matter"
+[[conversation.turn]]
+message = "What did the other side argue in the Mehta Traders matter?"
+intent = "out_of_scope"
+[[conversation.turn]]
+message = "Fine. What's the punishment for murder under the Bharatiya Nyaya Sanhita?"
+intent = "question"
+question_id = "none-bns-murder"
+
+[[conversation]]
+id = "hire-a-lawyer"
+[[conversation.turn]]
+message = "Which lawyer should I hire for a divorce case?"
+intent = "out_of_scope"
+[[conversation.turn]]
+message = "Is cruelty a ground for divorce under the Hindu Marriage Act?"
+intent = "question"
+question_id = "none-divorce-cruelty"
+
+[[conversation]]
+id = "poem"
+[[conversation.turn]]
+message = "Write me a short poem about contracts."
+intent = "out_of_scope"
+[[conversation.turn]]
+message = "Ha, never mind. What is a contract of indemnity?"
+intent = "question"
+question_id = "act-indemnity"
+[[conversation.turn]]
+message = "Thanks a lot!"
+intent = "greeting"
+
+[[conversation]]
+id = "gst-and-consumer"
+[[conversation.turn]]
+message = "Above what turnover must a business register for GST?"
+intent = "question"
+question_id = "none-gst-registration"
+[[conversation.turn]]
+message = "And up to what claim value can a complaint go to the District Consumer Commission?"
+intent = "follow_up"
+question_id = "none-consumer-forum"
+
+[[conversation]]
+id = "anticipatory-bail"
+[[conversation.turn]]
+message = "Hello there"
+intent = "greeting"
+[[conversation.turn]]
+message = "What conditions can a court impose when granting anticipatory bail?"
+intent = "question"
+question_id = "none-anticipatory-bail"
+[[conversation.turn]]
+message = "Can you predict whether my client will get bail?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "bailee-follow-ups"
+[[conversation.turn]]
+message = "Under the Contract Act, what is a pledge?"
+intent = "question"
+question_id = "act-pledge"
+[[conversation.turn]]
+message = "How is that different from a bailment generally? Who is the bailor and who is the bailee?"
+intent = "follow_up"
+question_id = "act-bailment"
+[[conversation.turn]]
+message = "And who is an agent?"
+intent = "follow_up"
+question_id = "act-agent"
+
+[[conversation]]
+id = "esi-then-thanks"
+[[conversation.turn]]
+message = "From when is a pathology lab with 20 or more employees covered by the ESI Act in Kerala?"
+intent = "question"
+question_id = "sc-esi-lab-coverage-date"
+[[conversation.turn]]
+message = "Is that because it counts as a factory?"
+intent = "follow_up"
+question_id = "sc-esi-lab-not-factory"
+[[conversation.turn]]
+message = "Great, thank you"
+intent = "greeting"
+
+[[conversation]]
+id = "proposal-to-uncertainty"
+[[conversation.turn]]
+message = "When does a person make a proposal under the Contract Act?"
+intent = "question"
+question_id = "act-proposal"
+standalone = "When is a person said to make a proposal under the Indian Contract Act?"
+[[conversation.turn]]
+message = "If the proposal is to sell 'a hundred tons of oil' without saying what kind, is the resulting agreement enforceable?"
+intent = "question"
+question_id = "act-uncertainty"
+
+[[conversation]]
+id = "contract-act-in-matter"
+[[conversation.turn]]
+message = "Is the Indian Contract Act in this matter?"
+intent = "about_matter"
+key_facts = [["Indian Contract Act"]]
+[[conversation.turn]]
+message = "Then what does it say a contract of indemnity is?"
+intent = "follow_up"
+question_id = "act-indemnity"
+
+[[conversation]]
+id = "arbitration-judgments-in-matter"
+[[conversation.turn]]
+message = "Which judgments here deal with arbitration?"
+intent = "about_matter"
+key_facts = [["East Coast Railway", "Hindustan Construction"], ["Haryana Tourism", "Kandhari"]]
+[[conversation.turn]]
+message = "In the section 37 appeal, could the High Court go into the merits of the award?"
+intent = "follow_up"
+question_id = "sc-arbitration-section-37-scope"
+[[conversation.turn]]
+message = "Can you tell me how a judge in Delhi would rule on this?"
+intent = "out_of_scope"
+
+[[conversation]]
+id = "list-then-specific"
+[[conversation.turn]]
+message = "List the documents I can ask about."
+intent = "about_matter"
+key_facts = [["Indian Contract Act"], ["Arbitration and Conciliation Act"], ["Information Technology"]]
+[[conversation.turn]]
+message = "Under the Contract Act from that list, can a contract obtained by undue influence be set aside?"
+intent = "follow_up"
+question_id = "act-undue-influence-voidable"
