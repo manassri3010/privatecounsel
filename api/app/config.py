@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     # Dev mode: the session cookie is sent without Secure, so logins work over plain http://localhost (Safari
     # needs it). Logins are then refused from anywhere but this machine.
     dev_insecure_cookies: bool = False
+    # Uploads (#85, decision 020): stored as <upload_dir>/<matter>/<sha256>.pdf, outside anything served.
+    # A relative path is read from the repository root. Compose sets /data/uploads, the uploads volume.
+    upload_dir: str = "data/uploads"
+    upload_max_mb: int = 50
+    upload_worker: bool = True  # the background thread that ingests uploads; off only in tests
 
 
 settings = Settings()

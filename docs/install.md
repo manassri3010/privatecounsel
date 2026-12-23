@@ -145,9 +145,15 @@ Admins can read the audit log of questions asked, documents opened and logins at
 
 ## 9. Add documents
 
-> **Not built yet (#85):** uploading PDFs to a matter from the browser.
+Upload PDFs to a matter through the API (`POST /matters/{matter_id}/documents`, docs/api.md). The upload page in the UI comes with #88. Until then, with the cookie jar from the curl example in step 10:
 
-Until then, documents can be added only with the ingestion command, from a development checkout. See the README's "Test corpus" section, which uses the public test documents.
+```bash
+curl -s -b jar -H "X-CSRF-Token: $CSRF" -F "file=@Lease deed.pdf" localhost:8080/matters/sharma-v-gupta/documents
+```
+
+- **Limits:** PDFs only, checked by content, up to `UPLOAD_MAX_MB` (50 MB by default). Password-protected PDFs are refused: remove the password first.
+- **In the background:** each upload is read, OCR'd if scanned, and embedded by the API while you wait. A scanned page takes a few seconds on the CPU. `GET /matters/{matter_id}/uploads/{upload_id}` shows how far it has got.
+- **Stored** in the `uploads` volume, which `scripts/backup.sh` backs up.
 
 ## 10. Ask a question
 

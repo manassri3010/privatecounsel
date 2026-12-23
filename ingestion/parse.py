@@ -31,12 +31,19 @@ def ocr_text(page, language="eng", dpi=OCR_DPI):
     return page.get_text(textpage=textpage)
 
 
-def parse_pdf(path, ocr=ocr_text):
-    """Return one Page per PDF page, in order. Pages without a text layer are OCR'd."""
+def parse_pdf(path, ocr=ocr_text, on_page=None):
+    """Return one Page per PDF page, in order. Pages without a text layer are OCR'd.
+
+    on_page(done, total, ocr), if given, is called before each page: `done` pages are finished, and `ocr`
+    says whether this one is about to be OCR'd. Uploads report it as progress (#85).
+    """
     pages = []
     with pymupdf.open(path) as doc:
         for page in doc:
-            if needs_ocr(page):
+            scanned = needs_ocr(page)
+            if on_page:
+                on_page(page.number, len(doc), scanned)
+            if scanned:
                 pages.append(Page(page.number + 1, ocr(page), ocr=True))
             else:
                 pages.append(Page(page.number + 1, page.get_text(), ocr=False))
