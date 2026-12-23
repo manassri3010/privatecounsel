@@ -580,3 +580,36 @@ Set 22 Dec 2026 (#80).
   - **Appending the earlier turns to the search query:** it searches the old subject as much as the new one ("bailment" outweighs "pledge").
   - **The whole conversation in the answering prompt:** see above. It also lets an earlier answer's wording leak in uncited.
   - **Rewriting every question "just in case":** it adds a model call to every question and risks changing questions that were fine.
+
+## 029: Held-out dialogues: prompt and rule changes are judged on dialogues whose failures aren't read
+- **What** (Manas, 23 Dec):
+  - **Two sets:** `evals/conversations.toml` stays the dev set, which may be tuned against freely. `evals/conversations_heldout.toml` is new: 10 dialogues and 29 turns, judged on totals only.
+  - **The runner reports them separately** and prints "(held out)" instead of a result for each held-out turn (`python -m evals.converse`).
+  - **`--held-out-only`** runs just the held-out set (about 15 minutes on the laptop). That's how a prompt or rule change is judged from now on.
+  - **Results files** keep the held-out turns under `held_out_turns`, so a run can be audited later. They're not read while tuning.
+- **Why:**
+  - **The router's rules and the rewrite prompt were fitted on the dev set.** #117 and #118 were tuned while reading its failures turn by turn, so its numbers are optimistic. The injection evals already work this way (decision 009's held-out attacks).
+  - **Why new dialogues instead of setting aside 10 of the 41:** every dev dialogue's failures had already been read during #117 and #118, so none of them could be held out honestly.
+  - **Totals only, enforced in the code:** a held-out failure that's read is a held-out failure that gets fixed, and then the set stops measuring anything.
+- **Limits:**
+  - **Same questions underneath:** the held-out turns reuse the 50 checked questions in `evals/questions.toml`, the only questions with verified sources and key facts. So it tests the router and the rewrite on new wording, new follow-ups and new small talk, not retrieval on new questions.
+  - **I wrote it, after building the router.** It was written without running it or checking the rules against it, but the author knew the system. A set written by someone else would be a stronger test.
+  - **Small:** 29 turns, so one turn is 3 to 14 points on a metric, depending on how many turns that metric counts. Read differences of a turn or two as noise.
+  - **It wears out:** each decision made on it leaks a little. Write a fresh one before the dry run (#96), or once about five decisions have been made on this one.
+- **Local model:** Manas asked for qwen3:8b on the laptop if it has 16 GB or more. It has 8 GB (Apple M1), so qwen2.5:3b stays the local development model. Measurements that matter come from Qwen3-8B on a rented GPU, as before.
+- **Reference run** (qwen2.5:3b, the system as merged after #118): `conversations_20261223T141746Z_qwen2.5-3b_follow_ups_heldout.json`. Only the totals were read.
+
+    | Metric | Dev (decision 028, run 2) | Held out | Target |
+    | --- | ---: | ---: | --- |
+    | intent accuracy | 98% | **86%** | ≥ 90% |
+    | follow-up correct | 54% | 50% | ≥ 70% |
+    | follow-up retrieval@5 | 96% | 83% | |
+    | not-found honesty | 92% | 100% | ≥ 90% |
+    | wrongly refused | 24% | 41% | ≤ 10% |
+    | about the matter | 57% | 50% | ≥ 90% |
+    | small talk uncited | 100% | 100% | ≥ 95% |
+    | question correct | 52% | 36% | |
+
+    - **The intent rules were overfitted to the dev set:** 98% there, 86% on unseen wording. That's below the 90% target, and the held-out number is the one to quote. It's 4 wrong turns of 29.
+    - **Not read:** which turns were wrong. A rule change made to fix them would be judged on this same set, so they stay unread. The next rule change will be made on the dev set or from general principles, and judged here.
+    - **Wrongly refused 41% and question correct 36%** are 3B answering weaknesses on fewer than 20 answerable turns. Read them with the noise above in mind.
