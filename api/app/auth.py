@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
+from . import audit
 from .config import settings
 from .passwords import hash_password, needs_rehash, verify_password
 
@@ -88,6 +89,7 @@ def log_in(conn, email, password, ip):
     matches = verify_password(row[1] if row else _DUMMY_HASH, password)
     if not (row and matches and not row[3]):
         conn.execute("INSERT INTO login_failures (email, ip) VALUES (%s, %s)", (email, ip))
+        audit.record(conn, "login_failed", email)
         raise ApiError(401, "invalid_credentials", "The email or password is wrong.")
 
     user_id, password_hash, is_admin, _ = row
@@ -103,6 +105,7 @@ def log_in(conn, email, password, ip):
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     conn.execute("INSERT INTO sessions (token_hash, user_id, csrf_token) VALUES (%s, %s, %s)",
                  (_hash(token), user_id, csrf))
+    audit.record(conn, "login", email)
     return token, Session(user_id, email, is_admin, csrf)
 
 

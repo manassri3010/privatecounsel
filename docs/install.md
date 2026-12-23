@@ -141,6 +141,8 @@ docker compose exec api python -m app.admin list-users
 
 Matter IDs use lower-case letters, digits and hyphens. The name is what people see.
 
+Admins can read the audit log of questions asked, documents opened and logins at `GET /admin/audit` (docs/api.md). Entries are kept until you delete old ones with `python -m app.admin purge-audit DAYS`. Nothing is deleted automatically (decision 019).
+
 ## 9. Add documents
 
 > **Not built yet (#85):** uploading PDFs to a matter from the browser.

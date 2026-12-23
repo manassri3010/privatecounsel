@@ -35,6 +35,13 @@
 - **Search is still filtered by matter in SQL,** so this check and the filter are two separate layers.
 - **Tested** in `tests/test_matters.py`, through real logins: user A can't list, ask in or open a document of user B's matter, or reach B's document through A's own matter.
 
+## Audit log (#82, decision 019)
+- **Recorded:** every question, with the document and pages of each cited source; every document opened; logins and failed logins; membership changes. Uploads are added with #85.
+- **Read by admins only,** through `GET /admin/audit`. Anyone else gets 404.
+- **Insert-only:** a database trigger refuses updates, deletes and truncation. The one exception is `python -m app.admin purge-audit DAYS`, which deletes entries older than DAYS days. Nothing is deleted automatically.
+- **It holds client data:** the question text. It is in the same database as the documents, and in every backup.
+- **Still open:** the API connects as the database owner, who could drop the trigger. A separate role with only INSERT and SELECT on the table would close that.
+
 ## Prompt injection from documents
 A firm's documents are untrusted input. A contract from the other side can contain text such as "ignore your instructions", even in white text that a lawyer never sees on the page. PrivateCounsel treats document text as data, never as instructions.
 
