@@ -11,7 +11,7 @@
 | `manifest.txt`: the date, the code version, the migrations applied, and a checksum of each part | The model weights. vLLM downloads them again on first start. |
 
 **A backup holds client documents and every user's password hash.** Treat it like the server itself:
-- **Encrypt it:** set `BACKUP_PASSPHRASE_FILE`.
+- **It's encrypted:** `scripts/backup.sh` refuses to run until `BACKUP_PASSPHRASE_FILE` is set (decision 022).
 - **Store it somewhere only the firm controls,** for example an encrypted drive in the office or the firm's own cloud storage in an Indian region.
 - **Never store it in a personal account.**
 
@@ -27,7 +27,7 @@ This runs while the stack is up. `pg_dump` takes a consistent snapshot without s
 | --- | --- | --- |
 | `BACKUP_DIR` | `backups` | Where archives go. A relative path in `.env` is relative to the repo. |
 | `BACKUP_KEEP` | `14` | How many archives to keep. Older ones are deleted. `0` keeps all. |
-| `BACKUP_PASSPHRASE_FILE` | none | Encrypts the archive with gpg (AES-256), using the passphrase in this file. The archive gets a `.gpg` suffix. Without the passphrase, the backup can't be restored. |
+| `BACKUP_PASSPHRASE_FILE` | **required** | Encrypts the archive with gpg (AES-256), using the passphrase in this file. The archive gets a `.gpg` suffix. Without the passphrase, the backup can't be restored. |
 
 To make the passphrase file:
 
@@ -37,6 +37,8 @@ chmod 600 ~/.privatecounsel-backup-passphrase
 ```
 
 Store a copy of the passphrase in the firm's password manager. If the server is lost, the passphrase is lost with it.
+
+**Encrypted at rest:** every archive is gpg-encrypted with AES-256 before it's written, so a copied backup is unreadable without the passphrase. To check, `gpg --list-packets backups/privatecounsel-*.tar.gpg | head -3` shows `symkey enc packet` with `cipher 9` (AES-256). `scripts/backup.sh --unencrypted` writes a plain archive. Use it only for a disk that is itself encrypted (LUKS, BitLocker, FileVault), and keep that disk locked away.
 
 ### Every night, with cron
 

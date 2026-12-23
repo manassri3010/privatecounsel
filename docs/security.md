@@ -27,6 +27,11 @@
   - The API then refuses logins from any address but this machine's own. In compose, the API sees every client as a remote address, so dev mode can't work there.
   - The API logs a warning at startup while dev mode is on.
 
+## Backups (#94, decision 022)
+- **Encrypted at rest, always.** `scripts/backup.sh` refuses to run until `BACKUP_PASSPHRASE_FILE` names a non-empty passphrase file. Each archive is then encrypted with gpg (AES-256). `--unencrypted` exists for a backup disk that is encrypted itself, and it prints a warning.
+- **The passphrase** is kept away from the backups: in the firm's password manager, plus a file readable only by the backup user (`chmod 600`). Without it, a backup can't be restored. That's the point.
+- **What a backup holds:** every client document, the audit log, and every user's password hash. See [backups](backups.md).
+
 ## Per-matter access (#81, decision 018)
 - **Every route that takes a matter checks membership first:** `/ask`, the document list and the document file. The check runs before any search or model call.
 - **Not a member gets 404 `not_found`,** with the same message as a matter that doesn't exist, so matter IDs can't be discovered by trying them. A 403 would confirm that the matter exists.
@@ -46,7 +51,8 @@
 ## Audit log (#82, decision 019)
 - **Recorded:** every question, with the document and pages of each cited source; every document opened; logins and failed logins; membership changes. Uploads are added with #85.
 - **Read by admins only,** through `GET /admin/audit`. Anyone else gets 404.
-- **Insert-only:** a database trigger refuses updates, deletes and truncation. The one exception is `python -m app.admin purge-audit DAYS`, which deletes entries older than DAYS days. Nothing is deleted automatically.
+- **Insert-only:** a database trigger refuses updates, deletes and truncation. The one exception is the purge of old entries.
+- **Kept for `AUDIT_RETENTION_DAYS` (365 by default, decision 022).** The API deletes older entries at startup and once a day. `0` keeps them for ever. An admin can also run `python -m app.admin purge-audit DAYS`.
 - **It holds client data:** the question text. It is in the same database as the documents, and in every backup.
 - **Still open:** the API connects as the database owner, who could drop the trigger. A separate role with only INSERT and SELECT on the table would close that.
 

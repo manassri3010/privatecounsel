@@ -141,7 +141,7 @@ docker compose exec api python -m app.admin list-users
 
 Matter IDs use lower-case letters, digits and hyphens. The name is what people see.
 
-Admins can read the audit log of questions asked, documents opened and logins at `GET /admin/audit` (docs/api.md). Entries are kept until you delete old ones with `python -m app.admin purge-audit DAYS`. Nothing is deleted automatically (decision 019).
+Admins can read the audit log of questions asked, documents opened and logins at `GET /admin/audit` (docs/api.md). Entries are kept for `AUDIT_RETENTION_DAYS` (365 by default), then deleted by the API once a day. Set `0` in `.env` to keep them for ever, or a larger number if the firm's own rules need it (decision 022).
 
 ## 9. Add documents
 
@@ -176,7 +176,15 @@ The response format is in the [API reference](api.md).
 
 ## 11. Backups
 
-Set `BACKUP_PASSPHRASE_FILE` in `.env`, and add the nightly cron line from [backups](backups.md). That page covers:
+Backups are always encrypted, so make the passphrase file first. `scripts/backup.sh` refuses to run without it:
+
+```bash
+openssl rand -hex 32 > ~/.privatecounsel-backup-passphrase
+chmod 600 ~/.privatecounsel-backup-passphrase
+echo "BACKUP_PASSPHRASE_FILE=$HOME/.privatecounsel-backup-passphrase" >> .env
+```
+
+Put a copy of the passphrase in the firm's password manager now. Then add the nightly cron line from [backups](backups.md). That page covers:
 - what's included;
 - why the archive must be treated as client data;
 - where to keep it;
