@@ -36,6 +36,11 @@ MULTIPART_OVERHEAD = 64 * 1024  # room for the multipart headers around the file
 IN_PROGRESS = ("parsing", "ocr", "embedding")
 IDLE_SECONDS = 2.0
 FAILED_MESSAGE = "The document couldn't be processed. Try again, or ask your admin to check the server log."
+# An upload interrupted this many times by the API stopping is failed, not queued again: a PDF that crashes
+# the process (a MuPDF bug, or running out of memory) would otherwise crash it again at every start.
+MAX_ATTEMPTS = 3
+INTERRUPTED_MESSAGE = ("The server stopped while processing this document, several times. It may be too large "
+                       "or damaged. Try again, or ask your admin to check the server log.")
 
 
 def upload_dir():
@@ -140,8 +145,8 @@ def retry(conn, matter_id, upload_id):
     if state != "failed":
         raise ApiError(409, "not_failed", "Only a failed upload can be retried.")
     try:
-        conn.execute("""UPDATE uploads SET state = 'queued', error = NULL, pages_done = 0, updated_at = now()
-                        WHERE id = %s AND state = 'failed'""", (upload_id,))
+        conn.execute("""UPDATE uploads SET state = 'queued', error = NULL, pages_done = 0, attempts = 0,
+                               updated_at = now() WHERE id = %s AND state = 'failed'""", (upload_id,))
     except psycopg.errors.UniqueViolation:
         raise ApiError(409, "duplicate", "This file has been uploaded to the matter again since.") from None
 
@@ -149,12 +154,35 @@ def retry(conn, matter_id, upload_id):
 # --- The worker
 
 def recover(conn):
-    """At startup: an upload left mid-way by a stopped API is queued again. Returns how many.
+    """At startup: each upload left mid-way by a stopped API is reset and queued again, unless it has been
+    interrupted MAX_ATTEMPTS times, when it's failed. Returns (queued again, failed).
 
-    Assumes one API process does the work, as in compose (decision 020).
+    Its progress is reset: ingesting starts again from the first page, and the document's rows are only
+    written at the end, in one transaction, so nothing half-done is left. Assumes one API process does the
+    work, as in compose (decision 020).
     """
-    return conn.execute("UPDATE uploads SET state = 'queued', pages_done = 0, updated_at = now() "
-                        "WHERE state IN ('parsing', 'ocr', 'embedding')").rowcount
+    with conn.transaction():
+        failed = conn.execute(
+            """UPDATE uploads SET state = 'failed', error = %s, updated_at = now()
+               WHERE state IN ('parsing', 'ocr', 'embedding') AND attempts >= %s""",
+            (INTERRUPTED_MESSAGE, MAX_ATTEMPTS)).rowcount
+        queued = conn.execute(
+            """UPDATE uploads SET state = 'queued', pages_done = 0, updated_at = now()
+               WHERE state IN ('parsing', 'ocr', 'embedding')""").rowcount
+    if failed:
+        log.warning("%s uploads were interrupted %s times and are marked failed", failed, MAX_ATTEMPTS)
+    return queued, failed
+
+
+def start(pool, get_embedder):
+    """At API startup: recovers interrupted uploads, then starts the worker, which picks them up first."""
+    with pool.connection() as conn:
+        queued, _ = recover(conn)
+    if queued:
+        log.warning("Queued %s unfinished uploads again", queued)
+    worker = Worker(pool, get_embedder)
+    worker.start()
+    return worker
 
 
 @dataclass

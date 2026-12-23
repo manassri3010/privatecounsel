@@ -378,6 +378,7 @@ Set 22 Dec 2026 (#80).
   - **Ingesting during the request:** OCR of a 100-page scan takes minutes, past any proxy's timeout.
   - **A separate worker container:** worth it once uploads compete with questions for CPU. The code already supports it: `UPLOAD_WORKER=false` on the API and a second process running the worker.
 - **Limits:**
+  - **After a restart:** an upload left mid-way (`parsing`, `ocr` or `embedding`) is reset and queued again, and the worker finishes it. Nothing half-done is kept, because the document is written in one transaction at the end. An upload interrupted 3 times is failed instead, so a PDF that crashes the API can't crash it at every start. A manual retry starts the count again.
   - **One API process does the work.** At startup, uploads left mid-way are queued again. With two API replicas, that would re-queue the other's running job, so it would need a heartbeat column first.
   - **OCR uses the API container's CPU,** so a large scan slows answers on a small server.
 

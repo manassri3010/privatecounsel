@@ -246,7 +246,7 @@ def test_a_failed_job_says_so_and_can_be_retried(conn, firm, monkeypatch):
     assert client.post(f"/matters/{MATTER}/uploads/{upload_id}/retry").status_code == 202
     run(conn)
     assert client.get(f"/matters/{MATTER}/uploads/{upload_id}").json()["state"] == "done"
-    assert conn.execute("SELECT attempts FROM uploads").fetchone()[0] == 2
+    assert conn.execute("SELECT attempts FROM uploads").fetchone()[0] == 1  # a retry starts the count again
 
 
 def test_only_a_failed_upload_can_be_retried(conn, firm):
@@ -256,12 +256,65 @@ def test_only_a_failed_upload_can_be_retried(conn, firm):
     assert error(client.post(f"/matters/{MATTER}/uploads/{upload_id}/retry")) == (409, "not_failed")
 
 
-def test_an_upload_left_mid_way_is_queued_again_at_startup(conn, firm):
-    upload(logged_in(), LEASE)
-    conn.execute("UPDATE uploads SET state = 'ocr'")
+class OnePool:
+    def __init__(self, conn):
+        self.conn = conn
 
-    assert uploads.recover(conn) == 1
-    assert conn.execute("SELECT state FROM uploads").fetchone()[0] == "queued"
+    def connection(self, timeout=None):
+        return contextlib.nullcontext(self.conn)
+
+
+def wait_for(conn, upload_id, state, seconds=10):
+    deadline = time.monotonic() + seconds
+    while uploads.status(conn, MATTER, upload_id)["state"] != state and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return uploads.status(conn, MATTER, upload_id)
+
+
+@pytest.mark.parametrize("left_in", ["parsing", "ocr", "embedding"])
+def test_an_upload_left_mid_way_is_reset_and_finished_after_a_restart(conn, firm, left_in):
+    upload_id = upload(logged_in(), LEASE).json()["upload_id"]
+    uploads.claim(conn)  # the API had started it, then stopped
+    conn.execute("UPDATE uploads SET state = %s, pages_done = 1, pages_total = 2", (left_in,))
+
+    worker = uploads.start(OnePool(conn), FakeEmbedder)  # what the API does at startup
+    try:
+        status = wait_for(conn, upload_id, "done")
+    finally:
+        worker.stop()
+        worker.join(timeout=10)
+
+    assert status["state"] == "done" and status["pages_done"] == 2 and status["error"] is None
+    assert conn.execute("SELECT count(*) FROM documents").fetchone()[0] == 1  # once, not twice
+    assert conn.execute("SELECT attempts FROM uploads").fetchone()[0] == 2
+
+
+def test_recover_resets_progress_and_leaves_other_states_alone(conn, firm):
+    client = logged_in()
+    ids = [upload(client, pdf(("text", f"Deed number {n}.")), filename=f"Deed {n}.pdf").json()["upload_id"]
+           for n in range(4)]
+    for upload_id, state in zip(ids, ["ocr", "queued", "done", "failed"]):
+        conn.execute("UPDATE uploads SET state = %s, pages_done = 3, attempts = 1 WHERE id = %s", (state, upload_id))
+
+    assert uploads.recover(conn) == (1, 0)
+
+    rows = conn.execute("SELECT state, pages_done FROM uploads ORDER BY id").fetchall()
+    assert rows == [("queued", 0), ("queued", 3), ("done", 3), ("failed", 3)]
+
+
+def test_an_upload_that_keeps_stopping_the_server_is_failed_not_retried_for_ever(conn, firm):
+    client = logged_in()
+    upload_id = upload(client, LEASE).json()["upload_id"]
+    for _ in range(uploads.MAX_ATTEMPTS):  # it crashed the API each time it was started
+        uploads.claim(conn)
+        conn.execute("UPDATE uploads SET state = 'ocr'")
+        uploads.recover(conn)
+
+    status = client.get(f"/matters/{MATTER}/uploads/{upload_id}").json()
+    assert status["state"] == "failed" and "stopped while processing" in status["error"]
+    # A person can still try again on purpose, with a fresh count
+    assert client.post(f"/matters/{MATTER}/uploads/{upload_id}/retry").status_code == 202
+    assert conn.execute("SELECT state, attempts FROM uploads").fetchone() == ("queued", 0)
 
 
 def test_a_second_worker_skips_the_upload_the_first_is_claiming(conn, firm):
@@ -301,12 +354,8 @@ def test_file_is_read_by_content_not_whole_into_memory(conn, firm):
 
 
 def test_the_worker_thread_ingests_an_upload_when_woken(conn, firm):
-    class Pool:
-        def connection(self):
-            return contextlib.nullcontext(conn)
-
     upload_id = upload(logged_in(), LEASE).json()["upload_id"]
-    worker = uploads.Worker(Pool(), FakeEmbedder)
+    worker = uploads.Worker(OnePool(conn), FakeEmbedder)
     worker.start()
     try:
         worker.wake()
