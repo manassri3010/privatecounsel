@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.12.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.13.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -58,6 +58,14 @@ One source the answer cites. `number` is the `[n]` in the answer text.
 ```
 
 To open the cited page, use `GET /matters/{matter_id}/documents/{document_id}/file#page={page_start}`.
+
+### Closest page (built, #119)
+
+A page that search ranked closest to a question the documents don't answer. It is **not a citation**: nothing on it was found to answer the question. Show it apart from the sources, under a label such as "Closest pages (they don't answer it)", and link it the same way as a citation.
+
+```json
+{"document_id": 12, "title": "Indian Contract Act, 1872", "page_start": 31, "page_end": 32}
+```
 
 ### Source warning (built)
 
@@ -137,11 +145,12 @@ Response:
   "warnings": [SourceWarning],
   "removed_sentences": [RemovedSentence],
   "grounding_flags": [GroundingFlag],
+  "closest": [ClosestPage],
   "model": "Qwen/Qwen3-8B-AWQ"
 }
 ```
 
-- `found` is false when the matter's documents don't answer the question.
+- `found` is false when the matter's documents don't answer the question. Then `answer` says what was searched and how to ask again, and `closest` lists up to three of the top-ranked pages (#119). Both are fixed text and search results: the model writes none of it, and nothing in it is a citation. `closest` is empty for every other answer, and for a not-found answer with no passage at all.
 - `cited` is false when the answer cites no source, so it can't be checked. Only show the "can't be checked" warning when `intent` is `question` or `follow_up`: the other replies never cite.
 - `intent`: see [Intents](#intents-built-117).
 - `searched_for`: for a follow-up, the standalone question that was searched and answered. Show it above the answer ("Searching for: ..."), so a wrong rewrite can be seen. Null for every other message, and for a follow-up whose rewrite failed.
@@ -346,11 +355,13 @@ Events, in the order they can arrive:
 | `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
 | `partial` | `{"sentences_sent": 2, "message": "The documents in this matter only partly answer this question."}` | Just before `done`, when the model stopped with "not found" after some sentences. The sentences sent stand; the UI says the documents only partly answer the question. Never sent with a full answer or a full "not found". |
-| `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "model": "...", "intent": "question"}` | Last, once. `citations` is the full list for the answer. `intent` is the message's [intent](#intents-built-117). |
+| `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "closest": [ClosestPage], "model": "...", "intent": "question"}` | Last, once. `citations` is the full list for the answer. `closest` is filled for a not-found or a partial answer (#119). `intent` is the message's [intent](#intents-built-117). |
 | `error` | `{"error": {"code": "unavailable", "message": "..."}}` | Last, instead of `done`, if the answer can't be finished. Sentences sent before it stand. |
 
 - **When a sentence is sent:** once the model has started the next one (so a `[1]` written after the full stop stays with its sentence), at a line break, or at the end of the reply. The first sentence therefore arrives a sentence's worth of tokens after the model starts writing.
-- **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`. The same happens when every sentence was removed, with the text saying the answer was withheld.
+- **A "not found" answer (#119):** `sentence` events, none with citations: the not-found sentence ("The documents in this matter don't answer this question."), then what was searched, then a line saying the closest pages are listed below if there are any, then one or two tips on asking again. Then `done` with `found: false` and the closest pages in `closest`. The first sentence starts a line; the rest follow it.
+- **A withheld answer** (every sentence removed by the copy check): a single `sentence` saying the answer was withheld, then `done` with `found: false` and no closest pages.
+- **A partial answer:** `closest` in `done` lists the top-ranked pages it didn't cite, as places to look for the rest.
 - **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, a `partial` event follows, and `found` is true in `done`. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
 - **A reply that isn't searched** (`about_matter`, `greeting`, `out_of_scope`) arrives the same way: its `sentence` events, without citations, then `done`. A list's items each start a line.
 - **The audit log** records the question and the sources the sent sentences cite, also when the answer fails or the browser goes away mid-answer.
@@ -382,10 +393,10 @@ One conversation with its messages, oldest first.
 {"id": 7, "matter_id": "public-corpus", "title": "...", "created_at": "...", "last_active_at": "...",
  "messages": [
    {"id": 31, "role": "user", "text": "What is the penalty ...?", "intent": "question", "searched_for": null, "found": null, "partial": false, "failed": false,
-    "citations": [], "warnings": [], "removed": [], "flags": [], "created_at": "..."},
+    "citations": [], "warnings": [], "removed": [], "flags": [], "closest": [], "created_at": "..."},
    {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "intent": null, "searched_for": null, "found": true, "partial": false,
     "failed": false, "citations": [Citation], "warnings": [SourceWarning], "removed": [RemovedSentence],
-    "flags": [GroundingFlag], "created_at": "..."}]}
+    "flags": [GroundingFlag], "closest": [ClosestPage], "created_at": "..."}]}
 ```
 
 - **`text`** of an answer is what the user saw. Sentences are joined by a space, or by a line break where `starts_line` was true.
@@ -455,6 +466,11 @@ Each entry also has **`matter_name`** and **`user_name`** (#130): the matter's a
 Newest first. `next_before` is null on the last page. Pages are cut by `id` (keyset pagination), so entries arriving while an admin reads don't shift the next page.
 
 ## Changelog
+
+- **0.13.0** (23 Dec 2026, #119): helpful not-found.
+  - **New object:** ClosestPage.
+  - **New fields:** `closest` in the `POST /ask` response, in the stream's `done` event, and on stored answers.
+  - **Changed text:** a not-found answer now says what was searched and how to ask again, over several `sentence` events instead of one. The UI should still branch on `found`, never on the text.
 
 - **0.12.0** (23 Dec 2026, #118): follow-ups.
   - **New fields:** `searched_for` in the `POST /ask` response and on a conversation's messages.

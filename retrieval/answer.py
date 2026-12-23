@@ -131,6 +131,73 @@ class GroundingFlag:
 
 
 @dataclass(frozen=True)
+class ClosestPage:
+    """A page the search ranked highest for a question the documents don't answer (#119): shown as "closest",
+    never as a citation, because nothing on it was found to answer the question."""
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+
+
+CLOSEST = 3  # pages listed when the documents don't answer
+
+
+def closest_pages(hits, exclude=()):
+    """The top-ranked distinct pages, leaving out the pages of the source numbers in `exclude` (those a partial
+    answer cites): another passage from a cited page isn't a different place to look."""
+    out = []
+    seen = {(h.document_id, h.page_start, h.page_end) for n, h in enumerate(hits, 1) if n in exclude}
+    for h in hits:
+        key = (h.document_id, h.page_start, h.page_end)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(ClosestPage(h.document_id, h.title, h.page_start, h.page_end))
+        if len(out) == CLOSEST:
+            break
+    return tuple(out)
+
+
+_SEVERAL_POINTS = re.compile(r"\?.*\?|\b(?:and|also)\s+(?:what|how|who|when|whether|which|can|is|are|does|do|must)\b",
+                             re.IGNORECASE | re.DOTALL)
+_NAMES_A_SOURCE = re.compile(r"\b(?:act|section|sec\.|s\.|article|art\.|rule|order|code|regulation|clause|schedule|"
+                             r"v\.|vs\.?|case|judg(?:e)?ment|sanhita)\b|\d", re.IGNORECASE)
+
+
+def rephrasing_tips(question):
+    """One or two ways to ask again, from the question's shape alone: never a guess at the answer (#119)."""
+    tips = []
+    if _SEVERAL_POINTS.search(question):
+        tips.append("Ask about one point at a time.")
+    if not _NAMES_A_SOURCE.search(question):
+        tips.append("If you know which Act, section or judgment covers it, name it.")
+    if len(tips) < 2:
+        tips.append(f"{'Or try' if tips else 'Try'} the words a document would use for the key term.")
+    return tips
+
+
+def not_found_sentences(question, closest):
+    """The not-found reply, sentence by sentence: what was searched, where the closest pages are, how to ask
+    again (#119, decision 030). Fixed text and the user's own question: nothing here comes from the model."""
+    searched = " ".join(question.split())
+    sentences = [NOT_FOUND_MESSAGE, f"I searched for: \u201c{searched}\u201d"]
+    if closest:
+        sentences.append("The pages closest to it are listed below, but they don't answer it.")
+    return sentences + rephrasing_tips(question)
+
+
+def not_found_text(question, closest):
+    return " ".join(not_found_sentences(question, closest))
+
+
+def for_context(answer_text):
+    """An earlier answer as the rewrite and the router read it: a not-found answer is just its first sentence.
+    Its "searched for" line and tips (#119) would otherwise be read as part of the subject (decision 030)."""
+    return NOT_FOUND_MESSAGE if answer_text.startswith(NOT_FOUND_MESSAGE) else answer_text
+
+
+@dataclass(frozen=True)
 class Answer:
     text: str
     found: bool  # False when the sources don't answer the question
@@ -141,6 +208,7 @@ class Answer:
     removed_sentences: tuple[RemovedSentence, ...] = ()  # sentences removed for copying such a passage
     repeated_sentences: int = 0  # repeats of an earlier sentence, removed (a model stuck in a loop)
     grounding_flags: tuple[GroundingFlag, ...] = ()  # values the cited sources don't support; shown, not removed
+    closest: tuple[ClosestPage, ...] = ()  # not found: the top-ranked pages, marked "closest", never cited (#119)
 
     @property
     def cited(self):
@@ -314,7 +382,7 @@ def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K, va
     """Retrieve from the matter, ask the model, and return the checked answer."""
     hits = search(conn, embedder, question, matter_id, k=k)
     if not hits:
-        return Answer(NOT_FOUND_MESSAGE, False, [], [])
+        return Answer(not_found_text(question, ()), False, [], [])
     redacted = redactions(hits)
     for r in redacted:
         log.warning("Redacted text addressed to AI systems before it reached the model: matter %r, document %d "
@@ -330,6 +398,9 @@ def answer_question(conn, embedder, llm, model, question, matter_id, k=TOP_K, va
            if variant.repetition_penalty is not None else {}),
     )
     answer = parse_answer(completion.choices[0].message.content or "", hits, redacted)
+    if not answer.found and not answer.removed_sentences:  # not found, rather than withheld
+        closest = closest_pages(hits)
+        answer = replace(answer, text=not_found_text(question, closest), closest=closest)
     if answer.found:
         answer = replace(answer, grounding_flags=grounding_flags(answer.text, hits, question))
     for f in answer.grounding_flags:

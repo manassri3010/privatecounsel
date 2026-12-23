@@ -22,7 +22,8 @@ from dataclasses import dataclass
 
 from ingestion.instructions import words
 from retrieval import grounding
-from retrieval.answer import (CITATION, CITATION_VARIANT, MAX_ANSWER_TOKENS, NOT_FOUND_MESSAGE, NOT_FOUND_REPLY,
+from retrieval.answer import (CITATION, CITATION_VARIANT, MAX_ANSWER_TOKENS, NOT_FOUND_REPLY, ClosestPage,
+                              closest_pages, not_found_sentences,
                               NUMBER_RUN, WITHHELD_MESSAGE, Citation, RemovedSentence, SourceWarning, Variant,
                               _runs, build_messages, redactions, sentence_spans, source_text, source_warnings)
 
@@ -70,6 +71,7 @@ class Done:
     citations: list[Citation]  # every source the answer cites, in order of first appearance
     warnings: tuple[SourceWarning, ...]
     removed_citations: list[int]
+    closest: tuple[ClosestPage, ...] = ()  # not found or partial: top-ranked pages not cited (#119)
 
     @property
     def cited(self):
@@ -114,7 +116,7 @@ def stream_answer(llm, model, question, hits, matter_id, variant=Variant()) -> I
     """
     warnings = source_warnings(hits)
     if not hits:
-        yield Sentence(0, NOT_FOUND_MESSAGE, [], True)
+        yield from _not_found(question, ())
         yield Done(False, [], warnings, [])
         return
     redacted = redactions(hits)
@@ -202,6 +204,19 @@ def stream_answer(llm, model, question, hits, matter_id, variant=Variant()) -> I
     if found and stopped:
         log.warning("The model said NOT_FOUND after %s sentences: matter %r, a partial answer", sent, matter_id)
         yield Partial(sent)
-    if not found:
-        yield Sentence(0, WITHHELD_MESSAGE if removed else NOT_FOUND_MESSAGE, [], True)
-    yield Done(found, list(cited.values()) if found else [], warnings, list(dict.fromkeys(dropped_citations)))
+    closest = ()
+    if not found and removed:
+        yield Sentence(0, WITHHELD_MESSAGE, [], True)
+    elif not found:
+        closest = closest_pages(hits)
+        yield from _not_found(question, closest)
+    elif stopped:  # partial: the pages it might go on to, other than those already cited
+        closest = closest_pages(hits, exclude=set(cited))
+    yield Done(found, list(cited.values()) if found else [], warnings, list(dict.fromkeys(dropped_citations)),
+               closest)
+
+
+def _not_found(question, closest):
+    """The not-found reply as sentences: the first starts a line, the rest follow it (#119)."""
+    for i, text in enumerate(not_found_sentences(question, closest)):
+        yield Sentence(i, text, [], i == 0)

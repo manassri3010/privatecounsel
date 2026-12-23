@@ -161,6 +161,17 @@ function show(matter, data) {
     });
     result.append(list);
   }
+  if ((data.closest || []).length) {  // not citations: nothing on these pages answered the question (#119)
+    result.append(el("h2", {}, "Closest pages (they don't answer it)"));
+    const list = el("ul", { class: "sources" });
+    data.closest.forEach(c => {
+      const item = el("li");
+      item.append(document.createTextNode(`${c.title}, `));
+      item.append(el("a", { href: documentLink(matter, c), target: "_blank", rel: "noopener" }, pages(c)));
+      list.append(item);
+    });
+    result.append(list);
+  }
   result.append(el("p", { class: "meta" }, `Model: ${data.model}`));
 }
 

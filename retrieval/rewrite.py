@@ -16,6 +16,8 @@ import json
 import logging
 import re
 
+from retrieval.answer import for_context
+
 log = logging.getLogger(__name__)
 
 TURNS = 3  # earlier questions given to the model
@@ -66,7 +68,7 @@ def _turns(history):
     for question, answer in history[-TURNS:]:
         lines.append(f"Earlier question: {question}")
         if answer:
-            text = " ".join(CITATION_MARK.sub("", answer).split())
+            text = " ".join(CITATION_MARK.sub("", for_context(answer)).split())
             lines.append(f"Earlier answer: {text[:ANSWER_CHARS]}{'…' if len(text) > ANSWER_CHARS else ''}")
     return "\n".join(lines)
 

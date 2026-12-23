@@ -292,6 +292,14 @@ class Citation(BaseModel):
     page_end: int
 
 
+class ClosestPage(BaseModel):
+    """A page ranked closest to a question the documents don't answer (#119). Not a citation."""
+    document_id: int
+    title: str
+    page_start: int
+    page_end: int
+
+
 class SourceWarning(BaseModel):
     """A source the model read that contains text addressed to an AI system (possible prompt injection)."""
     number: int
@@ -341,6 +349,7 @@ class Message(BaseModel):
     warnings: list[SourceWarning]
     removed: list[RemovedSentence]
     flags: list[GroundingFlag]
+    closest: list[ClosestPage]  # assistant only: shown with a not-found or partial answer (#119)
     created_at: datetime
 
 
@@ -364,6 +373,7 @@ class AskResponse(BaseModel):
     warnings: list[SourceWarning]
     removed_sentences: list[RemovedSentence]
     grounding_flags: list[GroundingFlag]
+    closest: list[ClosestPage]  # not found: the top-ranked pages, shown as "closest", never as citations (#119)
     model: str
 
 
@@ -460,6 +470,7 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
                            for r in result.removed_sentences],
         grounding_flags=[GroundingFlag(sentence=f.sentence, value=f.value, reason=f.reason)
                          for f in result.grounding_flags],
+        closest=[ClosestPage(**vars(c)) for c in result.closest],
         model=settings.llm_model,
     )
 
@@ -510,7 +521,8 @@ def stored_answer(result):
         warnings=[SourceWarning(**vars(w)).model_dump() for w in result.warnings],
         removed=[RemovedSentence(number=r.number, document_id=r.document_id, title=r.title, page_start=r.page_start,
                                  page_end=r.page_end).model_dump() for r in result.removed_sentences],
-        flags=[{"sentence": f.sentence, "value": f.value, "reason": f.reason} for f in result.grounding_flags])
+        flags=[{"sentence": f.sentence, "value": f.value, "reason": f.reason} for f in result.grounding_flags],
+        closest=[ClosestPage(**vars(c)).model_dump() for c in result.closest])
 
 
 @app.get("/matters", response_model=list[Matter])
@@ -719,6 +731,7 @@ def stream_event(event):
             return "done", {"found": event.found, "cited": event.cited,
                             "citations": [Citation(**vars(c)).model_dump() for c in event.citations],
                             "warnings": [SourceWarning(**vars(w)).model_dump() for w in event.warnings],
+                            "closest": [ClosestPage(**vars(c)).model_dump() for c in event.closest],
                             "model": settings.llm_model}
     raise TypeError(f"not a stream event: {event!r}")
 
@@ -757,7 +770,7 @@ class SeenAnswer:
             text = text or NOT_FOUND_MESSAGE
         return conversations.Answer(text=text, found=self.done["found"], partial=self.partial,
                                     citations=self.done["citations"], warnings=self.done["warnings"],
-                                    removed=self.removed, flags=self.flags)
+                                    removed=self.removed, flags=self.flags, closest=self.done["closest"])
 
 
 @app.post("/ask/stream")
