@@ -89,6 +89,16 @@ python -m uvicorn app.main:app --app-dir api --port 8080   # "python -m" puts in
 
 Set `DEV_INSECURE_COOKIES=1` in `.env` for local development. The login cookie is `Secure`, which some browsers (Safari) won't send over plain `http://localhost`. In dev mode, logins are accepted only from this machine. Create a user with `python -m app.admin create-user` (above), then log in on the page.
 
+**The new web UI (#87, in progress)** is a React app in `web/`. It needs Node 24 (`web/.nvmrc`). Run it next to the API:
+
+```bash
+cd web && npm ci
+npm run dev                 # http://localhost:5173/app/ : reloads on save, passes API calls to :8080
+npm test && npm run lint    # Vitest, ESLint; npm run build writes web/dist, which the API serves at /app/
+```
+
+The design it follows is in [`docs/design/`](docs/design/).
+
 Once the corpus is ingested (see below), open <http://localhost:8080> to ask questions in the browser (citations open the PDF at the cited page), or call the API:
 
 ```bash
@@ -167,6 +177,7 @@ It scores intent accuracy, follow-up correctness, "not found" honesty, answers a
 | Folder | What's inside |
 | --- | --- |
 | `api/` | FastAPI service: query pipeline, auth, citations |
+| `web/` | React + Vite UI, served by the API at `/app/` |
 | `ingestion/` | Parsing, OCR, chunking, embedding; database migrations |
 | `retrieval/` | Search over stored chunks, filtered by matter |
 | `corpus/` | List of public test documents and the script that downloads them |

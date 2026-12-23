@@ -1,0 +1,64 @@
+/* Design tokens from docs/design (Manas, 23 Dec 2026). Every colour and size the UI uses is named here once. */
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-ext-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-ext-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-ext-600.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-ext-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/space-grotesk/latin-ext-700.css";
+
+:root {
+  --page: #c4b99c;
+  --frame: #151514;
+  --sidebar: #232321;
+  --panel: #efeadf;
+  --card: #faf7f0;
+  --accent: #f26b1d;
+  --accent-soft: #f47a35;
+  --accent-nav-bg: #3a2618;
+  --link: #a8410c;
+  --link-hover: #7d2f07;
+
+  --text: #1d1b17;
+  --text-label: #4a4438;
+  --text-note: #5c5446;
+  --text-muted: #6e6656;
+  --text-on-dark: #f0ebe0;
+  --text-on-dark-muted: #b9b3a6;
+
+  --line: #ddd6c6;
+  --input-border: #d3cab8;
+  --note-bg: #f3ecdc;
+  --warning: #8a6d1f;
+  --danger: #b3261e;
+  --danger-bg: #f8e1dc;
+  --online: #4fbf6b;
+
+  --font-ui: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Space Grotesk", sans-serif;
+
+  --radius-frame: 22px;
+  --radius-panel: 14px;
+  --radius-control: 9px;
+  --radius-note: 8px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { color: var(--link-hover); }
+button, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app-error, .app-placeholder { max-width: 520px; margin: 15vh auto; padding: 28px; background: var(--panel);
+  border-radius: var(--radius-panel); }
+.app-placeholder .logo { color: var(--text); }

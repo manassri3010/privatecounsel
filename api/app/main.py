@@ -15,7 +15,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from openai import OpenAI
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
@@ -33,6 +33,7 @@ from .auth import ApiError
 from .config import settings
 
 STATIC = Path(__file__).with_name("static")
+ROOT = Path(__file__).resolve().parents[2]
 # Redactions and removed sentences (retrieval/answer.py) are logged as warnings, with the time, for review.
 logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -510,6 +511,38 @@ def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embed
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
+
+
+def web_dist() -> Path:
+    path = Path(settings.web_dist)
+    return path if path.is_absolute() else ROOT / path
+
+
+@app.get("/app", include_in_schema=False)
+def web_app_root() -> RedirectResponse:
+    return RedirectResponse("/app/", status_code=308)
+
+
+@app.get("/app/{path:path}", include_in_schema=False)
+def web_app(path: str) -> FileResponse:
+    """The React UI (#87, decision 024): a built file if one matches, else index.html for the UI's own routes.
+
+    No login here: the files hold no data, and the UI asks GET /me before showing anything. Under /app/ so the
+    UI's routes, such as /app/matters, never meet an API path.
+    """
+    dist = web_dist().resolve()
+    if path:
+        file = (dist / path).resolve()
+        if file.is_relative_to(dist) and file.is_file():
+            # Vite puts a hash of the content in every name under assets/, so those never change
+            cache = "public, max-age=31536000, immutable" if file.parent == dist / "assets" else "no-cache"
+            return FileResponse(file, headers={"Cache-Control": cache})
+        if path.startswith("assets/"):  # a missing script or font is a 404, not the page
+            raise ApiError(404, "not_found", "Not found")
+    index = dist / "index.html"
+    if not index.is_file():
+        raise ApiError(503, "unavailable", "The web UI hasn't been built. Run npm ci && npm run build in web/.")
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/matters/{matter_id}/documents/{document_id}/file")

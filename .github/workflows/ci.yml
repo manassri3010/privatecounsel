@@ -30,6 +30,26 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q -rs   # -rs lists skipped tests, so a silently skipped OCR test shows up
+  # The React UI (#87): lint, type-check, test and build, then check the build asks for nothing outside the server.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # Fonts and scripts are self-hosted: the UI must work on a server with no internet (#87)
+      - run: "! grep -rlE 'https?://(fonts\\.googleapis|fonts\\.gstatic|cdn\\.|unpkg)' dist"
   # Backs up a real compose stack, deletes it, and restores into a fresh one (#94). Docker only, no GPU.
   backup-restore:
     runs-on: ubuntu-latest
