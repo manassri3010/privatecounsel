@@ -54,6 +54,16 @@ class Flag:
     reason: str
 
 
+PARTIAL_MESSAGE = "The documents in this matter only partly answer this question."
+
+
+@dataclass(frozen=True)
+class Partial:
+    """The model said NOT_FOUND after some sentences: what was sent stands, but the rest isn't answered."""
+    sentences_sent: int
+    message: str = PARTIAL_MESSAGE
+
+
 @dataclass(frozen=True)
 class Done:
     found: bool
@@ -97,7 +107,8 @@ class SentenceBuffer:
 
 
 def stream_answer(llm, model, question, hits, matter_id, variant=Variant()) -> Iterator[object]:
-    """Yields Sentence, Flag and RemovedSentence events as the model writes, then one Done.
+    """Yields Sentence, Flag and RemovedSentence events as the model writes, then a Partial if the model
+    stopped with NOT_FOUND after some sentences, then one Done.
 
     `hits` are the sources from search (retrieval.search), already restricted to the matter.
     """
@@ -188,6 +199,9 @@ def stream_answer(llm, model, question, hits, matter_id, variant=Variant()) -> I
         close()  # stop generating: a stopped answer doesn't need the rest
 
     found = sent > 0
+    if found and stopped:
+        log.warning("The model said NOT_FOUND after %s sentences: matter %r, a partial answer", sent, matter_id)
+        yield Partial(sent)
     if not found:
         yield Sentence(0, WITHHELD_MESSAGE if removed else NOT_FOUND_MESSAGE, [], True)
     yield Done(found, list(cited.values()) if found else [], warnings, list(dict.fromkeys(dropped_citations)))

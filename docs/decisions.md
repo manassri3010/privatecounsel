@@ -403,7 +403,7 @@ Set 22 Dec 2026 (#80).
   - **Streaming tokens and checking only at the end:** this breaks the guarantee agreed for v1.0.
   - **Checking by clause or by a fixed number of words:** the checks are defined on sentences, and the whole-answer path uses sentences. Two definitions would drift apart.
   - **WebSockets:** see above.
-- **One difference from `POST /ask`:** if the model writes `NOT_FOUND` after some sentences, the stream stops there, and the sentences already sent stand. `POST /ask` sees the whole reply and answers "not found".
+- **One difference from `POST /ask`:** if the model writes `NOT_FOUND` after some sentences, the stream stops there, and the sentences already sent stand. A `partial` event then tells the UI that the documents only partly answer the question (added 23 Dec, at Manas's request). `POST /ask` sees the whole reply and answers "not found".
 
 ## 022: Audit entries kept for a year by default; backups always encrypted
 - **What:**
