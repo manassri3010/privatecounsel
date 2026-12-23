@@ -134,6 +134,15 @@ def check_dev_mode(request: Request):
                        "DEV_INSECURE_COOKIES is on, so logins are accepted only from this machine.")
 
 
+def require_member(conn, session, matter_id):
+    """404, not 403, unless the user is a member of the matter (#81): a matter's ID is itself private, so
+    a matter that exists and one that doesn't get the same answer. Admins are no exception: an admin adds
+    themselves to a matter (python -m app.admin add-member) to see it."""
+    if conn.execute("SELECT 1 FROM matter_members WHERE user_id = %s AND matter_id = %s",
+                    (session.user_id, matter_id)).fetchone() is None:
+        raise ApiError(404, "not_found", "Matter not found")
+
+
 def require_session(request: Request, conn):
     """The logged-in session, with the CSRF header checked on state-changing requests."""
     token = request.cookies.get(cookie_name())

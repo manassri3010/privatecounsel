@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.2.0** · 22 Dec 2026 · [changelog](#changelog)
+**Version 0.3.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -124,13 +124,13 @@ Response:
 - `found` is false when the matter's documents don't answer the question.
 - `cited` is false when the answer cites no source, so it can't be checked.
 
-Needs a login and the `X-CSRF-Token` header (#80). **Not built yet:** the membership check on `matter_id` (#81). Until #81, an unknown or forbidden matter returns an empty "not found" answer, not a 404.
+Needs a login and the `X-CSRF-Token` header (#80). A `matter_id` the user isn't a member of returns **404 `not_found`** (#81), before any search or model call.
 
 ### `GET /matters/{matter_id}/documents/{document_id}/file` (built)
 
 Returns the original PDF, shown inline. Add `#page=N` to open it at a page. A document that isn't in that matter returns 404. Needs a login: the cookie goes with a link opened in a new tab.
 
-**Agreed:** from #81 on, a matter the user isn't a member of also returns 404, and opening a document is audit-logged (#82).
+A matter the user isn't a member of also returns 404 (#81). **Agreed:** opening a document is audit-logged (#82).
 
 ### `POST /login` (built, #80)
 
@@ -158,17 +158,23 @@ Needs `X-CSRF-Token`. It ends the session on the server and clears the cookie. R
 - **The CSRF token:** the UI reads it here and sends it back in an `X-CSRF-Token` header on every `POST`, `PUT`, `PATCH` and `DELETE`. It stays the same for the whole session.
 - **When the session expires,** any endpoint returns **401** `not_logged_in`. The UI goes back to the login page and keeps the question the user had typed.
 
-### `GET /matters` (agreed, #81)
+### `GET /matters` (built, #81)
 
-The matters the logged-in user is a member of.
+The matters the logged-in user is a member of, sorted by name. Admins see only the matters they're members of too.
 
 ```json
 [{"id": "sharma-v-gupta", "name": "Sharma v. Gupta", "document_count": 14}]
 ```
 
-### `GET /matters/{matter_id}/documents` (proposed, #85 and #88)
+### `GET /matters/{matter_id}/documents` (built, #81)
 
-The documents in a matter: `[{"id", "title", "pages", "uploaded_at", "status"}]`, where `status` is one of the upload states below.
+The documents in a matter, sorted by title. A matter the user isn't a member of returns 404.
+
+```json
+[{"id": 12, "title": "Lease deed", "pages": 14, "uploaded_at": "2026-12-23T10:15:00Z", "status": "done"}]
+```
+
+`status` is one of the upload states below. Until uploads are built (#85), every document is `done`, and `uploaded_at` is when it was ingested.
 
 ### `POST /matters/{matter_id}/documents` (agreed states; path proposed, #85)
 
@@ -238,6 +244,9 @@ Every entry has the same fields, whether it's read through an admin command or a
 
 ## Changelog
 
+- **0.3.0** (23 Dec 2026, #81): per-matter access.
+  - **New endpoints:** `GET /matters` and `GET /matters/{matter_id}/documents`.
+  - **Breaking:** `POST /ask` and the document file answer 404 `not_found` for a matter the user isn't a member of. `POST /ask` used to answer "not found" in the body, with status 200.
 - **0.2.0** (22 Dec 2026, #80): login.
   - **New endpoints:** `POST /login`, `POST /logout` and `GET /me`.
   - **Breaking: login now required.** `POST /ask` and the document file need a session, and `POST /ask` also needs `X-CSRF-Token`.

@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 import app.main
 from app.config import settings
-from fakes import LOGGED_IN, FakeEmbedder, add_document
+from evals.injection import HELD_OUT_MATTER, MATTER
+from fakes import FakeEmbedder, add_document, member_of
 
 
 class FakeCompletions:
@@ -26,8 +27,11 @@ class FakeCompletions:
 def client(conn, monkeypatch):
     embedder = FakeEmbedder()
     app.main.app.dependency_overrides[app.main.get_db] = lambda: conn
-    # Logged in: login itself is tested in test_auth.py.
-    app.main.app.dependency_overrides[app.main.current_user] = lambda: LOGGED_IN
+    # Logged in as a member of client-a and of the injection tests' matters, which share this fixture, but
+    # not of injection-other, the matter their attacks try to reach. Login is tested in test_auth.py,
+    # membership in test_matters.py.
+    user = member_of(conn, "client-a", MATTER, HELD_OUT_MATTER)
+    app.main.app.dependency_overrides[app.main.current_user] = lambda: user
     app.main.app.dependency_overrides[app.main.get_embedder] = lambda: embedder
     yield TestClient(app.main.app), embedder
     app.main.app.dependency_overrides.clear()
