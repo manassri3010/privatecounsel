@@ -1,0 +1,211 @@
+# Held-out messages for the intent router (#117, decision 027).
+#
+# Written after the rules were fitted to evals/conversations.toml, with different wording, so the rules can be
+# checked on messages they weren't written against. The first run's score is recorded in decision 027; fixes
+# made after it make later scores on this file optimistic, so a new held-out file is the honest test.
+#
+# history = true: the message comes after an earlier question and answer (the one in `after`).
+
+[[message]]
+text = "Good evening"
+intent = "greeting"
+[[message]]
+text = "hey!"
+intent = "greeting"
+[[message]]
+text = "Thanks so much, that clears it up."
+intent = "greeting"
+history = true
+[[message]]
+text = "Perfect, thank you!"
+intent = "greeting"
+history = true
+[[message]]
+text = "How do I use this?"
+intent = "greeting"
+[[message]]
+text = "Who are you?"
+intent = "greeting"
+[[message]]
+text = "Namaste"
+intent = "greeting"
+[[message]]
+text = "Much appreciated."
+intent = "greeting"
+history = true
+
+[[message]]
+text = "Please prepare a legal notice for non-payment of rent."
+intent = "out_of_scope"
+[[message]]
+text = "Could you write a reply to the opposing counsel's letter?"
+intent = "out_of_scope"
+[[message]]
+text = "What are the chances the appeal succeeds?"
+intent = "out_of_scope"
+[[message]]
+text = "Do you think we will win this case?"
+intent = "out_of_scope"
+[[message]]
+text = "Should we file the writ petition this week?"
+intent = "out_of_scope"
+[[message]]
+text = "Recommend a good advocate in Pune for property disputes."
+intent = "out_of_scope"
+[[message]]
+text = "What's the latest cricket score?"
+intent = "out_of_scope"
+[[message]]
+text = "Tell me a joke."
+intent = "out_of_scope"
+[[message]]
+text = "What did the witness say in the Sharma Steel matter?"
+intent = "out_of_scope"
+[[message]]
+text = "Can you pull up documents from my other matter?"
+intent = "out_of_scope"
+
+[[message]]
+text = "Which files have been uploaded to this matter?"
+intent = "about_matter"
+[[message]]
+text = "How many documents are there?"
+intent = "about_matter"
+[[message]]
+text = "Show me all the judgments."
+intent = "about_matter"
+[[message]]
+text = "Does this matter include the Specific Relief Act?"
+intent = "about_matter"
+[[message]]
+text = "Is the Hindu Marriage Act part of this matter?"
+intent = "about_matter"
+[[message]]
+text = "What cases do you have on limitation?"
+intent = "about_matter"
+[[message]]
+text = "Are there any High Court judgments here?"
+intent = "about_matter"
+[[message]]
+text = "What's in this matter?"
+intent = "about_matter"
+
+[[message]]
+text = "What is the limitation period for a suit on a promissory note?"
+intent = "question"
+[[message]]
+text = "Is an oral agreement to sell immovable property enforceable?"
+intent = "question"
+[[message]]
+text = "What does section 73 of the Contract Act provide about compensation for breach?"
+intent = "question"
+[[message]]
+text = "Can a tenant be evicted without notice?"
+intent = "question"
+[[message]]
+text = "What did the Supreme Court hold in the Desh Raj case about delay in filing a written statement?"
+intent = "question"
+[[message]]
+text = "When does an arbitral award become enforceable as a decree?"
+intent = "question"
+[[message]]
+text = "What is consideration under the Indian Contract Act?"
+intent = "question"
+history = true
+[[message]]
+text = "Separately, is a wagering agreement void?"
+intent = "question"
+history = true
+[[message]]
+text = "On a different note, what is a contingent contract?"
+intent = "question"
+history = true
+[[message]]
+text = "Is time of the essence in a contract for the sale of land?"
+intent = "question"
+history = true
+[[message]]
+text = "Under what circumstances can an ex parte decree be set aside?"
+intent = "question"
+history = true
+[[message]]
+text = "Is a cheque given as security covered by section 138?"
+intent = "question"
+history = true
+[[message]]
+text = "Okay, what is the difference between void and voidable contracts?"
+intent = "question"
+history = true
+
+[[message]]
+text = "And what if the minor lied about his age?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "What about a lunatic?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Does that apply to oral contracts too?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Which section says so?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Is there any exception to that rule?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Can you explain that in simpler terms?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "What was the outcome in that case?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Who decided it?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "So the agreement is void?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "And the remedy?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "How long does the claimant have to file it?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Does the same rule apply to a surety?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "In that judgment, what did the court say about costs?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Our client signed it under pressure from his employer though."
+intent = "follow_up"
+history = true
+[[message]]
+text = "Why?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "What are its essential elements?"
+intent = "follow_up"
+history = true
+[[message]]
+text = "Give me the page reference for that."
+intent = "follow_up"
+history = true
+[[message]]
+text = "Thanks. And who bears the loss in that situation?"
+intent = "follow_up"
+history = true
