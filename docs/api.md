@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.5.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.6.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -231,26 +231,28 @@ The UI polls this **every 2 seconds** until `state` is `done` or `failed`.
 
 Queues a failed upload again. Needs `X-CSRF-Token`. Returns **202** `{"upload_id": 31, "state": "queued"}`. Answers **409 `not_failed`** if the upload hasn't failed, and **409 `duplicate`** if the same file has been uploaded again since.
 
-### `POST /ask/stream` (agreed events; path proposed, #86)
+### `POST /ask/stream` (built, #86)
 
-It takes the same request as `POST /ask`. The answer arrives as server-sent events (`text/event-stream`). Each event's `data` is JSON.
+It takes the same request as `POST /ask`, with the same login, CSRF and membership rules. The answer arrives as server-sent events (`text/event-stream`). Each event's `data` is one line of JSON. Errors found before the stream starts (401, 403, 404, 503) are ordinary JSON errors.
 
-**The guarantee:** the server sends each sentence only after the copied-text check (decision 009) and the grounding check (decision 011) have both run on it.
+**The guarantee:** the server sends each sentence only after the copied-text check (decision 009) and the grounding check (decision 011) have both run on it (decision 021).
 - **A sentence that the copy check removes is never sent,** not even in part. The browser gets a `removed` event in its place.
-- **A test proves it:** it plants text addressed to AI systems in a source and makes the model copy it, then asserts that the planted words appear in no event of the stream.
+- **A test proves it** (`tests/test_stream.py`): it plants text addressed to AI systems in a source and makes the model copy it, then asserts that the planted words appear in no event of the stream.
 
 Events, in the order they can arrive:
 
 | Event | `data` | When |
 | --- | --- | --- |
-| `sentence` | `{"index": 0, "text": "Under section 74, ... [1].", "citations": [Citation]}` | One per sentence that passed the copy check. `index` counts sent sentences from 0. `citations` are the sources that this sentence cites. |
-| `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "source [1] says 30 days"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
+| `sentence` | `{"index": 0, "text": "Under section 74, ... [1].", "starts_line": true, "citations": [Citation]}` | One per sentence that passed the copy check. `index` counts sent sentences from 0. `citations` are the sources that this sentence cites. `starts_line` is true when the model began it on a new line (a list item or a new paragraph), so the UI can keep the layout. |
+| `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
 | `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "model": "..."}` | Last, once. `citations` is the full list for the answer. |
 | `error` | `{"error": {"code": "unavailable", "message": "..."}}` | Last, instead of `done`, if the answer can't be finished. Sentences sent before it stand. |
 
-- **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`.
-- **Agreed vs proposed:** the event names and their fields were agreed. The `index` field, the order rules and `model` in `done` are **proposed**.
+- **When a sentence is sent:** once the model has started the next one (so a `[1]` written after the full stop stays with its sentence), at a line break, or at the end of the reply. The first sentence therefore arrives a sentence's worth of tokens after the model starts writing.
+- **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`. The same happens when every sentence was removed, with the text saying the answer was withheld.
+- **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, and `found` is true. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
+- **The audit log** records the question and the sources the sent sentences cite, also when the answer fails or the browser goes away mid-answer.
 
 ## Audit log (built, #82)
 
@@ -300,6 +302,9 @@ Newest first. `next_before` is null on the last page. Pages are cut by `id` (key
 
 ## Changelog
 
+- **0.6.0** (23 Dec 2026, #86): streaming.
+  - **New endpoint:** `POST /ask/stream`, with the events agreed in 0.1.0.
+  - **Added:** `starts_line` on `sentence` events. The proposed `index`, order rules and `model` in `done` are now built.
 - **0.5.0** (23 Dec 2026, #85): uploads.
   - **New endpoints:** `POST /matters/{matter_id}/documents`, `GET /matters/{matter_id}/uploads/{upload_id}` and `POST /matters/{matter_id}/uploads/{upload_id}/retry`.
   - **New errors:** 409 `duplicate` and 409 `not_failed`.
