@@ -81,11 +81,7 @@ async def lifespan(app):
     migrate_on_start(settings.database_url or None)
     pool = open_pool(settings.database_url or None)
     if settings.upload_worker:
-        with pool.connection() as conn:
-            if requeued := uploads.recover(conn):
-                log.warning("Queued %s unfinished uploads again", requeued)
-        worker = uploads.Worker(pool, get_embedder)
-        worker.start()
+        worker = uploads.start(pool, get_embedder)
     if settings.audit_retention_days > 0:
         housekeeping = maintenance.Maintenance(pool)
         housekeeping.start()

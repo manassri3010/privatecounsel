@@ -213,6 +213,7 @@ The UI polls this **every 2 seconds** until `state` is `done` or `failed`.
 - **`state`** moves through `queued` → `parsing` → `ocr` → `embedding`, and ends at either `done` or `failed`.
   - A document whose pages all have text skips `ocr`.
   - Once a page has needed OCR, the state stays `ocr` until embedding, even for later text pages.
+  - **If the API restarts mid-way,** the upload goes back to `queued`, with `pages_done` at 0, and is finished after the restart. After 3 such interruptions it's `failed` instead, with an `error` saying so. A retry starts the count again.
 - **`pages_done`** of **`pages_total`** pages have been read. `pages_total` is null until the file is opened.
 - **`error`** is a message for people, set only when the state is `failed`. The details go to the server log.
 - **`flagged_pages`** lists pages for someone to check, once the state is `done`:
