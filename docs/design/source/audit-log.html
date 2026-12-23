@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PrivateCounsel audit log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#c4b99c}
+a{color:#a8410c;text-decoration:none}a:hover{color:#7d2f07}
+.nav a{color:#b9b3a6}.nav a:hover{color:#fff}
+button{font:inherit;cursor:pointer}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:12.5px}
+.t thead th{text-align:left;font-weight:600;font-size:11px;color:#6e6656;padding:10px 14px;border-bottom:1px solid #ddd6c6;background:#e8e2d4}
+.t tbody th{font-weight:500;color:#1d1b17;background:transparent}
+.t td{padding:12px 14px;border-bottom:1px solid #e3dccd;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 32px; background: #c4b99c; font-family: 'IBM Plex Mono', ui-monospace, monospace; color: #1d1b17; font-size: 14px">
+<div style="max-width: 1376px; margin: 0 auto; background: #151514; border-radius: 22px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; min-height: 820px; box-sizing: border-box">
+<nav class="nav" aria-label="Main" style="flex: 1 1 200px; max-width: 220px; background: #232321; border-radius: 14px; padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 26px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f0ebe0" stroke-width="2" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; color: #f0ebe0; letter-spacing: 0.02em">PrivateCounsel</span>
+</div>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+<a href="Matters.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Matters</a>
+<a href="Documents.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Documents</a>
+<a href="AuditLog.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px; background: #3a2618; color: #f47a35">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Audit log</a>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+<div style="flex-grow: 1; min-height: 40px"></div>
+<a href="#" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; font-size: 13px">
+<span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #f47a35; color: #151514; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center">MS</span>Manas S.</a>
+<div style="margin: 14px 8px 0; padding: 14px 12px; border: 1px solid #3a3936; border-radius: 10px; font-size: 11px; color: #b9b3a6; line-height: 1.6">
+<div style="display: flex; align-items: center; gap: 8px; color: #e9e4d8"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #4fbf6b"></span>Private server online</div>
+<div>Qwen3-8B · runs on your hardware</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; background: #efeadf; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid #ddd6c6; flex-wrap: wrap">
+<div style="flex-grow: 1"><h1 style="margin: 0; font-size: 18px; font-weight: 600">Audit log</h1><div style="font-size: 12px; color: #6e6656; margin-top: 2px">Every question, document opened, sign-in and access change. Admins only.</div></div>
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 13px; background: #faf7f0; color: #1d1b17; border: 1px solid #ddd6c6">Export CSV</button>
+</header>
+<form onSubmit="{{ noSubmit }}" style="display: flex; gap: 10px; padding: 14px 22px; border-bottom: 1px solid #ddd6c6; flex-wrap: wrap; align-items: flex-end; font-size: 11px; color: #6e6656">
+<label style="display: flex; flex-direction: column; gap: 5px">Person<select style="height: 36px; padding: 0 12px; background: #faf7f0; border: 1px solid #ddd6c6; border-radius: 8px; font: inherit; font-size: 12.5px; color: #1d1b17"><option>Everyone</option><option>Manas S.</option><option>A. Iyer</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 5px">Matter<select style="height: 36px; padding: 0 12px; background: #faf7f0; border: 1px solid #ddd6c6; border-radius: 8px; font: inherit; font-size: 12.5px; color: #1d1b17"><option>All matters</option><option>Mehta Traders</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 5px">Action<select style="height: 36px; padding: 0 12px; background: #faf7f0; border: 1px solid #ddd6c6; border-radius: 8px; font: inherit; font-size: 12.5px; color: #1d1b17"><option>All actions</option><option>Questions</option><option>Documents opened</option><option>Sign-ins</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 5px">From<input type="date" value="2026-12-16" style="height: 36px; padding: 0 12px; background: #faf7f0; border: 1px solid #ddd6c6; border-radius: 8px; font: inherit; font-size: 12.5px; color: #1d1b17"></label>
+<label style="display: flex; flex-direction: column; gap: 5px">To<input type="date" value="2026-12-23" style="height: 36px; padding: 0 12px; background: #faf7f0; border: 1px solid #ddd6c6; border-radius: 8px; font: inherit; font-size: 12.5px; color: #1d1b17"></label>
+<button type="submit" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 13px; background: #f26b1d; color: #fff; border: none">Apply</button>
+</form>
+<div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #faf7f0; border: 1px solid #e3dccd; border-radius: 12px; overflow-x: auto">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width: 14%">When</th>
+<th scope="col" style="width: 11%">Person</th>
+<th scope="col" style="width: 17%">Action</th>
+<th scope="col" style="width: 16%">Matter</th>
+<th scope="col" style="width: 42%">Detail</th>
+</tr></thead>
+<tbody>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 14:32</td>
+<td>Manas S.</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #fff3ea; color: #a8410c; font-size: 11.5px; white-space: nowrap">Asked a question</span></td>
+<td>Mehta Traders</td>
+<td style="color: #3d382f; line-height: 1.5">Can the licensee end the agreement early? · cited pp. 4, 5, 6</td>
+</tr>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 14:30</td>
+<td>Manas S.</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #e8eef8; color: #2f4f86; font-size: 11.5px; white-space: nowrap">Opened document</span></td>
+<td>Mehta Traders</td>
+<td style="color: #3d382f; line-height: 1.5">Leave and Licence Agreement, p. 4</td>
+</tr>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 14:12</td>
+<td>A. Iyer</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #e3f1e6; color: #256b37; font-size: 11.5px; white-space: nowrap">Uploaded document</span></td>
+<td>Mehta Traders</td>
+<td style="color: #3d382f; line-height: 1.5">Rent receipts 2025 (14 pages)</td>
+</tr>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 13:58</td>
+<td>Manas S.</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #ece6f6; color: #4b3a7a; font-size: 11.5px; white-space: nowrap">Added member</span></td>
+<td>Rao Constructions</td>
+<td style="color: #3d382f; line-height: 1.5">P. Kulkarni as associate</td>
+</tr>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 11:04</td>
+<td>unknown</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #f8e1dc; color: #93301d; font-size: 11.5px; white-space: nowrap">Failed sign-in</span></td>
+<td>—</td>
+<td style="color: #3d382f; line-height: 1.5">a.iyer@firm.local · 3 attempts, then locked for 15 min</td>
+</tr>
+<tr>
+<td style="white-space: nowrap; color: #5c5446">23 Dec, 10:47</td>
+<td>A. Iyer</td>
+<td><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #ebe7de; color: #4a4438; font-size: 11.5px; white-space: nowrap">Signed in</span></td>
+<td>—</td>
+<td style="color: #3d382f; line-height: 1.5">Office network</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: #5c5446">
+<span>Entries can't be edited or deleted. They're kept for 365 days, then removed automatically.</span>
+<span style="display: flex; gap: 8px"><button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 13px; background: #faf7f0; color: #1d1b17; border: 1px solid #ddd6c6; height: 32px">Previous</button><button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 13px; background: #faf7f0; color: #1d1b17; border: 1px solid #ddd6c6; height: 32px">Next</button></span>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { noSubmit: (e) => { if (e && e.preventDefault) e.preventDefault(); } };
+}
+}
+</script>
+</body>
+</html>
