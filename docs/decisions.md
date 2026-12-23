@@ -613,3 +613,36 @@ Set 22 Dec 2026 (#80).
     - **The intent rules were overfitted to the dev set:** 98% there, 86% on unseen wording. That's below the 90% target, and the held-out number is the one to quote. It's 4 wrong turns of 29.
     - **Not read:** which turns were wrong. A rule change made to fix them would be judged on this same set, so they stay unread. The next rule change will be made on the dev set or from general principles, and judged here.
     - **Wrongly refused 41% and question correct 36%** are 3B answering weaknesses on fewer than 20 answerable turns. Read them with the noise above in mind.
+
+## 030: A helpful not-found answer, written without the model: what was searched, the closest pages, how to ask again
+- **What** (#119): when the documents don't answer, the reply now says, in order:
+  - the not-found sentence, unchanged;
+  - "I searched for: …", the question as searched (a follow-up's rewrite, decision 028);
+  - a line saying the closest pages are listed below;
+  - one or two tips for asking again.
+
+  Up to three top-ranked pages come in a new `closest` field, a ClosestPage list that is never `citations`. A partial answer lists the top-ranked pages it didn't cite. A withheld answer lists none. They're stored with the answer (migration 010) and shown in the export under "Closest pages (these don't answer the question)". `docs/api.md` 0.13.0.
+- **Why:**
+  - **Nothing from the model:** the issue says the reply must never guess. A model asked to "suggest a rephrasing" tends to answer the question inside the suggestion. Fixed sentences, the user's own question and the search ranking can't state a fact about the law.
+  - **The tips are chosen by rules,** from the question's shape. Several questions in one: "Ask about one point at a time". No Act, section, judgment or number named: "If you know which Act, section or judgment covers it, name it". Otherwise: "Try the words a document would use for the key term". A test checks that no digits appear in the reply.
+  - **"Closest", not citations:** a citation says "this page supports this sentence". These pages only came top in search, and nothing on them was found to answer the question. They get their own field and their own label, so the UI can't show them as sources.
+  - **Top three distinct pages, by search rank:** the same order the model saw them in. A partial answer leaves out the pages it cited, including other passages from those pages: those aren't new places to look. That rule was added after a test found the cited page listed again as "closest".
+  - **"Searched for" shows the question actually searched:** after #118 it can differ from what was typed, and a wrong rewrite is a common reason for "not found".
+  - **The UI branches on `found`, not the text:** the text now differs between answers, so the first sentence stays the fixed not-found message.
+- **Measured:** the found or not-found decision isn't touched (the model's prompt and the parsing are unchanged), so not-found honesty can only move by run-to-run noise. Held-out run (decision 029), against decision 029's reference run: two runs; only the totals were read.
+
+    | Metric | Reference (029) | Run 1 | Run 2, merged | Target |
+    | --- | ---: | ---: | ---: | --- |
+    | not-found honesty | 100% | 100% | 100% | ≥ 90% |
+    | wrongly refused | 41% | 47% | 41% | ≤ 10% |
+    | follow-up correct | 50% | 33% | 50% | ≥ 70% |
+    | follow-up retrieval@5 | 83% | 67% | 83% | |
+    | intent accuracy | 86% | 86% | 86% | ≥ 90% |
+
+    - **Run 1 found an interaction:** follow-up retrieval fell although this PR doesn't touch retrieval. The cause was found in the code, not by reading held-out turns. The follow-up rewrite (decision 028) and the intent model read the earlier answer's text, and an earlier not-found answer now carries "I searched for: …" and the tips. That text was being read as part of the subject.
+    - **The fix:** an earlier not-found answer reaches them as its first sentence only (`answer.for_context`), with a test.
+    - **Run 2 matches the reference on every metric,** so nothing is lost.
+- **Rejected:**
+  - **A model-written "did you mean":** it can guess the answer. See above.
+  - **Showing the closest passages' text:** a passage taken out of context reads like an answer. A link to the page lets the lawyer read it in place.
+  - **Lowering the bar for "found" so more questions get some answer:** that's #120's prompt work, which is measured against not-found honesty.

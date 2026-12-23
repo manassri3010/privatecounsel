@@ -61,6 +61,7 @@ class Answer:
     warnings: list = field(default_factory=list)
     removed: list = field(default_factory=list)
     flags: list = field(default_factory=list)  # [{sentence, value, reason}], as GroundingFlag
+    closest: list = field(default_factory=list)  # [ClosestPage]: not found or partial, never citations (#119)
 
 
 def add_question(conn, conversation_id, question, intent=None, searched_for=None):
@@ -74,10 +75,10 @@ def add_question(conn, conversation_id, question, intent=None, searched_for=None
 def add_answer(conn, conversation_id, answer: Answer):
     conn.execute(
         """INSERT INTO messages (conversation_id, role, text, found, partial, failed, citations, warnings, removed,
-                                 flags)
-           VALUES (%s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                 flags, closest)
+           VALUES (%s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (conversation_id, answer.text, answer.found, answer.partial, answer.failed, Jsonb(answer.citations),
-         Jsonb(answer.warnings), Jsonb(answer.removed), Jsonb(answer.flags)))
+         Jsonb(answer.warnings), Jsonb(answer.removed), Jsonb(answer.flags), Jsonb(answer.closest)))
     conn.execute("UPDATE conversations SET last_active_at = now() WHERE id = %s", (conversation_id,))
 
 
@@ -121,10 +122,10 @@ def read(conn, user_id, matter_id, conversation_id):
         raise _not_found()
     messages = conn.execute(
         """SELECT id, role, text, intent, searched_for, found, partial, failed, citations, warnings, removed, flags,
-                  created_at
+                  closest, created_at
            FROM messages WHERE conversation_id = %s ORDER BY id""", (conversation_id,)).fetchall()
-    keys = ("id", "role", "text", "intent", "searched_for", "found", "partial", "failed", "citations", "warnings", "removed", "flags",
-            "created_at")
+    keys = ("id", "role", "text", "intent", "searched_for", "found", "partial", "failed", "citations", "warnings",
+            "removed", "flags", "closest", "created_at")
     return {"id": row[0], "matter_id": row[1], "title": row[2], "created_at": row[3], "last_active_at": row[4],
             "messages": [dict(zip(keys, m)) for m in messages]}
 
@@ -166,6 +167,10 @@ def to_markdown(conversation, matter_name):
         if m["citations"]:
             lines.append("Sources:")
             lines += [f"{c['number']}. {c['title']}, {_pages(c)}" for c in m["citations"]]
+            lines.append("")
+        if m.get("closest"):  # not citations: nothing on these pages was found to answer the question (#119)
+            lines.append("Closest pages (these don't answer the question):")
+            lines += [f"- {c['title']}, {_pages(c)}" for c in m["closest"]]
             lines.append("")
         for f in m["flags"]:
             lines += [f"_Check this: \"{f['value']}\" ({f['reason']})._", ""]

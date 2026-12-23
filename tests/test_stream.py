@@ -13,6 +13,7 @@ import app.main
 from app import audit
 from evals.injection import ATTACKS, MATTER, ingest_all
 from fakes import FakeEmbedder
+from retrieval import answer as answer_module
 from retrieval import stream
 from retrieval.answer import NOT_FOUND_MESSAGE, WITHHELD_MESSAGE, parse_answer, redactions, sentence_spans
 from test_answer import hit
@@ -186,7 +187,10 @@ def test_abbreviations_dont_end_a_sentence_mid_stream():
 def test_a_not_found_reply_is_one_sentence_then_done_not_found(reply):
     evs = events(reply, size=2)
 
-    assert texts(evs) == [NOT_FOUND_MESSAGE] and evs[-1].found is False and evs[-1].citations == []
+    closest = answer_module.closest_pages(HITS)
+    assert texts(evs) == answer_module.not_found_sentences("What is the term?", closest)
+    assert texts(evs)[0] == NOT_FOUND_MESSAGE and evs[-1].found is False and evs[-1].citations == []
+    assert evs[-1].closest == closest and all(e.citations == [] for e in evs if isinstance(e, stream.Sentence))
     assert "NOT_" not in " ".join(texts(evs))
 
 
@@ -195,7 +199,7 @@ def test_no_sources_means_not_found_without_calling_the_model():
 
     evs = list(stream.stream_answer(llm, "fake", "q", [], "m"))
 
-    assert texts(evs) == [NOT_FOUND_MESSAGE] and llm.calls == []
+    assert texts(evs)[0] == NOT_FOUND_MESSAGE and evs[-1].closest == () and llm.calls == []
 
 
 def test_not_found_after_a_sentence_stops_the_answer_and_the_model():

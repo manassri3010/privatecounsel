@@ -73,7 +73,8 @@ def test_the_next_question_joins_the_conversation_and_both_answers_are_stored(ma
     messages = matter.get(f"/matters/client-a/conversations/{conversation_id}").json()["messages"]
     assert [(m["role"], m["text"], m["found"]) for m in messages] == [
         ("user", QUESTION, None), ("assistant", ANSWER, True),
-        ("user", "And a pledge?", None), ("assistant", NOT_FOUND_MESSAGE, False)]
+        ("user", "And a pledge?", None), ("assistant", messages[3]["text"], False)]
+    assert messages[3]["text"].startswith(NOT_FOUND_MESSAGE + " I searched for: \u201cAnd a pledge?\u201d") and messages[3]["closest"]
     assert messages[1]["citations"][0]["page_start"] == 13 and messages[1]["citations"][0]["number"] == 1
 
 
@@ -217,7 +218,8 @@ def test_the_stream_names_its_conversation_first_and_stores_the_answer(lease, co
 
     again = stream_ask(lease, monkeypatch, "NOT_FOUND", conversation_id)
     assert again[0][1]["conversation_id"] == conversation_id
-    assert [m["text"] for m in stored(conn, conversation_id)][-2:] == ["What is the term?", NOT_FOUND_MESSAGE]
+    question, answer = [m["text"] for m in stored(conn, conversation_id)][-2:]
+    assert question == "What is the term?" and answer.startswith(NOT_FOUND_MESSAGE)
 
 
 def test_a_removed_sentence_is_never_stored(lease, conn, pool, monkeypatch, tmp_path):

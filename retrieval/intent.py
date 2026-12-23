@@ -23,6 +23,8 @@ import logging
 import re
 from dataclasses import dataclass
 
+from retrieval.answer import for_context
+
 log = logging.getLogger(__name__)
 
 INTENTS = ("question", "follow_up", "about_matter", "greeting", "out_of_scope")
@@ -225,7 +227,7 @@ def by_model(llm, model, message, history):
     for question, answer in history[-HISTORY_TURNS:]:
         lines.append(f"User: {question}")
         if answer:
-            lines.append(f"Assistant: {answer[:MAX_CHARS]}")
+            lines.append(f"Assistant: {for_context(answer)[:MAX_CHARS]}")
     conversation = "\n".join(lines) or "(none)"
     try:
         completion = llm.chat.completions.create(

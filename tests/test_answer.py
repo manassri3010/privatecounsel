@@ -84,7 +84,8 @@ def test_no_retrieved_chunks_means_not_found_without_asking_the_model(monkeypatc
 
     result = answer.answer_question(None, None, llm, "model", "Anything?", "empty-matter")
 
-    assert (result.found, result.text) == (False, NOT_FOUND_MESSAGE)
+    assert (result.found, result.closest) == (False, ())
+    assert result.text.startswith(NOT_FOUND_MESSAGE + " I searched for: \u201cAnything?\u201d")
 
 
 def test_legal_bracket_notation_is_not_treated_as_a_citation():
