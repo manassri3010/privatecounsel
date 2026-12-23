@@ -56,9 +56,8 @@ body {
 }
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--link-hover); }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.app-error, .app-placeholder { max-width: 520px; margin: 15vh auto; padding: 28px; background: var(--panel);
+.app-error { max-width: 520px; margin: 15vh auto; padding: 28px; background: var(--panel);
   border-radius: var(--radius-panel); }
-.app-placeholder .logo { color: var(--text); }
