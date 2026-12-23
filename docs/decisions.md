@@ -379,3 +379,26 @@ Set 22 Dec 2026 (#80).
   - **One API process does the work.** At startup, uploads left mid-way are queued again. With two API replicas, that would re-queue the other's running job, so it would need a heartbeat column first.
   - **OCR uses the API container's CPU,** so a large scan slows answers on a small server.
 
+## 021: Stream answers by sentence, over server-sent events, checking each sentence before it is sent
+- **What:** `POST /ask/stream` (#86) buffers the model's tokens until a sentence is complete, runs the same checks on it as `POST /ask` runs on a whole answer (citation clean-up, repeats, the copy check of decision 009, invented citations, the grounding check of decision 011), then sends it as a `sentence` event, with `flag` events after it, or a `removed` event in its place. `retrieval/stream.py` reuses the splitter and the checks from `retrieval/answer.py`, and a test streams the same replies at five chunk sizes and asserts that the sentences sent are exactly those of the checked whole answer. `POST /ask` is unchanged, for the evals.
+- **Why:**
+  - **By sentence, not by token:** the copy check compares runs of 6 words, and the grounding check compares a sentence's values with its sources. Neither can judge half a sentence, and a token already shown can't be taken back. A removed sentence must never be on screen, even for a moment.
+  - **A sentence is complete when the next has started:** models often write the citation after the full stop ("... 2026. [1]"). Waiting for the next sentence keeps the citation with the sentence it supports.
+  - **Server-sent events, not WebSockets:**
+    - **One direction is all that's needed:** the browser asks once and the server sends events back.
+    - **SSE is plain HTTP:** the session cookie, the CSRF header and the membership check work as on every other request, and Caddy passes it through without configuration.
+    - **The format is text:** `curl -N` shows it, and tests read it as a string.
+    - **WebSockets** need their own authentication on the upgrade request, their own CSRF protection (browsers send cookies on cross-site WebSocket connections), and a message protocol on top.
+  - **The search runs before the stream starts,** so "not a member" or "database down" is an ordinary JSON error with a status code, not an event in a 200 response.
+- **The cost of buffering, measured** (23 Dec, MacBook Air, qwen2.5:3b through Ollama, 6 eval questions, `public-corpus`):
+  - **Time to first token:** a median of 16.2 s, almost all of it the model reading the 5 sources.
+  - **Time to first checked sentence:** a median of 21.0 s.
+  - **So buffering cost a median of 3.5 s here:** the time to generate the first sentence. qwen2.5:3b answered most of these in one sentence, so the first sentence was also the whole answer.
+  - **On the GPU:** at about 44 tokens a second (Qwen3-8B AWQ, one user, decision 016), a 30-token sentence costs about 0.7 s. Measured in the next GPU session (#105).
+- **Rejected:**
+  - **Streaming tokens and retracting a removed sentence:** it would be on screen until the retraction, and it would be in the browser's memory and any proxy log.
+  - **Streaming tokens and checking only at the end:** this breaks the guarantee agreed for v1.0.
+  - **Checking by clause or by a fixed number of words:** the checks are defined on sentences, and the whole-answer path uses sentences. Two definitions would drift apart.
+  - **WebSockets:** see above.
+- **One difference from `POST /ask`:** if the model writes `NOT_FOUND` after some sentences, the stream stops there, and the sentences already sent stand. `POST /ask` sees the whole reply and answers "not found".
+

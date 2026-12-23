@@ -3,6 +3,7 @@
 /ask answers a question from one matter's documents only, with citations to document and page.
 / serves a minimal page for asking questions; citations open the PDF at the cited page.
 """
+import json
 import logging
 from datetime import datetime
 import time
@@ -14,7 +15,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from openai import OpenAI
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
@@ -23,7 +24,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ingestion import db
-from retrieval.answer import answer_question
+from retrieval import stream
+from retrieval.answer import TOP_K, answer_question
+from retrieval.search import search
 
 from . import audit, auth, uploads
 from .auth import ApiError
@@ -442,6 +445,60 @@ def audit_log(user_email: str | None = Query(None, alias="user"), matter_id: str
         raise ApiError(404, "not_found", "Not Found")
     page, next_before = audit.entries(conn, user_email, matter_id, action, since, until, before, limit)
     return AuditPage(entries=[AuditEntry(**e) for e in page], next_before=next_before)
+
+
+def sse(event, data):
+    """One server-sent event: its name, then its data as one line of JSON."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
+
+def stream_event(event):
+    """A retrieval.stream event as (SSE event name, data), in the shapes of docs/api.md."""
+    match event:
+        case stream.Sentence():
+            return "sentence", {"index": event.index, "text": event.text, "starts_line": event.starts_line,
+                                "citations": [Citation(**vars(c)).model_dump() for c in event.citations]}
+        case stream.Flag():
+            return "flag", {"sentence_index": event.sentence_index, "value": event.value, "reason": event.reason}
+        case stream.RemovedSentence():  # the sentence itself is logged, never sent
+            return "removed", RemovedSentence(number=event.number, document_id=event.document_id, title=event.title,
+                                              page_start=event.page_start, page_end=event.page_end).model_dump()
+        case stream.Done():
+            return "done", {"found": event.found, "cited": event.cited,
+                            "citations": [Citation(**vars(c)).model_dump() for c in event.citations],
+                            "warnings": [SourceWarning(**vars(w)).model_dump() for w in event.warnings],
+                            "model": settings.llm_model}
+    raise TypeError(f"not a stream event: {event!r}")
+
+
+@app.post("/ask/stream")
+def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
+               user=Depends(current_user)) -> StreamingResponse:
+    """/ask as server-sent events, one sentence at a time, each sent only after the copy check and the
+    grounding check have run on it (decision 021). Errors before the first event (not logged in, not a
+    member, search failing) are ordinary JSON errors."""
+    auth.require_member(conn, user, req.matter_id)
+    hits = search(conn, embedder, req.question, req.matter_id, k=TOP_K)  # now: the connection is the request's
+
+    def events():
+        cited = []
+        try:
+            for event in stream.stream_answer(llm, settings.llm_model, req.question, hits, req.matter_id):
+                if isinstance(event, stream.Done):
+                    cited = event.citations
+                yield sse(*stream_event(event))
+        except Exception:
+            log.exception("The streamed answer failed: matter %r", req.matter_id)
+            yield sse("error", {"error": {"code": "unavailable",
+                                          "message": "The answer couldn't be finished. Try again."}})
+        finally:  # also when the browser goes away mid-answer: the question was still asked (#82)
+            with pool.connection() as audit_conn:
+                audit.record(audit_conn, "ask", user.email, req.matter_id, req.question,
+                             [audit.Source(c.document_id, c.title, c.page_start, c.page_end) for c in cited])
+
+    # no-cache and X-Accel-Buffering: proxies must pass each event on at once, not collect the response
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.get("/", include_in_schema=False)
