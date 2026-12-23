@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.7.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.8.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -44,7 +44,7 @@ The agreed formats may change once the UI design is shared.
   | 503 | `unavailable` | The database or the model can't be reached |
 
   Every row is **built**.
-- **Login:** every endpoint except `GET /health`, `GET /` and `POST /login` needs a session cookie. A POST, PUT, PATCH or DELETE also needs the `X-CSRF-Token` header (see `GET /me`).
+- **Login:** every endpoint except `GET /health`, `GET /`, the UI's files under `/app/` and `POST /login` needs a session cookie. A POST, PUT, PATCH or DELETE also needs the `X-CSRF-Token` header (see `GET /me`).
 
 ## Shared objects
 
@@ -96,7 +96,16 @@ No login needed. The compose healthcheck uses it.
 
 ### `GET /` (built)
 
-The current single-page UI, `api/app/static/index.html`. The UI issues (#87–#91) replace it.
+The current single-page UI, `api/app/static/index.html`. The UI issues (#87–#91) replace it. Once the new UI has the chat (#89), `/` redirects to `/app/`.
+
+### `GET /app`, `GET /app/{path:path}` (built, #87)
+
+The React UI, built from `web/` (decision 024).
+- **A built file** is served as it is. Files under `/app/assets/` have a hash of their content in the name, so they're cached for a year (`immutable`). Everything else is `no-cache`.
+- **Any other path** gets `index.html`, so the UI's own routes (`/app/matters/...`) work on reload. A missing file under `/app/assets/` is 404.
+- **No login:** the files hold no data. The UI calls `GET /me` first and shows the sign-in form on 401.
+- **503 `unavailable`:** the UI hasn't been built (`npm ci && npm run build` in `web/`). The Docker image always has it.
+- `GET /app` redirects to `/app/` (308).
 
 ### `POST /ask` (built)
 
@@ -304,6 +313,7 @@ Newest first. `next_before` is null on the last page. Pages are cut by `id` (key
 
 ## Changelog
 
+- **0.8.0** (23 Dec 2026, #87): the React UI is served at `GET /app/{path:path}`, where `path` can contain slashes.
 - **0.7.0** (23 Dec 2026): a `partial` stream event, before `done`, for an answer the model stopped with "not found" after some sentences.
 - **0.6.0** (23 Dec 2026, #86): streaming.
   - **New endpoint:** `POST /ask/stream`, with the events agreed in 0.1.0.

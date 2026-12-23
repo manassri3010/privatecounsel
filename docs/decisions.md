@@ -448,3 +448,22 @@ Set 22 Dec 2026 (#80).
 - **Rejected:**
   - **Scoring with an LLM judge:** it isn't reproducible, and it needs a second model. Key-fact matching is how the single-question set is scored, too.
   - **Generating dialogues with a model:** the turns would sound like a model, not like an advocate.
+
+## 024: The web UI is React + Vite, served by the API as static files under /app/
+- **What:**
+  - **The app:** React and TypeScript in `web/`, built by Vite into `web/dist`.
+  - **The Docker image** builds the UI in a Node stage and copies only `dist` into the Python image. FastAPI serves it at `/app/`: the hashed assets are cached for a year, and `index.html` is never cached. Production has no Node server.
+  - **In development,** Vite's dev server passes API calls on to uvicorn, so the browser sees one origin.
+  - **The fonts,** IBM Plex Mono and Space Grotesk, are bundled from the Fontsource npm packages (SIL Open Font License), Latin subsets only. CI fails if the build mentions a font CDN.
+  - **Tests:** Vitest and Testing Library, with `fetch` stubbed, in a separate CI job (lint, type-check, test, build).
+- **Why:**
+  - **Not Next.js** (CLAUDE.md's first plan): it's an internal tool behind a login, so server rendering buys nothing. Auth stays in FastAPI, in one place, and production keeps one runtime.
+  - **Under `/app/`, not `/`:** the UI's routes (`/app/matters/...`) can never meet an API path such as `GET /matters`. So reloading a page always gets the UI, without the server guessing from `Accept` headers.
+  - **The old page at `/`** stays until the new UI has the chat (#89). Then `/` redirects to `/app/`, and `api/app/static/` goes.
+  - **Same origin:** the session cookie stays `SameSite=Lax` and `HttpOnly`, with no CORS to configure. The CSRF header (decision 017) works unchanged.
+  - **Fonts from npm, not copied `.woff2` files:** the licence and version are recorded in the lockfile. No request leaves the server, which matters for an offline install.
+- **Rejected:**
+  - **Next.js:** see above.
+  - **Hash routing (`/#/matters`):** it avoids the server fallback, but the URLs are worse, and the fallback is 15 lines.
+  - **nginx in front for the static files:** another container to configure, for a load a handful of users won't notice. Caddy (#92) can take this over later if needed.
+  - **Google Fonts:** the install must work without the internet, and the font host would see every page load.
