@@ -239,7 +239,7 @@ def test_each_question_is_stored_with_its_intent_and_the_history_reads_them_back
     earlier = conversations.history(conn, first["conversation_id"])
     stored = test_client.get(f"/matters/client-a/conversations/{first['conversation_id']}").json()
 
-    assert [(q, i) for q, i, _ in earlier] == [("What is a pledge?", "question"), ("Thanks!", "greeting"),
+    assert [(q, i) for q, i, _, _ in earlier] == [("What is a pledge?", "question"), ("Thanks!", "greeting"),
                                               ("And a bailment?", "follow_up")]
     assert earlier[1][2] == replies.GREETINGS[intents.THANKS]
     assert [m["intent"] for m in stored["messages"]] == ["question", None, "greeting", None, "follow_up", None]

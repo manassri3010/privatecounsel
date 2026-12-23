@@ -25,7 +25,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ingestion import db
 from retrieval import intent as intents
-from retrieval import replies, stream
+from retrieval import replies, rewrite, stream
 from retrieval.answer import NOT_FOUND_MESSAGE, TOP_K, Answer, answer_question
 from retrieval.search import search
 
@@ -333,6 +333,7 @@ class Message(BaseModel):
     role: str  # "user" or "assistant"
     text: str
     intent: str | None  # user messages: what the router decided the message was (#117); null before it
+    searched_for: str | None  # user messages: a follow-up's standalone rewrite, as searched (#118)
     found: bool | None  # assistant only
     partial: bool
     failed: bool
@@ -355,6 +356,7 @@ class Conversation(BaseModel):
 class AskResponse(BaseModel):
     conversation_id: int
     intent: str  # what the router decided the message was (#117): only question and follow_up are searched
+    searched_for: str | None  # a follow-up written out as a standalone question, as searched (#118)
     answer: str
     found: bool  # False when the matter's documents don't answer the question
     cited: bool  # False when the answer cites no source, so it can't be checked
@@ -431,12 +433,12 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
     auth.require_member(conn, user, req.matter_id)
     conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
                                                  req.question)
-    decided = route(conn, req, conversation_id)
-    conversations.add_question(conn, conversation_id, req.question, decided.kind)
+    decided, question, searched_for = route(conn, req, conversation_id)
+    conversations.add_question(conn, conversation_id, req.question, decided.kind, searched_for)
     result = None
     try:
         if decided.searched:
-            result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
+            result = answer_question(conn, embedder, llm, settings.llm_model, question, req.matter_id)
         else:
             result = Answer(reply_text(conn, decided, req.matter_id, req.question), True, [], [])
     finally:  # recorded even when the model fails: the question was still asked (#82)
@@ -447,6 +449,7 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
     return AskResponse(
         conversation_id=conversation_id,
         intent=decided.kind,
+        searched_for=searched_for,
         answer=result.text,
         found=result.found,
         cited=result.cited,
@@ -461,14 +464,24 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
     )
 
 
+SEARCHED_BEFORE = {None, "question", "follow_up"}  # None: asked before the router, when every message was searched
+
+
 def route(conn, req, conversation_id):
-    """What kind of message the question is (#117, decision 027), from its words and the conversation so far."""
+    """What kind of message the question is (#117, decision 027), from its words and the conversation so far,
+    and what to search for it: a follow-up written out as a standalone question (#118, decision 028), or the
+    message as written. Returns (intent, question to search, searched_for: the rewrite, or None)."""
     earlier = conversations.history(conn, conversation_id)
     matter_name = conn.execute("SELECT name FROM matters WHERE id = %s", (req.matter_id,)).fetchone()[0]
-    decided = intents.classify(req.question, [(q, a) for q, _, a in earlier], llm, settings.llm_model, matter_name)
+    decided = intents.classify(req.question, [(q, a) for q, _, a, _ in earlier], llm, settings.llm_model,
+                               matter_name)
     log.info("Message sorted as %s (%s%s): matter %r, conversation %d", decided.kind, decided.by,
              f", {decided.detail}" if decided.detail else "", req.matter_id, conversation_id)
-    return decided
+    if decided.kind != "follow_up":
+        return decided, req.question, None
+    searched = [(searched_for or q, a) for q, i, a, searched_for in earlier if i in SEARCHED_BEFORE]
+    question, rewritten = rewrite.standalone(llm, settings.llm_model, req.question, searched)
+    return decided, question, question if rewritten else None
 
 
 def reply_text(conn, decided, matter_id, question):
@@ -756,11 +769,11 @@ def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embed
     auth.require_member(conn, user, req.matter_id)
     conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
                                                  req.question)
-    decided = route(conn, req, conversation_id)
-    conversations.add_question(conn, conversation_id, req.question, decided.kind)
+    decided, question, searched_for = route(conn, req, conversation_id)
+    conversations.add_question(conn, conversation_id, req.question, decided.kind, searched_for)
     if decided.searched:  # now: the connection is the request's
-        hits = search(conn, embedder, req.question, req.matter_id, k=TOP_K)
-        answering = stream.stream_answer(llm, settings.llm_model, req.question, hits, req.matter_id)  # lazy
+        hits = search(conn, embedder, question, req.matter_id, k=TOP_K)
+        answering = stream.stream_answer(llm, settings.llm_model, question, hits, req.matter_id)  # lazy
     else:
         text = reply_text(conn, decided, req.matter_id, req.question)
         answering = reply_events(text)
@@ -769,6 +782,8 @@ def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embed
         seen = SeenAnswer()
         try:
             yield sse("conversation", {"conversation_id": conversation_id})
+            if searched_for:  # before any sentence: the user sees what was searched (#118)
+                yield sse("searched", {"question": searched_for})
             for event in answering:
                 name, data = stream_event(event)
                 if name == "done":

@@ -546,3 +546,37 @@ Set 22 Dec 2026 (#80).
   - **An embedding classifier** (nearest labelled examples): needs a labelled training set the size of the eval set again, and its errors are harder to explain than a rule's.
   - **Letting the model answer greetings:** see above.
   - **Out-of-scope by refusing after search:** a request to draft a notice would be searched, and the model might well draft it from the sources.
+
+## 028: Follow-ups rewritten into a standalone question, shown to the user, then searched as usual
+- **What** (#118): a message the router (decision 027) calls a follow-up is rewritten before search (`retrieval/rewrite.py`).
+  - **One model call, constrained to JSON** (`{"question": ...}`), turns it into a standalone question. It reads the last three searched turns: each question as it was searched, and the first 500 characters of its answer, without citation numbers.
+  - **That question is used everywhere:** it's what's searched, what the answering model is asked, and what the grounding check reads.
+  - **It's shown:** `searched_for` in `POST /ask`, a `searched` stream event before the first sentence, "Searched for: ..." in the export, and stored on the message (`messages.searched_for`, migration 009).
+- **Why:**
+  - **Rewrite, then search as usual, rather than giving the answering model the whole conversation:** retrieval is where follow-ups fail. "And a pledge?" finds nothing about bailment, so the model never sees the right pages, however much history it gets. A standalone question also keeps the answering prompt, the copy check and the grounding check exactly as they were measured.
+  - **Citations only from this turn's sources:** the earlier answers are used only to write the question, never shown to the answering model as sources. Nothing from an earlier turn can be cited, or copied past the copy check.
+  - **Shown to the user:** a wrong rewrite gives a confident answer to a different question. Showing "Searching for: ..." lets the lawyer see that and ask again. In a spot check, qwen2.5:3b turned "Would the same transfer count as undue influence?" (after a question about a senior citizen's gift) into a question about a transfer *to* a senior citizen.
+  - **The rewrite of each earlier follow-up is what's passed on,** not its raw text, so a chain ("And a pledge?" → "And who gives it?") keeps its subject.
+  - **Greetings and other replies that weren't searched are left out** of what the rewrite reads: they carry no subject.
+  - **Fails safe:** if the rewrite fails or is unusable (bad JSON, empty, fewer than three words, over 400 characters), the message is searched as written, which was the behaviour before #118.
+  - **Single questions are unchanged by construction:** only a follow-up is rewritten, and a follow-up needs an earlier turn. The 50-question set asks each question on its own, so its seven targets can't move. Decision 027's test still checks that each of those questions is searched.
+- **Measured** (qwen2.5:3b, 23 Dec, the full conversational set, against the router run of decision 027):
+  - Two runs. The prompt was changed once between them, after reading run 1's rewrites: some had merged the earlier question into the new one ("mistake... *and* the terms are too vague"). The change: carry over only what the new message needs, and ask about a new point alone.
+
+    | Metric | Router (027) | Rewrite, run 1 | Rewrite, run 2 | Target |
+    | --- | ---: | ---: | ---: | --- |
+    | follow-up correct | 46% | 38% | **54%** | ≥ 70% |
+    | follow-up retrieval@5 | 87% | 98% | **96%** | |
+    | follow-up citation recall | 50% | 50% | **62%** | |
+    | not-found honesty | 92% | 100% | 92% | ≥ 90% |
+    | wrongly refused | 24% | 27% | 24% | ≤ 10% |
+    | intent accuracy | 98% | 98% | 98% | ≥ 90% |
+
+    - **Results files:** `conversations_20261223T124544Z_...follow_ups.json` (run 1) and `conversations_20261223T131939Z_...follow_ups.json` (run 2).
+    - **Retrieval is fixed;** answering is now the limit. In run 1 most new failures were qwen2.5:3b answering "not found" with the right pages in its top 5 (for example, "Can an agreement whose object is against public policy be considered a contract at all?"). That's #119 and #120's work, and a run on Qwen3-8B (#96).
+    - **Run 2 is a little optimistic:** its prompt change was made after reading run 1's rewrites. The change is general, not aimed at single turns, but the next fresh measurement is the dry run.
+    - **Still short of 70%:** the target stays. It was set for the full chat work (decision 023), and #119 and #120 come next.
+- **Rejected:**
+  - **Appending the earlier turns to the search query:** it searches the old subject as much as the new one ("bailment" outweighs "pledge").
+  - **The whole conversation in the answering prompt:** see above. It also lets an earlier answer's wording leak in uncited.
+  - **Rewriting every question "just in case":** it adds a model call to every question and risks changing questions that were fine.

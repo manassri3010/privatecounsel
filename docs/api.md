@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.11.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.12.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -120,7 +120,7 @@ Request:
 
 - **`conversation_id`** (#116) is optional. Without it, a new conversation is started, titled by the question. With it, the question and its answer are added to that conversation. It must be one of the user's own conversations in this matter, or the answer is 404 `not_found`.
 - **Every question is stored in a conversation,** with its answer as the user saw it. See [Conversations](#conversations-built-116).
-- **Follow-ups** ("And a pledge?") are recognised (`intent: "follow_up"`) but still searched as written: rewriting them into a standalone question is #118.
+- **Follow-ups** ("And a pledge?", #118, decision 028) are written out as a standalone question from the conversation's last few turns ("What is a pledge under the Contract Act?"). That question is what's searched and answered, and it's returned as `searched_for` so the UI can show "Searching for: ...". The answer still cites only this turn's sources. If the rewrite fails, the follow-up is searched as written and `searched_for` is null.
 - **Not every message is searched** (#117, decision 027). The server first decides what kind of message it is: see [Intents](#intents-built-117).
 
 Response:
@@ -129,6 +129,7 @@ Response:
 {
   "conversation_id": 7,
   "intent": "question",
+  "searched_for": null,
   "answer": "Under section 74, ... [1].",
   "found": true,
   "cited": true,
@@ -143,6 +144,7 @@ Response:
 - `found` is false when the matter's documents don't answer the question.
 - `cited` is false when the answer cites no source, so it can't be checked. Only show the "can't be checked" warning when `intent` is `question` or `follow_up`: the other replies never cite.
 - `intent`: see [Intents](#intents-built-117).
+- `searched_for`: for a follow-up, the standalone question that was searched and answered. Show it above the answer ("Searching for: ..."), so a wrong rewrite can be seen. Null for every other message, and for a follow-up whose rewrite failed.
 
 Needs a login and the `X-CSRF-Token` header (#80). A `matter_id` the user isn't a member of returns **404 `not_found`** (#81), before any search or model call.
 
@@ -339,6 +341,7 @@ Events, in the order they can arrive:
 | Event | `data` | When |
 | --- | --- | --- |
 | `conversation` | `{"conversation_id": 7}` | First, once (#116). The conversation the question and answer are stored in: the one named in the request, or a new one. |
+| `searched` | `{"question": "What is a pledge under the Contract Act?"}` | Second, before any sentence, only for a follow-up that was rewritten (#118). Show it as "Searching for: ...". |
 | `sentence` | `{"index": 0, "text": "Under section 74, ... [1].", "starts_line": true, "citations": [Citation]}` | One per sentence that passed the copy check. `index` counts sent sentences from 0. `citations` are the sources that this sentence cites. `starts_line` is true when the model began it on a new line (a list item or a new paragraph), so the UI can keep the layout. |
 | `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
@@ -378,14 +381,15 @@ One conversation with its messages, oldest first.
 ```json
 {"id": 7, "matter_id": "public-corpus", "title": "...", "created_at": "...", "last_active_at": "...",
  "messages": [
-   {"id": 31, "role": "user", "text": "What is the penalty ...?", "intent": "question", "found": null, "partial": false, "failed": false,
+   {"id": 31, "role": "user", "text": "What is the penalty ...?", "intent": "question", "searched_for": null, "found": null, "partial": false, "failed": false,
     "citations": [], "warnings": [], "removed": [], "flags": [], "created_at": "..."},
-   {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "intent": null, "found": true, "partial": false,
+   {"id": 32, "role": "assistant", "text": "Under section 74, ... [1].", "intent": null, "searched_for": null, "found": true, "partial": false,
     "failed": false, "citations": [Citation], "warnings": [SourceWarning], "removed": [RemovedSentence],
     "flags": [GroundingFlag], "created_at": "..."}]}
 ```
 
 - **`text`** of an answer is what the user saw. Sentences are joined by a space, or by a line break where `starts_line` was true.
+- **`searched_for`** of a follow-up is its standalone rewrite, as searched (#118). Null otherwise.
 - **`intent`** of a question is what the router decided it was (#117). It's null on answers, and on questions asked before the router.
 - **`partial`:** the model stopped with "not found" after some sentences (the `partial` event).
 - **`failed`:** the answer couldn't be finished. `text` holds what was sent before that, which may be empty.
@@ -451,6 +455,11 @@ Each entry also has **`matter_name`** and **`user_name`** (#130): the matter's a
 Newest first. `next_before` is null on the last page. Pages are cut by `id` (keyset pagination), so entries arriving while an admin reads don't shift the next page.
 
 ## Changelog
+
+- **0.12.0** (23 Dec 2026, #118): follow-ups.
+  - **New fields:** `searched_for` in the `POST /ask` response and on a conversation's messages.
+  - **New stream event:** `searched`, before any sentence, for a follow-up that was rewritten.
+  - **Changed behaviour:** a follow-up is searched and answered as a standalone question written from the earlier turns. The export shows it as "Searched for: ...".
 
 - **0.11.0** (23 Dec 2026, #117): the intent router.
   - **New fields:** `intent` in the `POST /ask` response, in the stream's `done` event, and on a conversation's messages.
