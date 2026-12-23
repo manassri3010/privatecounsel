@@ -467,3 +467,24 @@ Set 22 Dec 2026 (#80).
   - **Hash routing (`/#/matters`):** it avoids the server fallback, but the URLs are worse, and the fallback is 15 lines.
   - **nginx in front for the static files:** another container to configure, for a load a handful of users won't notice. Caddy (#92) can take this over later if needed.
   - **Google Fonts:** the install must work without the internet, and the font host would see every page load.
+
+## 025: Conversations stored per user and matter, kept 90 days after the last message
+- **What:**
+  - **Tables:** `conversations` (owner, matter, title, created, last active) and `messages` (role, text, found, partial, failed, citations, warnings, removed, flags).
+  - **Every question is stored.** `/ask` and `/ask/stream` add it to the conversation named by `conversation_id`, or start a new one. The stream says which in a first `conversation` event.
+  - **Endpoints:** list, read, delete and export (Markdown) your own conversations, under `/matters/{matter_id}/conversations`.
+  - **Retention:** the daily housekeeping (decision 022) deletes conversations idle for `CONVERSATION_RETENTION_DAYS`, 90 by default.
+  - **The audit log** records `chat_export`, and `conversation_id` on `ask` entries.
+- **Why:**
+  - **Retention and deletion:** Manas's call, 23 Dec. A conversation is client data. Ninety days covers a matter's working rhythm without keeping every chat for ever, which is the storage limitation of the DPDP Act. A user can delete their own sooner.
+  - **Counted from the last message, not from creation:** a conversation in use isn't deleted mid-matter.
+  - **The audit log keeps the questions** for its own period, even after the conversation is deleted. It's the firm's record of who asked what, and that record must not depend on users' choices. The docs say so (security.md, install.md).
+  - **Owner only, admins included:** an admin manages access but has no need to read colleagues' chats. The audit log already shows an admin every question asked.
+  - **Stored as sent:** the stored answer is what the user saw, so a removed sentence never reaches the database through this path either (decision 021). A failed or abandoned answer is stored as far as it got, marked `failed`.
+  - **Every question stored, with no opt-in:** the UI needs the history, and #118 (follow-ups) needs the turns before. One rule is simpler to explain and to test.
+  - **Nested under the matter:** the membership check runs first, exactly as for documents and uploads.
+  - **Export logged:** Manas's call, 23 Dec. An export is a copy of client data leaving the system.
+- **Rejected:**
+  - **Keeping the history in the browser only:** it would be lost on another machine or after clearing the browser, it couldn't be audited when exported, and #118 needs it on the server.
+  - **Soft delete:** "delete" must mean deleted.
+  - **Deleting audit entries along with the conversation:** see above.

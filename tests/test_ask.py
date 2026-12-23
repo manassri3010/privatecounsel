@@ -56,6 +56,7 @@ def test_answer_cites_the_matters_documents_by_page(client, conn, monkeypatch):
 
     assert r.status_code == 200
     assert r.json() == {
+        "conversation_id": r.json()["conversation_id"],  # tested in test_conversations_api.py
         "answer": "Only a person of the age of majority can contract [1].",
         "found": True,
         "cited": True,

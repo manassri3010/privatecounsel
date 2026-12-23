@@ -20,16 +20,17 @@ class Source:
 
 
 def record(conn, action, user_email, matter_id=None, question=None, sources=(), target_email=None,
-           change=None):
+           change=None, conversation_id=None):
     """Adds the entries for one request: one per source, or a single one when there are none."""
     request_id = uuid.uuid4()
     for s in list(sources) or [None]:
         conn.execute(
             """INSERT INTO audit_log (request_id, user_email, matter_id, action, question, document_id, title,
-                                      page_start, page_end, target_email, change)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                                      page_start, page_end, target_email, change, conversation_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
             (request_id, user_email, matter_id, action, question,
-             s and s.document_id, s and s.title, s and s.page_start, s and s.page_end, target_email, change))
+             s and s.document_id, s and s.title, s and s.page_start, s and s.page_end, target_email, change,
+             conversation_id))
 
 
 def entries(conn, user_email=None, matter_id=None, action=None, since: datetime | None = None,
@@ -55,12 +56,13 @@ def entries(conn, user_email=None, matter_id=None, action=None, since: datetime 
         args.append(before)
     rows = conn.execute(
         f"""SELECT id, at, request_id, user_email, matter_id, action, question, document_id, title,
-                   page_start, page_end, target_email, change
+                   page_start, page_end, target_email, change, conversation_id
             FROM audit_log {"WHERE " + " AND ".join(where) if where else ""}
             ORDER BY id DESC LIMIT %s""", (*args, limit + 1)).fetchall()
     page = [dict(id=r[0], time=r[1], request_id=str(r[2]), user_email=r[3], matter_id=r[4], action=r[5],
                  question=r[6], document_id=r[7], title=r[8],
-                 pages=[r[9], r[10]] if r[9] is not None else None, target_email=r[11], change=r[12])
+                 pages=[r[9], r[10]] if r[9] is not None else None, target_email=r[11], change=r[12],
+                 conversation_id=r[13])
             for r in rows[:limit]]
     return page, (page[-1]["id"] if len(rows) > limit else None)
 

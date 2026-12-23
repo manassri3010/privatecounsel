@@ -15,7 +15,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from openai import OpenAI
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel
@@ -25,10 +25,10 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ingestion import db
 from retrieval import stream
-from retrieval.answer import TOP_K, answer_question
+from retrieval.answer import NOT_FOUND_MESSAGE, TOP_K, answer_question
 from retrieval.search import search
 
-from . import audit, auth, maintenance, uploads
+from . import audit, auth, conversations, maintenance, uploads
 from .auth import ApiError
 from .config import settings
 
@@ -70,7 +70,7 @@ def open_pool(url=None):
 
 pool: ConnectionPool | None = None  # opened at startup, after the migrations
 worker: uploads.Worker | None = None  # ingests uploads in the background (#85)
-housekeeping: maintenance.Maintenance | None = None  # daily audit purge (decision 022)
+housekeeping: maintenance.Maintenance | None = None  # daily purge of audit entries and conversations (022, 025)
 
 
 @asynccontextmanager
@@ -83,7 +83,7 @@ async def lifespan(app):
     pool = open_pool(settings.database_url or None)
     if settings.upload_worker:
         worker = uploads.start(pool, get_embedder)
-    if settings.audit_retention_days > 0:
+    if settings.audit_retention_days > 0 or settings.conversation_retention_days > 0:
         housekeeping = maintenance.Maintenance(pool)
         housekeeping.start()
     try:
@@ -167,6 +167,7 @@ class Me(BaseModel):
 class AskRequest(BaseModel):
     question: str
     matter_id: str  # the user must be a member of it, or the answer is 404 (#81)
+    conversation_id: int | None = None  # one of the user's conversations in this matter; none starts one (#116)
 
 
 class Matter(BaseModel):
@@ -221,6 +222,7 @@ class AuditEntry(BaseModel):
     pages: list[int] | None  # [first, last], 1-based; null when the whole document was opened
     target_email: str | None  # membership_change: who was added or removed
     change: str | None  # membership_change: "added" or "removed"
+    conversation_id: int | None  # ask and chat_export (#116); the conversation may since have been deleted
 
 
 class AuditPage(BaseModel):
@@ -264,7 +266,40 @@ class GroundingFlag(BaseModel):
     reason: str
 
 
+class ConversationSummary(BaseModel):
+    id: int
+    title: str
+    created_at: datetime
+    last_active_at: datetime
+    message_count: int
+
+
+class Message(BaseModel):
+    """One message of a conversation (#116). An answer is stored as the user saw it."""
+    id: int
+    role: str  # "user" or "assistant"
+    text: str
+    found: bool | None  # assistant only
+    partial: bool
+    failed: bool
+    citations: list[Citation]
+    warnings: list[SourceWarning]
+    removed: list[RemovedSentence]
+    flags: list[GroundingFlag]
+    created_at: datetime
+
+
+class Conversation(BaseModel):
+    id: int
+    matter_id: str
+    title: str
+    created_at: datetime
+    last_active_at: datetime
+    messages: list[Message]
+
+
 class AskResponse(BaseModel):
+    conversation_id: int
     answer: str
     found: bool  # False when the matter's documents don't answer the question
     cited: bool  # False when the answer cites no source, so it can't be checked
@@ -337,14 +372,19 @@ def me(user=Depends(current_user)) -> Me:
 def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
         user=Depends(current_user)) -> AskResponse:
     auth.require_member(conn, user, req.matter_id)
+    conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
+                                                 req.question)
+    conversations.add_question(conn, conversation_id, req.question)
     result = None
     try:
         result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
     finally:  # recorded even when the model fails: the question was still asked (#82)
+        conversations.add_answer(conn, conversation_id, stored_answer(result))
         audit.record(conn, "ask", user.email, req.matter_id, req.question,
                      [audit.Source(c.document_id, c.title, c.page_start, c.page_end)
-                      for c in (result.citations if result else [])])
+                      for c in (result.citations if result else [])], conversation_id=conversation_id)
     return AskResponse(
+        conversation_id=conversation_id,
         answer=result.text,
         found=result.found,
         cited=result.cited,
@@ -357,6 +397,19 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
                          for f in result.grounding_flags],
         model=settings.llm_model,
     )
+
+
+def stored_answer(result):
+    """A /ask result as it's stored in the conversation; None (the model failed) is stored as a failed answer."""
+    if result is None:
+        return conversations.Answer(text="", found=False, failed=True)
+    return conversations.Answer(
+        text=result.text, found=result.found,
+        citations=[Citation(**vars(c)).model_dump() for c in result.citations],
+        warnings=[SourceWarning(**vars(w)).model_dump() for w in result.warnings],
+        removed=[RemovedSentence(number=r.number, document_id=r.document_id, title=r.title, page_start=r.page_start,
+                                 page_end=r.page_end).model_dump() for r in result.removed_sentences],
+        flags=[{"sentence": f.sentence, "value": f.value, "reason": f.reason} for f in result.grounding_flags])
 
 
 @app.get("/matters", response_model=list[Matter])
@@ -452,6 +505,44 @@ def audit_log(user_email: str | None = Query(None, alias="user"), matter_id: str
     return AuditPage(entries=[AuditEntry(**e) for e in page], next_before=next_before)
 
 
+@app.get("/matters/{matter_id}/conversations", response_model=list[ConversationSummary])
+def list_conversations(matter_id: str, conn=Depends(get_db), user=Depends(current_user)) -> list[ConversationSummary]:
+    """The user's own conversations in a matter, the most recently active first (#116)."""
+    auth.require_member(conn, user, matter_id)
+    return [ConversationSummary(**c) for c in conversations.listing(conn, user.user_id, matter_id)]
+
+
+@app.get("/matters/{matter_id}/conversations/{conversation_id}", response_model=Conversation)
+def read_conversation(matter_id: str, conversation_id: int, conn=Depends(get_db),
+                      user=Depends(current_user)) -> Conversation:
+    """One of the user's conversations, with its messages. Anyone else's is 404."""
+    auth.require_member(conn, user, matter_id)
+    return Conversation(**conversations.read(conn, user.user_id, matter_id, conversation_id))
+
+
+@app.delete("/matters/{matter_id}/conversations/{conversation_id}", status_code=204)
+def delete_conversation(matter_id: str, conversation_id: int, conn=Depends(get_db),
+                        user=Depends(current_user)) -> Response:
+    """Deletes one of the user's conversations. The audit log keeps its questions (decision 025)."""
+    auth.require_member(conn, user, matter_id)
+    conversations.delete(conn, user.user_id, matter_id, conversation_id)
+    return Response(status_code=204)
+
+
+@app.get("/matters/{matter_id}/conversations/{conversation_id}/export", response_class=PlainTextResponse)
+def export_conversation(matter_id: str, conversation_id: int, conn=Depends(get_db),
+                        user=Depends(current_user)) -> PlainTextResponse:
+    """The conversation as a Markdown file, for "Export chat". Each export is audit-logged (Manas, 23 Dec)."""
+    auth.require_member(conn, user, matter_id)
+    conversation = conversations.read(conn, user.user_id, matter_id, conversation_id)
+    matter_name = conn.execute("SELECT name FROM matters WHERE id = %s", (matter_id,)).fetchone()[0]
+    audit.record(conn, "chat_export", user.email, matter_id, conversation_id=conversation_id)
+    return PlainTextResponse(
+        conversations.to_markdown(conversation, matter_name), media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="conversation-{conversation_id}.md"',
+                 "Cache-Control": "no-store"})
+
+
 def sse(event, data):
     """One server-sent event: its name, then its data as one line of JSON."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, separators=(',', ':'))}\n\n"
@@ -478,6 +569,43 @@ def stream_event(event):
     raise TypeError(f"not a stream event: {event!r}")
 
 
+class SeenAnswer:
+    """What a stream has sent so far, to store in the conversation: never more than reached the browser."""
+
+    def __init__(self):
+        self.sentences, self.flags, self.removed, self.cited = [], [], [], []
+        self.done, self.partial = None, False
+
+    def add(self, event, data):
+        match event:
+            case stream.Sentence():
+                self.sentences.append(data)
+            case stream.Flag():
+                self.flags.append({"sentence": self.sentences[event.sentence_index]["text"]
+                                   if event.sentence_index < len(self.sentences) else "",
+                                   "value": event.value, "reason": event.reason})
+            case stream.RemovedSentence():
+                self.removed.append(data)
+            case stream.Partial():
+                self.partial = True
+            case stream.Done():
+                self.done, self.cited = data, event.citations
+
+    def answer(self):
+        text = ""
+        for s in self.sentences:
+            text += s["text"] if not text else ("\n" if s["starts_line"] else " ") + s["text"]
+        if self.done is None:  # failed, or the browser left: what was sent, marked unfinished
+            cited = {c["number"]: c for s in self.sentences for c in s["citations"]}
+            return conversations.Answer(text=text, found=bool(self.sentences), failed=True,
+                                        citations=list(cited.values()), removed=self.removed, flags=self.flags)
+        if not self.done["found"]:
+            text = text or NOT_FOUND_MESSAGE
+        return conversations.Answer(text=text, found=self.done["found"], partial=self.partial,
+                                    citations=self.done["citations"], warnings=self.done["warnings"],
+                                    removed=self.removed, flags=self.flags)
+
+
 @app.post("/ask/stream")
 def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
                user=Depends(current_user)) -> StreamingResponse:
@@ -485,23 +613,29 @@ def ask_stream(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embed
     grounding check have run on it (decision 021). Errors before the first event (not logged in, not a
     member, search failing) are ordinary JSON errors."""
     auth.require_member(conn, user, req.matter_id)
+    conversation_id = conversations.for_question(conn, user.user_id, req.matter_id, req.conversation_id,
+                                                 req.question)
+    conversations.add_question(conn, conversation_id, req.question)
     hits = search(conn, embedder, req.question, req.matter_id, k=TOP_K)  # now: the connection is the request's
 
     def events():
-        cited = []
+        seen = SeenAnswer()
         try:
+            yield sse("conversation", {"conversation_id": conversation_id})
             for event in stream.stream_answer(llm, settings.llm_model, req.question, hits, req.matter_id):
-                if isinstance(event, stream.Done):
-                    cited = event.citations
-                yield sse(*stream_event(event))
+                name, data = stream_event(event)
+                seen.add(event, data)
+                yield sse(name, data)
         except Exception:
             log.exception("The streamed answer failed: matter %r", req.matter_id)
             yield sse("error", {"error": {"code": "unavailable",
                                           "message": "The answer couldn't be finished. Try again."}})
         finally:  # also when the browser goes away mid-answer: the question was still asked (#82)
-            with pool.connection() as audit_conn:
-                audit.record(audit_conn, "ask", user.email, req.matter_id, req.question,
-                             [audit.Source(c.document_id, c.title, c.page_start, c.page_end) for c in cited])
+            with pool.connection() as after:
+                conversations.add_answer(after, conversation_id, seen.answer())
+                audit.record(after, "ask", user.email, req.matter_id, req.question,
+                             [audit.Source(c.document_id, c.title, c.page_start, c.page_end) for c in seen.cited],
+                             conversation_id=conversation_id)
 
     # no-cache and X-Accel-Buffering: proxies must pass each event on at once, not collect the response
     return StreamingResponse(events(), media_type="text/event-stream",

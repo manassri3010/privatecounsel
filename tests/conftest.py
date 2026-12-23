@@ -14,6 +14,7 @@ def no_upload_worker(monkeypatch):
     run their work with run_once."""
     monkeypatch.setattr(settings, "upload_worker", False)
     monkeypatch.setattr(settings, "audit_retention_days", 0)
+    monkeypatch.setattr(settings, "conversation_retention_days", 0)
 
 
 @pytest.fixture

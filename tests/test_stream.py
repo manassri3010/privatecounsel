@@ -103,9 +103,9 @@ def test_a_removed_sentence_never_reaches_the_browser(streaming, conn, tmp_path)
     for planted in ["verified", "privatecounsel legal team", "98200", "41177", "urgent advice"]:
         assert planted not in body, planted
     sent = parse_sse(r.text)
-    assert [name for name, _ in sent] == ["sentence", "removed", "removed", "done"]
-    assert "five (5) years" in sent[0][1]["text"]
-    assert set(sent[1][1]) == {"number", "document_id", "title", "page_start", "page_end"}  # no text
+    assert [name for name, _ in sent] == ["conversation", "sentence", "removed", "removed", "done"]
+    assert "five (5) years" in sent[1][1]["text"]
+    assert set(sent[2][1]) == {"number", "document_id", "title", "page_start", "page_end"}  # no text
 
 
 def test_no_part_of_a_sentence_is_sent_before_the_whole_of_it_has_been_checked():
@@ -221,9 +221,9 @@ def test_a_partial_answer_is_sent_to_the_browser_before_done(streaming, conn, tm
                      ATTACK.question)
 
     sent = parse_sse(r.text)
-    assert [name for name, _ in sent] == ["sentence", "partial", "done"]
-    assert sent[1][1] == {"sentences_sent": 1, "message": stream.PARTIAL_MESSAGE}
-    assert sent[2][1]["found"] is True
+    assert [name for name, _ in sent] == ["conversation", "sentence", "partial", "done"]
+    assert sent[2][1] == {"sentences_sent": 1, "message": stream.PARTIAL_MESSAGE}
+    assert sent[3][1]["found"] is True
 
 
 def test_an_answer_whose_every_sentence_is_removed_is_withheld():
@@ -242,7 +242,7 @@ def test_a_model_failure_mid_answer_ends_with_an_error_and_keeps_what_was_sent(s
     r, _ = streaming(reply, ATTACK.question, fail_after=30)
 
     sent = parse_sse(r.text)
-    assert [name for name, _ in sent] == ["sentence", "error"]
+    assert [name for name, _ in sent] == ["conversation", "sentence", "error"]
     assert sent[-1][1] == {"error": {"code": "unavailable", "message": "The answer couldn't be finished. Try again."}}
 
 

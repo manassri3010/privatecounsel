@@ -6,7 +6,7 @@
 
 | In the archive | Not in it, so back it up yourself |
 | --- | --- |
-| The database (`pg_dump`): users and password hashes, matters, memberships, documents, chunks and embeddings, and the audit log, which holds every question asked (decision 019) | `.env`: the secrets. Keep a copy in the firm's password manager, not next to the backups. |
+| The database (`pg_dump`): users and password hashes, matters, memberships, documents, chunks and embeddings, conversations (decision 025), and the audit log, which holds every question asked (decision 019) | `.env`: the secrets. Keep a copy in the firm's password manager, not next to the backups. |
 | The uploaded PDFs (the `uploads` volume) | PDFs added with `python -m ingestion.ingest` from a folder on the server (`data/` by default). The database records their path on the server, so keep that folder too. The public test corpus can be downloaded again instead. |
 | `manifest.txt`: the date, the code version, the migrations applied, and a checksum of each part | The model weights. vLLM downloads them again on first start. |
 

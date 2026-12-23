@@ -184,7 +184,7 @@ Each item is proposed here and goes into `docs/api.md` with the issue that build
 
 **Chat:**
 
-11. **Export chat.** It needs the whole conversation, which is #116 (conversations stored on the server). Until then, the UI exports what is on the screen, as Markdown with the sources listed.
+11. **Export chat.** Built with #116: `GET /matters/{matter_id}/conversations/{id}/export` returns Markdown with the sources listed, and each export is audit-logged (`chat_export`).
 12. **Suggested follow-ups:** #121, a stream event before `done`.
 
 **Screens not in the mockups:** Dashboard and Settings are in the nav, but they have no design. Proposed: both are left out of v1.0's nav until they have one.
