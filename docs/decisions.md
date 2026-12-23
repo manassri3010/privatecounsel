@@ -344,6 +344,8 @@ Set 22 Dec 2026 (#80).
   - **Relying on the SQL matter filter alone:** it keeps other matters out of the answer, but anyone could still ask in any matter and read its documents through the file route.
 
 ## 019: An insert-only audit log in Postgres, kept until the firm purges it
+> **Retention superseded by decision 022:** entries are now deleted after `AUDIT_RETENTION_DAYS` (365 by default).
+
 - **What:** an `audit_log` table (#82) records questions with their cited sources, documents opened, logins, failed logins and membership changes (uploads from #85). Admins read it through `GET /admin/audit`, filtered by user, matter, action and date, newest first, paginated by id.
   - **Insert-only:** a trigger refuses every UPDATE and TRUNCATE, and every DELETE except inside `python -m app.admin purge-audit DAYS`, which sets a transaction-local flag.
   - **How long entries are kept:** until the firm purges them. Nothing is deleted automatically.
@@ -401,4 +403,17 @@ Set 22 Dec 2026 (#80).
   - **Checking by clause or by a fixed number of words:** the checks are defined on sentences, and the whole-answer path uses sentences. Two definitions would drift apart.
   - **WebSockets:** see above.
 - **One difference from `POST /ask`:** if the model writes `NOT_FOUND` after some sentences, the stream stops there, and the sentences already sent stand. `POST /ask` sees the whole reply and answers "not found".
+
+## 022: Audit entries kept for a year by default; backups always encrypted
+- **What:**
+  - **`AUDIT_RETENTION_DAYS`, 365 by default:** a housekeeping thread in the API deletes older audit entries at startup and every 24 hours, through the same purge that `purge-audit` uses. `0` keeps entries for ever. This replaces "kept until purged" in decision 019.
+  - **`scripts/backup.sh` refuses to run without `BACKUP_PASSPHRASE_FILE`,** checked before anything is dumped. `--unencrypted` writes a plain archive, with a warning, for a backup disk that is encrypted itself.
+- **Why:**
+  - **A default period, not none:** Manas's call on 23 Dec. A log that grows for ever holds every question ever asked, which is client data. Keeping it no longer than needed is the data-protection default (the DPDP Act's storage limitation). A year covers a typical query from a client or the Bar about who saw what. A firm with a longer duty sets a larger number.
+  - **In the API, not cron:** it works on a fresh install with nothing else to set up. One process runs it, like the upload worker (decision 020).
+  - **Encryption required, not optional:** a backup is every client document and every password hash in one file, and backups are what get copied to other disks and other places. Opting out must be a visible choice.
+- **Rejected:**
+  - **No default, purge by hand only (decision 019):** it relies on someone remembering.
+  - **Partitioning the table by month and dropping old partitions:** faster for millions of rows, but a firm's log grows by thousands a year.
+  - **Encrypting with the database's own tools (pgcrypto):** it doesn't cover the uploads, and gpg is a single, standard tool for the whole archive.
 

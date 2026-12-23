@@ -10,8 +10,10 @@ from ingestion import db
 
 @pytest.fixture(autouse=True)
 def no_upload_worker(monkeypatch):
-    """The API's startup doesn't start the upload worker thread in tests: they run jobs with run_once."""
+    """The API's startup starts no background threads in tests (the upload worker, the daily purge): tests
+    run their work with run_once."""
     monkeypatch.setattr(settings, "upload_worker", False)
+    monkeypatch.setattr(settings, "audit_retention_days", 0)
 
 
 @pytest.fixture
