@@ -330,3 +330,15 @@ Set 22 Dec 2026 (#80).
   - **A lockout that disables the account:** an attacker could lock every lawyer out by guessing wrong 5 times each. A wait that grows with each failure slows guessing without handing out that power.
   - **`SameSite=Strict`:** a link to PrivateCounsel from an email or the firm's intranet would open logged out. The CSRF token already covers what Strict would add.
   - **Validation errors as 422 (FastAPI's default):** the API now answers 400, `invalid_request`, with the field and the reason, in the same shape as every other error.
+
+## 018: Per-matter access: membership checked on every request, 404 for anyone else
+- **What:** every route that takes a matter (`/ask`, `GET /matters/{id}/documents`, the document file) checks `matter_members` for the logged-in user first (`auth.require_member`). A user who isn't a member gets 404 `not_found`, the same answer as for a matter that doesn't exist. `GET /matters` lists the user's own matters. Admins have no bypass (#81).
+- **Why:**
+  - **404, not 403:** a matter ID is often the client's or the case's name ("sharma-v-gupta"). A 403 would confirm that the firm has that matter, which is itself confidential. The same message for both cases leaves nothing to compare.
+  - **Checked against the database on every request,** not stored in the session: removing someone from a matter takes effect at once, like disabling a user (decision 017). The cost is one primary-key lookup.
+  - **No admin bypass:** being able to manage users isn't the same as needing to read every client's documents. Ethical walls between matters are common in law firms. An admin who needs a matter adds themselves, which leaves a trace (the membership change is audit-logged in #82).
+  - **Before the search, not after:** an outsider's question never reaches search or the model, so there's no answer to leak and no GPU time spent.
+- **Rejected:**
+  - **403 for a matter that exists:** it reveals which matters exist (above).
+  - **Admins see everything:** simpler, but it removes the ethical wall for one account, and makes that account the obvious target.
+  - **Relying on the SQL matter filter alone:** it keeps other matters out of the answer, but anyone could still ask in any matter and read its documents through the file route.

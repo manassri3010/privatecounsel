@@ -6,14 +6,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app.main
-from fakes import LOGGED_IN, FakeEmbedder, add_document, make_pdf
+from fakes import FakeEmbedder, add_document, make_pdf, member_of
 
 
 @pytest.fixture
 def client(conn):
     app.main.app.dependency_overrides[app.main.get_db] = lambda: conn
-    # Logged in: login itself is tested in test_auth.py.
-    app.main.app.dependency_overrides[app.main.current_user] = lambda: LOGGED_IN
+    # Logged in as a member of client-a: login is tested in test_auth.py, membership in test_matters.py.
+    user = member_of(conn, "client-a")
+    app.main.app.dependency_overrides[app.main.current_user] = lambda: user
     yield TestClient(app.main.app)
     app.main.app.dependency_overrides.clear()
 

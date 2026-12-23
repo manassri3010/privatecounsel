@@ -4,6 +4,7 @@
 / serves a minimal page for asking questions; citations open the PDF at the cited page.
 """
 import logging
+from datetime import datetime
 import time
 from contextlib import asynccontextmanager
 from functools import lru_cache
@@ -143,8 +144,21 @@ class Me(BaseModel):
 
 class AskRequest(BaseModel):
     question: str
-    # Login is checked (#80); whether the user is a member of the matter comes in #81.
-    matter_id: str
+    matter_id: str  # the user must be a member of it, or the answer is 404 (#81)
+
+
+class Matter(BaseModel):
+    id: str
+    name: str
+    document_count: int
+
+
+class Document(BaseModel):
+    id: int
+    title: str
+    pages: int
+    uploaded_at: datetime
+    status: str  # an upload state (docs/api.md); "done" for every document until uploads come in (#85)
 
 
 class Citation(BaseModel):
@@ -255,6 +269,7 @@ def me(user=Depends(current_user)) -> Me:
 @app.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
         user=Depends(current_user)) -> AskResponse:
+    auth.require_member(conn, user, req.matter_id)
     result = answer_question(conn, embedder, llm, settings.llm_model, req.question, req.matter_id)
     return AskResponse(
         answer=result.text,
@@ -271,6 +286,26 @@ def ask(req: AskRequest, conn=Depends(get_db), embedder=Depends(get_embedder),
     )
 
 
+@app.get("/matters", response_model=list[Matter])
+def matters(conn=Depends(get_db), user=Depends(current_user)) -> list[Matter]:
+    """The matters the user is a member of, by name."""
+    rows = conn.execute(
+        """SELECT m.id, m.name, count(d.id) FROM matter_members mm
+           JOIN matters m ON m.id = mm.matter_id
+           LEFT JOIN documents d ON d.matter_id = m.id
+           WHERE mm.user_id = %s GROUP BY m.id, m.name ORDER BY m.name, m.id""", (user.user_id,)).fetchall()
+    return [Matter(id=i, name=n, document_count=c) for i, n, c in rows]
+
+
+@app.get("/matters/{matter_id}/documents", response_model=list[Document])
+def matter_documents(matter_id: str, conn=Depends(get_db), user=Depends(current_user)) -> list[Document]:
+    """The documents in one of the user's matters, by title."""
+    auth.require_member(conn, user, matter_id)
+    rows = conn.execute("SELECT id, title, pages, ingested_at FROM documents WHERE matter_id = %s "
+                        "ORDER BY title, id", (matter_id,)).fetchall()
+    return [Document(id=i, title=t, pages=p, uploaded_at=at, status="done") for i, t, p, at in rows]
+
+
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC / "index.html")
@@ -282,8 +317,9 @@ def document_file(matter_id: str, document_id: int, conn=Depends(get_db),
     """The original PDF, shown in the browser; add #page=N to the URL to open it at a page.
 
     Only returned for the matter it belongs to, so a document can't be fetched by guessing its ID from
-    another matter. Needs a login (#80); whether the user is a member of the matter is checked in #81.
+    another matter, and only to a member of the matter (#81).
     """
+    auth.require_member(conn, user, matter_id)
     row = conn.execute("SELECT title, file_path FROM documents WHERE id = %s AND matter_id = %s",
                        (document_id, matter_id)).fetchone()
     if row is None or not Path(row[1]).is_file():

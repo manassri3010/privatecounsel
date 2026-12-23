@@ -130,7 +130,7 @@ Keep port 8080 closed in the provider's firewall or security group. Docker publi
 
 ## 8. First admin and matter
 
-There's no sign-up page. An admin adds people and matters from the command line. Each person sees only the matters they're a member of (#81).
+There's no sign-up page. An admin adds people and matters from the command line. Each person sees only the matters they're a member of (#81), admins included, so the admin is added to the matter too.
 
 ```bash
 docker compose exec api python -m app.admin create-user admin@firm.example --admin   # asks for a password, 12+ characters
@@ -199,6 +199,7 @@ The API applies any new database migrations when it starts (decision 015). If on
 | `password authentication failed` after changing `POSTGRES_PASSWORD` | Postgres reads that setting only when it first creates the database. Set the new password inside it, as shown below, then restart. |
 | `/ask` fails while `/health` is ok | vLLM is still loading. Wait for `docker compose ps` to show it `healthy`. |
 | The page asks you to log in again straight after you log in | The browser didn't keep the `Secure` cookie: you're on `http://` to a name other than `localhost`. Use the SSH tunnel (step 7) until HTTPS (#92). |
+| `Matter not found` | The user isn't a member of that matter, or it doesn't exist (the answer is the same, on purpose). Add them with `python -m app.admin add-member EMAIL MATTER_ID`. |
 | `Too many failed logins` | Wait the minutes it says. An admin can set a new password with `python -m app.admin reset-password`. |
 | `port is already allocated` | Something else uses port 8080. `scripts/preflight.sh` shows it. |
 
