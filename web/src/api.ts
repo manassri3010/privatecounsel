@@ -1,6 +1,44 @@
 // The API client. Formats are in docs/api.md.
 
-export type Me = { email: string; is_admin: boolean; csrf_token: string };
+export type Person = {
+  user_id: number;
+  email: string;
+  name: string;
+  initials: string;
+  title: string | null;
+  is_admin: boolean;
+};
+export type Me = Person & { csrf_token: string };
+export type AdminUser = Person & { disabled: boolean };
+
+export type MatterStatus = "active" | "on_hold" | "closed";
+export type Matter = {
+  id: string;
+  name: string;
+  client: string | null;
+  description: string | null;
+  status: MatterStatus;
+  document_count: number;
+  last_activity_at: string;
+  members: Person[];
+};
+
+/** An upload state (docs/api.md); "done" for a document that can be searched. */
+export type DocumentStatus = "queued" | "parsing" | "ocr" | "embedding" | "done" | "failed";
+export type DocumentRow = {
+  id: number | null;
+  upload_id: number | null;
+  title: string;
+  pages: number | null;
+  uploaded_at: string;
+  status: DocumentStatus;
+  added_by: string | null;
+  flags: { ocr_pages: number[]; ai_text_pages: number[] } | null;
+  pages_done: number | null;
+  error: string | null;
+};
+
+export type Health = { status: string; database: string; model: string };
 
 export class ApiError extends Error {
   status: number;
@@ -16,17 +54,24 @@ export class ApiError extends Error {
 }
 
 let csrfToken: string | null = null;
+let onLoggedOut: (() => void) | null = null;
+
+/** Called when the session ends mid-use (401 not_logged_in): the app goes back to the sign-in form. */
+export function whenLoggedOut(handler: (() => void) | null) {
+  onLoggedOut = handler;
+}
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: "same-origin",
     });
   } catch {
@@ -43,6 +88,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     message = parsed.error?.message ?? message;
   } catch {
     // not our error envelope, e.g. a proxy's page: keep the generic message
+  }
+  if (response.status === 401 && code === "not_logged_in" && path !== "/me") {
+    csrfToken = null;
+    onLoggedOut?.();
   }
   const retry = Number(response.headers.get("Retry-After"));
   throw new ApiError(response.status, code, message, Number.isFinite(retry) && retry > 0 ? retry : null);
@@ -75,5 +124,40 @@ export async function logOut(): Promise<void> {
     await request<void>("POST", "/logout");
   } finally {
     csrfToken = null;
+  }
+}
+
+const m = (id: string) => `/matters/${encodeURIComponent(id)}`;
+
+export const listMatters = () => request<Matter[]>("GET", "/matters");
+export const getMatter = (id: string) => request<Matter>("GET", m(id));
+export const createMatter = (body: { name: string; client?: string; description?: string }) =>
+  request<Matter>("POST", "/matters", body);
+export const listDocuments = (id: string) => request<DocumentRow[]>("GET", `${m(id)}/documents`);
+export const documentFileUrl = (id: string, documentId: number, page?: number) =>
+  `${m(id)}/documents/${documentId}/file${page ? `#page=${page}` : ""}`;
+
+export function uploadDocument(id: string, file: File) {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  return request<{ upload_id: number; state: string }>("POST", `${m(id)}/documents`, form);
+}
+
+export const retryUpload = (id: string, uploadId: number) =>
+  request<{ upload_id: number; state: string }>("POST", `${m(id)}/uploads/${uploadId}/retry`);
+export const listMembers = (id: string) => request<Person[]>("GET", `${m(id)}/members`);
+export const addMember = (id: string, userId: number) =>
+  request<Person[]>("POST", `${m(id)}/members`, { user_id: userId });
+export const removeMember = (id: string, userId: number) =>
+  request<void>("DELETE", `${m(id)}/members/${userId}`);
+export const listUsers = () => request<AdminUser[]>("GET", "/admin/users");
+
+/** The server's state, for the sidebar's status card. A 503 still has a body; anything else is "offline". */
+export async function getHealth(): Promise<Health | null> {
+  try {
+    const r = await fetch("/health", { credentials: "same-origin" });
+    return (await r.json()) as Health;
+  } catch {
+    return null;
   }
 }

@@ -16,7 +16,7 @@ function errorText(e: unknown): string {
   return e.message; // docs/api.md: show the server's message as it is
 }
 
-export function Login({ onLoggedIn }: { onLoggedIn: (me: Me) => void }) {
+export function Login({ onLoggedIn, expired = false }: { onLoggedIn: (me: Me) => void; expired?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +52,7 @@ export function Login({ onLoggedIn }: { onLoggedIn: (me: Me) => void }) {
         <section className="login-form-panel">
           <h1>Sign in</h1>
           <p className="login-sub">Use the account your firm's admin set up for you.</p>
+          {expired && !error && <div role="status" className="login-note login-expired">Your session ended. Sign in again to carry on.</div>}
           <form onSubmit={submit} noValidate={false}>
             <label>
               Email
