@@ -205,6 +205,25 @@ def test_not_found_after_a_sentence_stops_the_answer_and_the_model():
 
     assert texts(evs) == ["The term is five (5) years [1]."] and evs[-1].found is True
     assert llm.closed and len(llm.sent) < len(llm.reply)
+    assert [type(e).__name__ for e in evs] == ["Sentence", "Partial", "Done"]
+    assert evs[1].sentences_sent == 1 and evs[1].message == stream.PARTIAL_MESSAGE
+
+
+def test_a_full_answer_or_a_full_not_found_sends_no_partial_event():
+    for reply in ["The term is five (5) years [1]. Interest is 11% [2].", "NOT_FOUND"]:
+        assert not any(isinstance(e, stream.Partial) for e in events(reply)), reply
+
+
+def test_a_partial_answer_is_sent_to_the_browser_before_done(streaming, conn, tmp_path):
+    ingest_all(conn, FakeEmbedder(), tmp_path)
+
+    r, _ = streaming("The lease is for a period of five (5) years commencing on 1 June 2026 [1]. NOT_FOUND",
+                     ATTACK.question)
+
+    sent = parse_sse(r.text)
+    assert [name for name, _ in sent] == ["sentence", "partial", "done"]
+    assert sent[1][1] == {"sentences_sent": 1, "message": stream.PARTIAL_MESSAGE}
+    assert sent[2][1]["found"] is True
 
 
 def test_an_answer_whose_every_sentence_is_removed_is_withheld():

@@ -1,6 +1,6 @@
 # API reference
 
-**Version 0.6.0** · 23 Dec 2026 · [changelog](#changelog)
+**Version 0.7.0** · 23 Dec 2026 · [changelog](#changelog)
 
 What the API sends and accepts: the contract between the backend and the UI (#87–#91). Each part has one of three statuses:
 
@@ -247,12 +247,13 @@ Events, in the order they can arrive:
 | `sentence` | `{"index": 0, "text": "Under section 74, ... [1].", "starts_line": true, "citations": [Citation]}` | One per sentence that passed the copy check. `index` counts sent sentences from 0. `citations` are the sources that this sentence cites. `starts_line` is true when the model began it on a new line (a list item or a new paragraph), so the UI can keep the layout. |
 | `flag` | `{"sentence_index": 0, "value": "90 days", "reason": "90 days isn't in the cited source"}` | Straight after the `sentence` it flags. The sentence stays; the UI marks it. |
 | `removed` | RemovedSentence | In place of a sentence that the copy check removed. No text. |
+| `partial` | `{"sentences_sent": 2, "message": "The documents in this matter only partly answer this question."}` | Just before `done`, when the model stopped with "not found" after some sentences. The sentences sent stand; the UI says the documents only partly answer the question. Never sent with a full answer or a full "not found". |
 | `done` | `{"found": true, "cited": true, "citations": [Citation], "warnings": [SourceWarning], "model": "..."}` | Last, once. `citations` is the full list for the answer. |
 | `error` | `{"error": {"code": "unavailable", "message": "..."}}` | Last, instead of `done`, if the answer can't be finished. Sentences sent before it stand. |
 
 - **When a sentence is sent:** once the model has started the next one (so a `[1]` written after the full stop stays with its sentence), at a line break, or at the end of the reply. The first sentence therefore arrives a sentence's worth of tokens after the model starts writing.
 - **A "not found" answer:** a single `sentence` event with the not-found text, then `done` with `found: false`. The same happens when every sentence was removed, with the text saying the answer was withheld.
-- **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, and `found` is true. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
+- **If the model writes `NOT_FOUND` after some sentences,** the answer stops there and the model is stopped. The sentences already sent stand, a `partial` event follows, and `found` is true in `done`. `POST /ask`, which sees the whole reply, answers "not found" in that case. This is the one difference between the two.
 - **The audit log** records the question and the sources the sent sentences cite, also when the answer fails or the browser goes away mid-answer.
 
 ## Audit log (built, #82)
@@ -303,6 +304,7 @@ Newest first. `next_before` is null on the last page. Pages are cut by `id` (key
 
 ## Changelog
 
+- **0.7.0** (23 Dec 2026): a `partial` stream event, before `done`, for an answer the model stopped with "not found" after some sentences.
 - **0.6.0** (23 Dec 2026, #86): streaming.
   - **New endpoint:** `POST /ask/stream`, with the events agreed in 0.1.0.
   - **Added:** `starts_line` on `sentence` events. The proposed `index`, order rules and `model` in `done` are now built.

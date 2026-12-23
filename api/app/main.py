@@ -467,6 +467,8 @@ def stream_event(event):
         case stream.RemovedSentence():  # the sentence itself is logged, never sent
             return "removed", RemovedSentence(number=event.number, document_id=event.document_id, title=event.title,
                                               page_start=event.page_start, page_end=event.page_end).model_dump()
+        case stream.Partial():
+            return "partial", {"sentences_sent": event.sentences_sent, "message": event.message}
         case stream.Done():
             return "done", {"found": event.found, "cited": event.cited,
                             "citations": [Citation(**vars(c)).model_dump() for c in event.citations],
