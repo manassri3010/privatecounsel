@@ -149,9 +149,18 @@ python -m evals.run --retrieval-only   # seconds: scores search alone, without t
 
 It prints retrieval (required sources in the top 5 and top 20 chunks), answer correctness (every key fact stated), citation precision and recall, and "not found" honesty, and saves every answer with the settings used to `evals/results/<time>_<model>.json`.
 
+**Conversations (#115):** `evals/conversations.toml` holds 41 multi-turn dialogues (96 turns): new questions, follow-ups that only make sense after the turn before ("And a pledge?"), questions about the matter itself, greetings and out-of-scope requests. Each turn that needs the documents points at one of the 50 questions, so its expected pages are the checked ones.
+
+```bash
+python -m evals.converse --check   # checks the dialogues: no database or model
+python -m evals.converse           # runs them through today's /ask (the baseline), turn by turn
+```
+
+It scores intent accuracy, follow-up correctness, "not found" honesty, answers about the matter, and whether small talk stays clear of citations (decision 023). Run `python -m evals.run` as well: a chat change must not lose a single-question target.
+
 ## Backups
 
-`scripts/backup.sh` writes the database and the uploaded files to one dated archive, encrypted if you set a passphrase. `scripts/restore.sh` puts an archive back. What's included, the nightly cron line, and how to restore onto a new server are in [`docs/backups.md`](docs/backups.md).
+`scripts/backup.sh` writes the database and the uploaded files to one dated archive, always encrypted with your passphrase (decision 022). `scripts/restore.sh` puts an archive back. What's included, the nightly cron line, and how to restore onto a new server are in [`docs/backups.md`](docs/backups.md).
 
 ## Repository layout
 

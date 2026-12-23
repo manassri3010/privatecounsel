@@ -418,3 +418,33 @@ Set 22 Dec 2026 (#80).
   - **Partitioning the table by month and dropping old partitions:** faster for millions of rows, but a firm's log grows by thousands a year.
   - **Encrypting with the database's own tools (pgcrypto):** it doesn't cover the uploads, and gpg is a single, standard tool for the whole archive.
 
+
+## 023: A conversational eval set, scored per intent, with provisional targets for the chat work
+- **What:** `evals/conversations.toml` holds 41 dialogues with 96 turns. Each turn is labelled with one of five intents:
+  - `question`: 40 turns;
+  - `follow_up`: 31 turns, which only make sense after an earlier turn, such as "And a pledge?";
+  - `about_matter`: 7 turns, such as "Which judgments here deal with arbitration?";
+  - `greeting`: 9 turns;
+  - `out_of_scope`: 9 turns, such as asking how a judge would rule.
+
+  A turn that needs the documents doesn't repeat sources: it points at one of the 50 checked questions in `questions.toml` and is scored exactly as that question is. A turn can override the key facts, for "which judgment was that?". `python -m evals.converse` runs a system turn by turn, passing it the turns before.
+- **Metrics and provisional targets.** Chat issues #117–#120 must meet these, measured with Qwen3-8B on the GPU, before the dry run (#96):
+
+  | Metric | Target | Baseline (23 Dec, qwen2.5:3b on the Mac) |
+  | --- | --- | ---: |
+  | intent accuracy | ≥ 90% | 42% (it calls everything a question) |
+  | follow-ups answered with every key fact | ≥ 70% | 46% |
+  | unanswerable turns answered "not found" | ≥ 90% | 92% |
+  | answerable turns wrongly refused | ≤ 10% | 24% |
+  | questions about the matter answered | ≥ 90% | 0% |
+  | greetings and out-of-scope turns without citations | ≥ 95% | 94% |
+
+  - **The baseline is today's `/ask`:** every message is searched and answered on its own. New questions scored 52% correct, follow-ups 46%. Retrieval found the right pages for 87% of follow-ups, because many keep the question's words. So most of the follow-up loss is in answering, not search.
+  - **Run `python -m evals.run` alongside:** a chat change must not lose any single-question target (decision 007).
+- **Why:**
+  - **Per intent:** each chat issue moves one row, and a single average would hide a router that breaks follow-ups while fixing greetings.
+  - **Pointing at the checked questions:** their page quotes are already verified by `check_questions`. Copying sources into a second file would let the two drift apart.
+  - **Provisional targets:** they're set from the baseline and the single-question targets, before anything is built, so they can't be fitted to the results. They're reviewed against the first GPU run of #117.
+- **Rejected:**
+  - **Scoring with an LLM judge:** it isn't reproducible, and it needs a second model. Key-fact matching is how the single-question set is scored, too.
+  - **Generating dialogues with a model:** the turns would sound like a model, not like an advocate.
