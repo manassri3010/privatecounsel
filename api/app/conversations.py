@@ -63,10 +63,11 @@ class Answer:
     flags: list = field(default_factory=list)  # [{sentence, value, reason}], as GroundingFlag
 
 
-def add_question(conn, conversation_id, question, intent=None):
-    """intent: what the router (#117) decided the question was."""
-    conn.execute("INSERT INTO messages (conversation_id, role, text, intent) VALUES (%s, 'user', %s, %s)",
-                 (conversation_id, question, intent))
+def add_question(conn, conversation_id, question, intent=None, searched_for=None):
+    """intent: what the router (#117) decided the question was. searched_for: a follow-up's standalone
+    rewrite (#118), which is what was searched."""
+    conn.execute("""INSERT INTO messages (conversation_id, role, text, intent, searched_for)
+                    VALUES (%s, 'user', %s, %s, %s)""", (conversation_id, question, intent, searched_for))
     conn.execute("UPDATE conversations SET last_active_at = now() WHERE id = %s", (conversation_id,))
 
 
@@ -84,18 +85,18 @@ HISTORY_TURNS = 6  # earlier turns read for a new message: enough for the router
 
 
 def history(conn, conversation_id, turns=HISTORY_TURNS):
-    """The last earlier turns, oldest first: [(question, intent, answer_text)]. answer_text is "" while a
-    question has no answer stored (its answer failed before it could be stored)."""
+    """The last earlier turns, oldest first: [(question, intent, answer_text, searched_for)]. answer_text is ""
+    while a question has no answer stored (its answer failed before it could be stored)."""
     rows = conn.execute(
-        """SELECT role, text, intent FROM messages WHERE conversation_id = %s ORDER BY id DESC LIMIT %s""",
-        (conversation_id, turns * 2)).fetchall()
+        """SELECT role, text, intent, searched_for FROM messages WHERE conversation_id = %s
+           ORDER BY id DESC LIMIT %s""", (conversation_id, turns * 2)).fetchall()
     out = []
     answer = ""
-    for role, text, intent in rows:  # newest first: an answer comes before its question
+    for role, text, intent, searched_for in rows:  # newest first: an answer comes before its question
         if role == "assistant":
             answer = text
         else:
-            out.append((text, intent, answer))
+            out.append((text, intent, answer, searched_for))
             answer = ""
     return out[::-1][-turns:]
 
@@ -119,10 +120,10 @@ def read(conn, user_id, matter_id, conversation_id):
     if row is None:
         raise _not_found()
     messages = conn.execute(
-        """SELECT id, role, text, intent, found, partial, failed, citations, warnings, removed, flags,
+        """SELECT id, role, text, intent, searched_for, found, partial, failed, citations, warnings, removed, flags,
                   created_at
            FROM messages WHERE conversation_id = %s ORDER BY id""", (conversation_id,)).fetchall()
-    keys = ("id", "role", "text", "intent", "found", "partial", "failed", "citations", "warnings", "removed", "flags",
+    keys = ("id", "role", "text", "intent", "searched_for", "found", "partial", "failed", "citations", "warnings", "removed", "flags",
             "created_at")
     return {"id": row[0], "matter_id": row[1], "title": row[2], "created_at": row[3], "last_active_at": row[4],
             "messages": [dict(zip(keys, m)) for m in messages]}
@@ -154,6 +155,8 @@ def to_markdown(conversation, matter_name):
     for m in conversation["messages"]:
         if m["role"] == "user":
             lines += [f"**Question:** {m['text']}", ""]
+            if m.get("searched_for"):  # a follow-up, as it was searched (#118)
+                lines += [f"_Searched for: {m['searched_for']}_", ""]
             continue
         lines += [m["text"] or "_No answer was given._", ""]
         if m["partial"]:

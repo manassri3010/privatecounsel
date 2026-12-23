@@ -117,6 +117,9 @@ function answerWithLinks(text, links) {
 
 function show(matter, data) {
   result.replaceChildren();
+  if (data.searched_for) {  // a follow-up, written out as it was searched (#118)
+    result.append(el("p", { class: "searched" }, `Searching for: ${data.searched_for}`));
+  }
   const removed = data.removed_sentences || [];
   if (!data.found && !removed.length) {
     result.append(el("div", { class: "warning" }, "Not found in this matter's documents."));

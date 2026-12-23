@@ -9,7 +9,9 @@ A system answers one turn given the turns before it. The only one so far is the 
   intent is always "question", and it ignores the turns before.
 - **router** is POST /ask with the intent router (#117): greetings and out-of-scope messages get fixed replies,
   questions about the matter are answered from the database, and only questions and follow-ups are searched.
-  Follow-ups are still searched as written: rewriting them is #118.
+  Follow-ups are still searched as written.
+- **follow_ups** adds #118: a follow-up is rewritten into a standalone question from the earlier turns, and that
+  is what's searched and answered.
 Results are saved as evals/results/conversations_<time>_<model>_<system>.json. Run python -m evals.run too:
 a chat change must not lose any of the single-question targets.
 """
@@ -33,6 +35,7 @@ from ingestion import db
 from retrieval import answer as answering
 from retrieval import intent as intents
 from retrieval import replies
+from retrieval import rewrite as rewriting
 from retrieval import search as searching
 
 
@@ -48,9 +51,13 @@ class Baseline:
 
     def respond(self, history, message):
         """history: [(message, response)] of the turns before. Returns the response dict score_turn reads."""
-        hits = searching.search(self.conn, self.embedder, message, self.matter, k=20)
-        a = answering.answer_question(self.conn, self.embedder, self.llm, self.model, message, self.matter)
-        return {"intent": "question", "searched": message, "found": a.found, "text": a.text,
+        return {"intent": "question", **self.answer(message)}
+
+    def answer(self, question):
+        """Search for the question and answer it, as POST /ask does."""
+        hits = searching.search(self.conn, self.embedder, question, self.matter, k=20)
+        a = answering.answer_question(self.conn, self.embedder, self.llm, self.model, question, self.matter)
+        return {"searched": question, "found": a.found, "text": a.text,
                 "citations": [(self.keys[c.document_id], c.page_start, c.page_end) for c in a.citations],
                 "retrieved": [(self.keys[h.document_id], h.page_start, h.page_end) for h in hits]}
 
@@ -69,15 +76,31 @@ class Router(Baseline):
         decided = intents.classify(message, [(m, r["text"]) for m, r in history], self.llm, self.model,
                                    self.matter_name)
         if decided.searched:
-            response = super().respond(history, message)
+            response = self.answer(self.question(decided, history, message))
         else:
             text = (replies.about_matter(self.conn, self.matter, message) if decided.kind == "about_matter"
                     else replies.fixed_reply(decided))
             response = {"searched": None, "found": True, "text": text, "citations": [], "retrieved": []}
         return {**response, "intent": decided.kind, "intent_by": decided.by}
 
+    def question(self, decided, history, message):
+        """What to search: the message as written."""
+        return message
 
-SYSTEMS = {"baseline": Baseline, "router": Router}
+
+class FollowUps(Router):
+    """POST /ask with the router and follow-ups rewritten into standalone questions (#118)."""
+
+    name = "follow_ups"
+
+    def question(self, decided, history, message):
+        if decided.kind != "follow_up":
+            return message
+        searched = [(r["searched"], r["text"]) for _, r in history if r.get("searched")]
+        return rewriting.standalone(self.llm, self.model, message, searched)[0]
+
+
+SYSTEMS = {"baseline": Baseline, "router": Router, "follow_ups": FollowUps}
 
 
 def run(conversations, system, questions_by_id):
