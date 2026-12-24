@@ -6,7 +6,8 @@ import { Icon } from "./Icon";
 
 type Filter = "all" | MatterStatus;
 const FILTERS: Filter[] = ["all", "active", "on_hold", "closed"];
-export const STATUS_COLOUR = { active: "#3fa45a", on_hold: "#d29a2a", closed: "#8b8372" } as const;
+/** Active is green; on hold and closed are grey, as in docs/design/app-v3. */
+const STATUS_CHIP = { active: "chip-green", on_hold: "chip-grey", closed: "chip-grey" } as const;
 
 export function Avatars({ people }: { people: Matter["members"] }) {
   return (
@@ -23,20 +24,15 @@ export function Avatars({ people }: { people: Matter["members"] }) {
 function MatterCard({ matter }: { matter: Matter }) {
   return (
     <Link to={`/matters/${encodeURIComponent(matter.id)}`} className="matter-card">
-      <div className="matter-card-title">
-        <span className="matter-icon" aria-hidden="true"><Icon name="folder" colour="#fff" /></span>
-        <span>{matter.name}</span>
-      </div>
-      <div className="matter-card-description">{matter.description}</div>
-      <div className="matter-card-meta">
-        <span className="with-dot">
-          <span className="dot" style={{ background: STATUS_COLOUR[matter.status] }} aria-hidden="true" />
-          {STATUS_TEXT[matter.status]} · {plural(matter.document_count, "document")}
-        </span>
+      <div className="matter-card-top">
+        <span className={`chip ${STATUS_CHIP[matter.status]}`}>{STATUS_TEXT[matter.status]}</span>
         <Avatars people={matter.members} />
       </div>
+      <div className="matter-card-title">{matter.name}</div>
+      <div className="matter-card-description">{matter.description}</div>
       <div className="matter-card-footer">
-        {matter.client ? `${matter.client} · ` : ""}last activity {ago(matter.last_activity_at)}
+        <span className="with-icon"><Icon name="file" size={13} />{plural(matter.document_count, "document")}</span>
+        <span>{matter.client ? `${matter.client} · ` : ""}last activity {ago(matter.last_activity_at)}</span>
       </div>
     </Link>
   );
@@ -72,7 +68,7 @@ function NewMatterForm({ onCancel }: { onCancel: () => void }) {
       {error && <div role="alert" className="form-error">{error}</div>}
       <div className="form-buttons">
         <button type="button" className="button" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="button button-accent" disabled={busy}>Create matter</button>
+        <button type="submit" className="button button-primary" disabled={busy}>Create matter</button>
       </div>
       <p className="form-note">You'll be added to it. Add other people from its People tab.</p>
     </form>
@@ -101,10 +97,9 @@ export function Matters({ me }: { me: Me }) {
   return (
     <main className="panel main">
       <header className="panel-header">
-        <div className="grow">
-          <h1>Matters</h1>
-          {matters && <div className="subtle">{plural(matters.length, "matter")} you have access to</div>}
-        </div>
+        <h1 className="grow">
+          Matters{matters && <span className="subtle">{plural(matters.length, "matter")} you have access to</span>}
+        </h1>
         <label className="search">
           <Icon name="search" size={14} />
           <span className="visually-hidden">Search matters</span>
@@ -112,13 +107,13 @@ export function Matters({ me }: { me: Me }) {
             onChange={(e) => setSearch(e.target.value)} />
         </label>
         {me.is_admin && !creating && (
-          <button type="button" className="button button-accent" onClick={() => setCreating(true)}>+ New matter</button>
+          <button type="button" className="button button-primary" onClick={() => setCreating(true)}>+ New matter</button>
         )}
       </header>
       {creating && <NewMatterForm onCancel={() => setCreating(false)} />}
       <div className="pills" role="group" aria-label="Filter by status">
         {FILTERS.map((f) => (
-          <button key={f} type="button" className={`pill ${filter === f ? "pill-on" : ""}`} aria-pressed={filter === f}
+          <button key={f} type="button" className="pill" aria-pressed={filter === f}
             onClick={() => setFilter(f)}>
             {f === "all" ? "All" : STATUS_TEXT[f]} · {count(f)}
           </button>
