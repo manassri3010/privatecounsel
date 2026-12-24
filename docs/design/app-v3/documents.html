@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pagemark: documents</title><script src="./support.js"></script></head><body><x-dc><helmet><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#000}
+.app{display:flex;height:900px;background:#000;color:#f5f5f4;font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+.side{width:248px;flex-shrink:0;padding:20px 14px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:-.02em;padding:4px 8px 18px}
+.brand i{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#9fd8ff,#2f6bff)}
+.newq{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:999px;background:#fff;color:#000;border:0;font-size:14px;font-weight:500;margin-bottom:14px;cursor:pointer}
+.nv{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;color:#a1a1a1;font-size:14px}
+.nv.on{background:#121212;color:#fff}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5c5c5c;padding:18px 10px 6px}
+.mt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#a1a1a1;font-size:13.5px;line-height:1.3}
+.mt.on{background:#0f1a2e;color:#fff}.mt .d{width:7px;height:7px;border-radius:50%;background:#333;flex-shrink:0}.mt.on .d{background:#4c8dff}
+.rq{padding:7px 10px;color:#7a7a7a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{margin-top:auto;display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #161616;border-radius:14px;font-size:12.5px;color:#8a8a8a}
+.status .g{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+.main{flex:1;min-width:0;margin:10px 10px 10px 0;background:#0a0a0a;border:1px solid #161616;border-radius:22px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:18px;padding:18px 26px;border-bottom:1px solid #141414}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.03em;flex-grow:1}
+.top h1 span{color:#8a8a8a;font-weight:500}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:#111}
+.seg span{padding:6px 13px;border-radius:999px;font-size:13px;color:#8a8a8a}.seg span.on{background:#1d1d1d;color:#fff}
+.ghost{height:34px;padding:0 14px;border-radius:999px;border:1px solid #262626;background:transparent;color:#d4d4d4;font-size:13px}
+.body{flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;padding:28px 32px 22px}
+.q{align-self:flex-end;max-width:440px;background:#161616;border-radius:20px 20px 6px 20px;padding:13px 17px;font-size:15px;line-height:1.5}
+.ans{margin-top:26px;max-width:620px;font-size:15.5px;line-height:1.7;color:#e5e5e5}
+.ans p{margin:0 0 12px}.ans b{color:#fff;font-weight:600}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border-radius:6px;border:0;background:#0f1f3d;color:#6aa8ff;font-size:11.5px;font-weight:600;vertical-align:2px;cursor:pointer;transition:background .15s,color .15s}
+.cite:hover{background:#16305e}.cite[aria-pressed="true"]{background:#4c8dff;color:#fff}
+.meta{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:#6b6b6b}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;max-width:560px;padding:11px 14px;border:1px solid #1c1c1c;border-radius:12px;font-size:13px;line-height:1.5;color:#8a8a8a}
+.fu{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.fu span{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #222;color:#bdbdbd;font-size:13px}
+.inp{margin-top:auto;border:1px solid #1f1f1f;border-radius:20px;background:#0d0d0d;padding:14px 14px 12px 18px}
+.inp .ph{font-size:15px;color:#7a7a7a;margin-bottom:14px}
+.inp .row{display:flex;align-items:center;gap:10px;font-size:12px;color:#5c5c5c}
+.inp .row .sp{flex-grow:1}.add{width:30px;height:30px;border-radius:50%;border:1px solid #262626;display:inline-flex;align-items:center;justify-content:center;color:#a1a1a1}
+.send{width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:inline-flex;align-items:center;justify-content:center}
+.src{width:384px;flex-shrink:0;border-left:1px solid #141414;padding:24px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;overflow:hidden}
+.sp-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sp-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4c8dff;margin-bottom:5px}
+.sp-doc{font-size:15px;font-weight:600;letter-spacing:-.01em}.sp-pg{font-size:12px;color:#6b6b6b;padding-top:2px}
+.paper{margin-top:14px;background:#f5f5f4;color:#262626;border-radius:12px;padding:20px 20px 8px;font-family:Georgia,"Times New Roman",serif;font-size:12.5px;line-height:1.65}
+.paper p{margin:0 0 12px}.paper .hl{background:rgba(76,141,255,.16);box-shadow:inset 3px 0 0 #4c8dff;margin-left:-10px;margin-right:-10px;padding:6px 10px;border-radius:4px}
+.ok{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#a1a1a1}
+.srow{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border-radius:12px;border:1px solid #181818;background:transparent;color:#bdbdbd;font-size:13px;cursor:pointer;text-align:left}
+.srow:hover{border-color:#2a2a2a}.srow[aria-pressed="true"]{border-color:#1e3a6e;background:#0b1527;color:#fff}
+.srow .n{width:20px;height:20px;border-radius:6px;background:#141414;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#8a8a8a}
+.srow[aria-pressed="true"] .n{background:#4c8dff;color:#fff}.srow .t{flex-grow:1}.srow .p{color:#6b6b6b;font-size:12px}
+
+.pagebody{flex:1;min-height:0;overflow:hidden;padding:26px 30px}
+.btnw{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;background:#fff;color:#000;border:0;font-size:13.5px;font-weight:500;cursor:pointer}
+.field{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:12px;border:1px solid #1f1f1f;background:#0d0d0d;color:#a1a1a1;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.p-blue{background:#0f1f3d;color:#6aa8ff}.p-grey{background:#151515;color:#bdbdbd}.p-red{background:#2a1210;color:#ff8a7a}.p-green{background:#0f2418;color:#6ee7a0}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.tbl th{text-align:left;font-weight:500;font-size:12px;color:#6b6b6b;padding:0 14px 12px;border-bottom:1px solid #161616}
+.tbl td{padding:15px 14px;border-bottom:1px solid #131313;color:#d4d4d4;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.mute{color:#6b6b6b}
+.fch{height:34px;padding:0 14px;border-radius:999px;border:1px solid #222;background:transparent;color:#a1a1a1;font-size:13px;cursor:pointer;transition:all .15s}
+.fch:hover{border-color:#3a3a3a;color:#fff}.fch[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.mc{background:#0d0d0d;border:1px solid #181818;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:border-color .15s}
+.mc:hover{border-color:#2a2a2a}
+.av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;border:2px solid #0d0d0d;margin-left:-6px}
+.av:first-child{margin-left:0}
+</style></helmet><div class="app"><aside class="side" aria-label="Navigation"><div class="brand"><i></i>Pagemark</div>
+<button type="button" class="newq"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New question</button><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Matters</div><div class="nv on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Documents</div><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Audit log</div><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search</div>
+<div class="lbl">Matters</div><div class="mt on"><i class="d"></i>Mehta Traders · Lease</div><div class="mt"><i class="d"></i>Rao Constructions · Arbitration</div><div class="mt"><i class="d"></i>Shah &amp; Rao · Partnership</div>
+<div class="status"><i class="g"></i>Private server · Qwen3-8B</div></aside><main class="main">
+<div class="top"><h1>Mehta Traders <span>· Lease dispute</span></h1><div class="seg"><span>Ask</span><span class="on">Documents · 5</span><span>People</span><span>Activity</span></div><button type="button" class="ghost">Add people</button></div>
+<div class="pagebody">
+<div style="display:flex;align-items:center;gap:18px;padding:22px 24px;border:1.5px dashed #262626;border-radius:18px;background:#0b0b0b;margin-bottom:22px">
+<span style="width:44px;height:44px;border-radius:12px;background:#0f1f3d;color:#6aa8ff;display:inline-flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5"/><path d="M5 19h14"/></svg></span>
+<div style="flex:1"><div style="font-size:15px;font-weight:600;letter-spacing:-.01em">Drop PDFs here to add them to this matter</div><div style="font-size:13px;color:#7a7a7a;margin-top:4px">PDF only, up to 50 MB each. Scanned pages are read with OCR. Files stay on your server.</div></div>
+<button class="btnw">Choose files</button></div>
+<table class="tbl"><thead><tr><th>Document</th><th>Pages</th><th>Status</th><th>Flags</th><th>Added by</th><th>Added</th><th></th></tr></thead><tbody><tr><td><span style="display:inline-flex;align-items:center;gap:10px;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Leave and Licence Agreement</span></td><td class="mute">9</td><td><span class="pill p-green">Ready</span></td><td><span class="pill p-blue">Text for AI removed · p. 7</span></td><td>Manas S.</td><td class="mute">20 Dec 2026</td><td style="text-align:right"></td></tr><tr><td><span style="display:inline-flex;align-items:center;gap:10px;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Notice of termination</span></td><td class="mute">2</td><td><span class="pill p-green">Ready</span></td><td><span class="mute">None</span></td><td>A. Iyer</td><td class="mute">21 Dec 2026</td><td style="text-align:right"></td></tr><tr><td><span style="display:inline-flex;align-items:center;gap:10px;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Reply from licensor</span></td><td class="mute">5</td><td><span class="pill p-green">Ready</span></td><td><span class="pill p-grey">Read by OCR · pp. 1 to 5</span></td><td>A. Iyer</td><td class="mute">22 Dec 2026</td><td style="text-align:right"></td></tr><tr><td><span style="display:inline-flex;align-items:center;gap:10px;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Rent receipts 2025</span></td><td class="mute">14</td><td><div style="display:flex;flex-direction:column;gap:6px"><span class="pill p-blue">Processing · page 9 of 14</span><span style="display:block;width:140px;height:3px;border-radius:2px;background:#1a1a1a"><span style="display:block;width:64%;height:3px;border-radius:2px;background:#4c8dff"></span></span></div></td><td><span class="mute">Checking</span></td><td>Manas S.</td><td class="mute">Just now</td><td style="text-align:right"></td></tr><tr><td><span style="display:inline-flex;align-items:center;gap:10px;color:#fff"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Site photos scan</span></td><td class="mute">–</td><td><span class="pill p-red">Failed · not a valid PDF</span></td><td><span class="mute">None</span></td><td>Manas S.</td><td class="mute">Just now</td><td style="text-align:right"><button class="fch" style="height:30px">Retry</button></td></tr></tbody></table>
+<div style="display:flex;gap:24px;margin-top:20px;font-size:12.5px;color:#6b6b6b"><span><span class="pill p-blue" style="height:20px">Text for AI removed</span> passages written to AI systems are kept out of answers</span><span><span class="pill p-grey" style="height:20px">Read by OCR</span> check names and numbers on these pages against the original</span></div>
+</div></main></div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>

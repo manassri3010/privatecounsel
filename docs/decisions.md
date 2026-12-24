@@ -646,3 +646,16 @@ Set 22 Dec 2026 (#80).
   - **A model-written "did you mean":** it can guess the answer. See above.
   - **Showing the closest passages' text:** a passage taken out of context reads like an answer. A link to the page lets the lawyer read it in place.
   - **Lowering the bar for "found" so more questions get some answer:** that's #120's prompt work, which is measured against not-found honesty.
+
+## 031: The web UI moves to the black-and-blue design, with contrast raised where the mockups fall short
+- **What** (#137): `docs/design/app-v3/` replaces the cream-and-orange look. One token file (`web/src/tokens.css`): black surfaces, `#161616` lines, a `#4c8dff` accent, Inter 400/500/600 self-hosted, radii 22/18/12, pill buttons. Sign in, the shell, matters, documents and people are restyled. Behaviour, routes and API calls are unchanged. The product name in the UI becomes **Pagemark**, as in the mockups and on the marketing site.
+- **Why:**
+  - **One look across the site and the app:** a lawyer who books a pilot on the marketing site should recognise the app they're given.
+  - **Inter over IBM Plex Mono:** a proportional face reads faster in tables and long answers. A monospace face suited the old "terminal" look, not this one.
+  - **Contrast is measured, not eyeballed:** the mockups' small grey text (`#5c5c5c`, `#6b6b6b`, `#7a7a7a`) is 2.6–4.4:1 on the dark panels. One muted grey, `#858585`, replaces them at 5.3:1 or more. A headless-browser check computes the ratio for every visible text node on each screen, at 1440 and 390 wide. The lowest is 5.27:1.
+  - **The accent is never a text background:** white on `#4c8dff` is 3.2:1. Primary buttons and pressed filters are white with black text, as the mockups already do.
+  - **Keyboard first:** filters stay real `<button>`s with `aria-pressed`, so Tab reaches them and Enter or Space toggles them. A test drives them from the keyboard alone. Every focusable element gets the same visible ring.
+- **Rejected:**
+  - **Keeping both themes behind a switch:** twice the CSS to test, for a look that's being retired.
+  - **Copying the mockups' sidebar items that aren't built yet** (New question, Audit log, Search, recent matters): links that go nowhere. They arrive with #89–#91.
+  - **Squeezing the documents table into a phone's width:** its seven columns all matter. On narrow screens it scrolls sideways inside its own box, and the page doesn't.

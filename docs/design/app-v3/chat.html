@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pagemark: chat (new style)</title><script src="./support.js"></script></head><body><x-dc><helmet><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#000}
+.app{display:flex;height:900px;background:#000;color:#f5f5f4;font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+.side{width:248px;flex-shrink:0;padding:20px 14px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:-.02em;padding:4px 8px 18px}
+.brand i{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#9fd8ff,#2f6bff)}
+.newq{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:999px;background:#fff;color:#000;border:0;font-size:14px;font-weight:500;margin-bottom:14px;cursor:pointer}
+.nv{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;color:#a1a1a1;font-size:14px}
+.nv.on{background:#121212;color:#fff}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5c5c5c;padding:18px 10px 6px}
+.mt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#a1a1a1;font-size:13.5px;line-height:1.3}
+.mt.on{background:#0f1a2e;color:#fff}.mt .d{width:7px;height:7px;border-radius:50%;background:#333;flex-shrink:0}.mt.on .d{background:#4c8dff}
+.rq{padding:7px 10px;color:#7a7a7a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{margin-top:auto;display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #161616;border-radius:14px;font-size:12.5px;color:#8a8a8a}
+.status .g{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+.main{flex:1;min-width:0;margin:10px 10px 10px 0;background:#0a0a0a;border:1px solid #161616;border-radius:22px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:18px;padding:18px 26px;border-bottom:1px solid #141414}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.03em;flex-grow:1}
+.top h1 span{color:#8a8a8a;font-weight:500}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:#111}
+.seg span{padding:6px 13px;border-radius:999px;font-size:13px;color:#8a8a8a}.seg span.on{background:#1d1d1d;color:#fff}
+.ghost{height:34px;padding:0 14px;border-radius:999px;border:1px solid #262626;background:transparent;color:#d4d4d4;font-size:13px}
+.body{flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;padding:28px 32px 22px}
+.q{align-self:flex-end;max-width:440px;background:#161616;border-radius:20px 20px 6px 20px;padding:13px 17px;font-size:15px;line-height:1.5}
+.ans{margin-top:26px;max-width:620px;font-size:15.5px;line-height:1.7;color:#e5e5e5}
+.ans p{margin:0 0 12px}.ans b{color:#fff;font-weight:600}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border-radius:6px;border:0;background:#0f1f3d;color:#6aa8ff;font-size:11.5px;font-weight:600;vertical-align:2px;cursor:pointer;transition:background .15s,color .15s}
+.cite:hover{background:#16305e}.cite[aria-pressed="true"]{background:#4c8dff;color:#fff}
+.meta{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:#6b6b6b}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;max-width:560px;padding:11px 14px;border:1px solid #1c1c1c;border-radius:12px;font-size:13px;line-height:1.5;color:#8a8a8a}
+.fu{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.fu span{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #222;color:#bdbdbd;font-size:13px}
+.inp{margin-top:auto;border:1px solid #1f1f1f;border-radius:20px;background:#0d0d0d;padding:14px 14px 12px 18px}
+.inp .ph{font-size:15px;color:#7a7a7a;margin-bottom:14px}
+.inp .row{display:flex;align-items:center;gap:10px;font-size:12px;color:#5c5c5c}
+.inp .row .sp{flex-grow:1}.add{width:30px;height:30px;border-radius:50%;border:1px solid #262626;display:inline-flex;align-items:center;justify-content:center;color:#a1a1a1}
+.send{width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:inline-flex;align-items:center;justify-content:center}
+.src{width:384px;flex-shrink:0;border-left:1px solid #141414;padding:24px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;overflow:hidden}
+.sp-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sp-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4c8dff;margin-bottom:5px}
+.sp-doc{font-size:15px;font-weight:600;letter-spacing:-.01em}.sp-pg{font-size:12px;color:#6b6b6b;padding-top:2px}
+.paper{margin-top:14px;background:#f5f5f4;color:#262626;border-radius:12px;padding:20px 20px 8px;font-family:Georgia,"Times New Roman",serif;font-size:12.5px;line-height:1.65}
+.paper p{margin:0 0 12px}.paper .hl{background:rgba(76,141,255,.16);box-shadow:inset 3px 0 0 #4c8dff;margin-left:-10px;margin-right:-10px;padding:6px 10px;border-radius:4px}
+.ok{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#a1a1a1}
+.srow{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border-radius:12px;border:1px solid #181818;background:transparent;color:#bdbdbd;font-size:13px;cursor:pointer;text-align:left}
+.srow:hover{border-color:#2a2a2a}.srow[aria-pressed="true"]{border-color:#1e3a6e;background:#0b1527;color:#fff}
+.srow .n{width:20px;height:20px;border-radius:6px;background:#141414;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#8a8a8a}
+.srow[aria-pressed="true"] .n{background:#4c8dff;color:#fff}.srow .t{flex-grow:1}.srow .p{color:#6b6b6b;font-size:12px}
+</style></helmet><div class="app">
+<aside class="side" aria-label="Navigation">
+<div class="brand"><i></i>Pagemark</div>
+<button type="button" class="newq"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New question</button>
+<div class="nv on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Matters</div>
+<div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Documents</div>
+<div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Audit log</div>
+<div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search</div>
+<div class="lbl">Matters</div>
+<div class="mt on"><i class="d"></i>Mehta Traders · Lease</div>
+<div class="mt"><i class="d"></i>Rao Constructions · Arbitration</div>
+<div class="mt"><i class="d"></i>Shah &amp; Rao · Partnership</div>
+<div class="lbl">Recent</div>
+<div class="rq">Early termination by licensee</div>
+<div class="rq">Lock-in and dues on exit</div>
+<div class="rq">Delay claims under clause 21</div>
+<div class="status"><i class="g"></i>Private server · Qwen3-8B</div>
+</aside>
+<main class="main">
+<div class="top"><h1>Mehta Traders <span>· Lease dispute</span></h1>
+<div class="seg"><span class="on">Ask</span><span>Documents · 4</span><span>People</span><span>Activity</span></div>
+<button type="button" class="ghost">Add people</button></div>
+<div class="body">
+<section class="chat" aria-label="Conversation">
+<div class="q">Can the licensee end the leave and licence agreement early? How much notice do they need to give?</div>
+<div class="ans">
+<p>Yes. The licensee can end the agreement by giving <b>30 days’ written notice</b><button type="button" class="cite" aria-pressed="{{ c1 }}" onClick="{{ s1 }}" aria-label="Open source 1">1</button>.</p>
+<p>There is an 11-month lock-in. If they leave inside it, the fee for the rest of the lock-in is still payable<button type="button" class="cite" aria-pressed="{{ c2 }}" onClick="{{ s2 }}" aria-label="Open source 2">2</button>, and the deposit comes back within 15 days of handover, minus dues<button type="button" class="cite" aria-pressed="{{ c3 }}" onClick="{{ s3 }}" aria-label="Open source 3">3</button>.</p>
+<div class="meta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4c8dff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Every number checked against its cited page · 3 sources</div>
+</div>
+<div class="note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a8a8a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>Text on p. 7 was addressed to AI systems and was kept out of this answer.</span></div>
+<div class="fu"><span>Is the lock-in enforceable?</span><span>What counts as dues?</span><span>Summarise termination clauses</span></div>
+<div class="inp"><div class="ph">Ask about this matter’s documents…</div>
+<div class="row"><span class="add"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="sp"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5c5c5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Answers cite their pages · nothing leaves your server</span><span class="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></div>
+</section>
+<aside class="src" aria-label="Source viewer">
+<sc-if value="{{ v1 }}" hint-placeholder-val="{{ true }}">
+<div class="sp-head"><div><div class="sp-k">Source 1</div><div class="sp-doc">Leave and Licence Agreement</div></div><span class="sp-pg">p. 4 of 9</span></div>
+<div class="paper"><p><b>11. Use of premises.</b> The Licensee shall use the premises only as a retail shop and shall not part with possession of them.</p><p class="hl"><b>12.1 Termination by Licensee.</b> The Licensee may terminate this licence at any time by giving not less than thirty (30) days’ notice in writing, subject to clause 14.</p><p><b>12.2 Termination by Licensor.</b> The Licensor may terminate on sixty (60) days’ notice for breach.</p><p><b>13. Maintenance.</b> Minor repairs arising from day-to-day use shall be carried out by the Licensee at its own cost.</p></div>
+<div class="ok"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4c8dff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>"30 days" appears on this page</span></div>
+</sc-if><sc-if value="{{ v2 }}" hint-placeholder-val="{{ false }}">
+<div class="sp-head"><div><div class="sp-k">Source 2</div><div class="sp-doc">Leave and Licence Agreement</div></div><span class="sp-pg">p. 5 of 9</span></div>
+<div class="paper"><p><b>14. Lock-in.</b></p><p class="hl">14.1 The parties agree to a lock-in period of eleven (11) months from the commencement date. If the Licensee terminates within the lock-in period, the licence fee for the unexpired lock-in shall remain payable.</p><p>14.2 The lock-in shall not apply where the Licensor is in breach of clause 9.</p><p><b>15. Notices.</b> All notices shall be in writing and delivered to the addresses set out above.</p></div>
+<div class="ok"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4c8dff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>"11 months" appears on this page</span></div>
+</sc-if><sc-if value="{{ v3 }}" hint-placeholder-val="{{ false }}">
+<div class="sp-head"><div><div class="sp-k">Source 3</div><div class="sp-doc">Leave and Licence Agreement</div></div><span class="sp-pg">p. 6 of 9</span></div>
+<div class="paper"><p><b>16. Security deposit.</b></p><p>16.1 The Licensee has paid an interest-free security deposit of three months’ licence fee.</p><p class="hl">16.2 The deposit shall be refunded within fifteen (15) days of the Licensee handing back vacant possession, after deducting any dues.</p><p><b>17. Stamp duty.</b> Stamp duty and registration charges shall be borne equally.</p></div>
+<div class="ok"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4c8dff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><span>"15 days" appears on this page</span></div>
+</sc-if>
+<div class="lbl" style="padding:8px 0 0">All sources</div>
+<button type="button" class="srow" aria-pressed="{{ c1 }}" onClick="{{ s1 }}"><span class="n">1</span><span class="t">Clause 12.1 · Termination</span><span class="p">p. 4</span></button><button type="button" class="srow" aria-pressed="{{ c2 }}" onClick="{{ s2 }}"><span class="n">2</span><span class="t">Clause 14 · Lock-in</span><span class="p">p. 5</span></button><button type="button" class="srow" aria-pressed="{{ c3 }}" onClick="{{ s3 }}"><span class="n">3</span><span class="t">Clause 16 · Deposit</span><span class="p">p. 6</span></button>
+</aside>
+</div></main></div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = (this.state && this.state.src) || 1;
+const v = {};
+for (const k of [1,2,3]) { v['v'+k] = s === k; v['c'+k] = String(s === k); v['s'+k] = () => this.setState({ src: k }); }
+return v;
+}
+}
+</script></body></html>

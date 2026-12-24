@@ -49,11 +49,12 @@ export function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-const AVATAR_COLOURS = ["#f26b1d", "#5a6b8c", "#6b8c5a", "#8c5a7a", "#8c7a4a"];
+// Dark tints that keep white initials above 7:1, blue first as in docs/design/app-v3.
+const AVATAR_COLOURS = ["#1e3a6e", "#14476b", "#3a3a3a", "#23462f", "#4a2f5e"];
 
 /** The same colour for a person everywhere. */
 export function avatarColour(userId: number): string {
-  return AVATAR_COLOURS[Math.abs(userId - 1) % AVATAR_COLOURS.length]; // the first user, usually the admin, in orange
+  return AVATAR_COLOURS[Math.abs(userId - 1) % AVATAR_COLOURS.length]; // the first user, usually the admin, in blue
 }
 
 export const STATUS_TEXT = { active: "Active", on_hold: "On hold", closed: "Closed" } as const;

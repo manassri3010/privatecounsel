@@ -10,15 +10,15 @@ const RUNNING = new Set(["queued", "parsing", "ocr", "embedding"]);
 type LocalRow = { key: number; title: string; state: "uploading" | "refused"; error?: string; code?: string; at: string };
 
 function Status({ row }: { row: DocumentRow }) {
-  if (row.status === "done") return <span className="chip chip-ready">Ready</span>;
-  if (row.status === "failed") return <span className="chip chip-failed">Failed · {row.error ?? "unknown error"}</span>;
-  if (row.status === "queued") return <span className="processing">Queued</span>;
+  if (row.status === "done") return <span className="chip chip-green">Ready</span>;
+  if (row.status === "failed") return <span className="chip chip-red chip-wrap">Failed · {row.error ?? "unknown error"}</span>;
+  if (row.status === "queued") return <span className="chip chip-blue">Queued</span>;
   const label = row.status === "embedding" ? "Indexing" : row.pages
     ? `Processing · page ${row.pages_done ?? 0} of ${row.pages}` : "Processing";
   const share = row.status === "embedding" ? 100 : row.pages ? Math.round(100 * (row.pages_done ?? 0) / row.pages) : 0;
   return (
     <div className="processing">
-      <span>{label}</span>
+      <span className="chip chip-blue">{label}</span>
       <span className="bar" aria-hidden="true"><span style={{ width: `${share}%` }} /></span>
     </div>
   );
@@ -32,10 +32,10 @@ function Flags({ row }: { row: DocumentRow }) {
   return (
     <span className="chips">
       {row.flags.ai_text_pages.length > 0 && (
-        <span className="chip chip-ai">Text for AI removed · {pagesText(row.flags.ai_text_pages)}</span>
+        <span className="chip chip-blue">Text for AI removed · {pagesText(row.flags.ai_text_pages)}</span>
       )}
       {row.flags.ocr_pages.length > 0 && (
-        <span className="chip chip-ocr">Read by OCR · {pagesText(row.flags.ocr_pages)}</span>
+        <span className="chip chip-grey">Read by OCR · {pagesText(row.flags.ocr_pages)}</span>
       )}
     </span>
   );
@@ -104,12 +104,12 @@ export function Documents({ matterId, onChange }: { matterId: string; onChange?:
       <div className={`dropzone ${dragging ? "dropzone-on" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
         onDrop={drop}>
-        <span className="dropzone-icon" aria-hidden="true"><Icon name="upload" size={20} colour="var(--link)" /></span>
-        <div className="grow">
+        <span className="dropzone-icon" aria-hidden="true"><Icon name="upload" size={20} /></span>
+        <div className="dropzone-text">
           <div className="dropzone-title">Drop PDFs here to add them to this matter</div>
           <div className="subtle">PDF only, up to 50 MB each. Scanned pages are read with OCR. Files stay on your server.</div>
         </div>
-        <button type="button" className="button button-accent" onClick={() => input.current?.click()}>Choose files</button>
+        <button type="button" className="button button-primary" onClick={() => input.current?.click()}>Choose files</button>
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden aria-label="Choose PDF files"
           onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
       </div>
@@ -130,11 +130,11 @@ export function Documents({ matterId, onChange }: { matterId: string; onChange?:
           <tbody>
             {local.map((row) => (
               <tr key={`local-${row.key}`}>
-                <th scope="row"><span className="doc-title"><Icon name="file" size={14} colour="var(--link)" />{row.title}</span></th>
+                <th scope="row"><span className="doc-title"><Icon name="file" size={15} />{row.title}</span></th>
                 <td className="num">—</td>
                 <td>{row.state === "uploading"
-                  ? <span className="processing">Uploading…</span>
-                  : <span className="chip chip-failed">Failed · {row.error}</span>}</td>
+                  ? <span className="chip chip-blue">Uploading…</span>
+                  : <span className="chip chip-red chip-wrap">Failed · {row.error}</span>}</td>
                 <td><span className="muted">None</span></td>
                 <td>You</td>
                 <td className="subtle">{addedText(row.at)}</td>
@@ -149,7 +149,7 @@ export function Documents({ matterId, onChange }: { matterId: string; onChange?:
               <tr key={row.id ?? `upload-${row.upload_id}`}>
                 <th scope="row">
                   <span className="doc-title">
-                    <Icon name="file" size={14} colour="var(--link)" />
+                    <Icon name="file" size={15} />
                     {row.id !== null
                       ? <a href={documentFileUrl(matterId, row.id)} target="_blank" rel="noreferrer">{row.title}</a>
                       : row.title}
@@ -171,8 +171,8 @@ export function Documents({ matterId, onChange }: { matterId: string; onChange?:
         </table>
       </div>
       <div className="legend">
-        <span><span className="chip chip-ai">Text for AI removed</span> passages written to AI systems are kept out of answers.</span>
-        <span><span className="chip chip-ocr">Read by OCR</span> check names and numbers on these pages against the original.</span>
+        <span><span className="chip chip-blue">Text for AI removed</span> passages written to AI systems are kept out of answers.</span>
+        <span><span className="chip chip-grey">Read by OCR</span> check names and numbers on these pages against the original.</span>
       </div>
     </div>
   );

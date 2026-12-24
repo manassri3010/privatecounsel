@@ -26,8 +26,10 @@ test("lists the user's matters with their details and status counts", async () =
   expect(await screen.findByText("4 matters you have access to")).toBeInTheDocument();
   const card = screen.getByRole("link", { name: /Mehta Traders: lease dispute/ });
   expect(card).toHaveAttribute("href", "/matters/mehta-lease");
-  expect(within(card).getByText("Active · 4 documents")).toBeInTheDocument();
-  expect(within(card).getByText("Mehta Traders · last activity Just now")).toBeInTheDocument();
+  expect(within(card).getByText("Active")).toBeInTheDocument();
+  expect(within(card).getByText("4 documents")).toBeInTheDocument();
+  expect(within(card).getByText("Mehta Traders")).toBeInTheDocument();
+  expect(within(card).getByText("Last activity Just now")).toBeInTheDocument();
   expect(within(card).getByTitle("A. Iyer")).toHaveTextContent("AI");
   const pills = screen.getByRole("group", { name: "Filter by status" });
   expect(within(pills).getAllByRole("button").map((b) => b.textContent))
@@ -50,6 +52,26 @@ test("filters by status and searches names, clients and descriptions", async () 
   await user.type(screen.getByRole("searchbox", { name: "Search matters" }), "delay");
   expect(screen.getByRole("link", { name: /Rao Constructions/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Mehta/ })).not.toBeInTheDocument();
+});
+
+test("the status filters work from the keyboard: Tab reaches them, Enter and Space toggle them", async () => {
+  stubFetch({ "GET /matters": { status: 200, body: MATTERS }, "GET /health": HEALTH });
+  show();
+  const user = userEvent.setup();
+  await screen.findByText("4 matters you have access to");
+  const closed = screen.getByRole("button", { name: "Closed · 1" });
+
+  for (let i = 0; i < 20 && document.activeElement !== closed; i++) await user.tab();
+  expect(closed).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(closed).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getAllByRole("link", { name: /claim|dispute|arbitration|renewal/ }).map((l) => l.textContent))
+    .toEqual([expect.stringContaining("Godown 9 lease renewal")]);
+
+  await user.tab({ shift: true });
+  await user.keyboard(" ");
+  expect(screen.getByRole("button", { name: "On hold · 1" })).toHaveAttribute("aria-pressed", "true");
+  expect(closed).toHaveAttribute("aria-pressed", "false");
 });
 
 test("only admins see + New matter, which creates one and opens its documents", async () => {
