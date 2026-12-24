@@ -1,51 +1,38 @@
 # UI design
 
-Manas's design for the v1.0 web UI (shared 23 Dec 2026). It drives issues #87–#91.
+Manas's design for the v1.0 web UI. It drives issues #87–#91.
 
-- **`*.png`:** each screen at 1440 × 900.
-- **`source/*.html`:** the mockups behind the PNGs, with the exact colours, spacing and font sizes. **Visual reference only.**
+- **`app-v3/*.html` (current, 24 Dec 2026):** black and blue, matching the marketing site. Screens: login, matters, documents, chat, audit log. They replace the cream-and-orange look below (#137).
+- **`*.png` and `source/*.html` (23 Dec 2026):** the first design, cream and orange. Its **layout and behaviour notes under "Screens" still apply**; only the look changed.
+- **Both are visual reference only.**
   - **Don't copy their runtime:** the `support.js` script they load (it isn't in this folder) and the `x-dc` tags.
   - **Don't copy their Google Fonts links:** the app self-hosts its fonts and makes no request outside the firm's server.
   - **The names, matters and documents in them are invented.** No client data.
 
 The UI is built in React + Vite, in `web/` (#87).
 
-## Design tokens
+## Design tokens (app-v3)
 
-These are taken from the mockups. The UI defines each one once, as a CSS variable.
+Taken from `app-v3/`. The UI defines each one once, as a CSS variable in `web/src/tokens.css` (decision 031).
 
 **Colours:**
-- frame `#151514`;
-- sidebar `#232321`;
-- panels `#efeadf`;
-- cards `#faf7f0`;
-- page background `#c4b99c`.
-- **Accent `#f26b1d`:** buttons, the user's messages, the send button. Its hover and active-nav colour is `#f47a35` on `#3a2618`.
-- **Text:** `#1d1b17`; muted `#6e6656` and `#7a7263`; on dark backgrounds `#f0ebe0` and `#b9b3a6`.
-- **Links and citation numbers:** `#a8410c` (hover `#7d2f07`). Source chips use `#c4500f` on `#fff3ea`, with a `#e3cbb8` border.
-- **Lines:** `#ddd6c6`, and a dashed `#d8cfbd` above the sources.
-- **Status colours:**
-  - Active / online `#3fa45a` (online dot `#4fbf6b`);
-  - On hold `#d29a2a`;
-  - Closed `#8b8372`;
-  - warnings `#8a6d1f` on `#f3ecdc`.
-- **Flags (documents table):**
-  - "Text for AI removed": amber, on `#fbecd0`;
-  - "Read by OCR": violet, on `#ebe6f7`;
-  - "Ready": green;
-  - "Failed": red.
+- **Surfaces:** page `#000`; panels `#0a0a0a`; cards and inputs `#0d0d0d`; the selected nav item `#121212`.
+- **Lines:** `#161616`, `#131313` between table rows, `#262626` for ghost buttons and the drop zone.
+- **Accent `#4c8dff`:** the focus ring, progress bars, the selected matter's dot. On a tint, `#6aa8ff` on `#0f1f3d` (blue chips, the drop zone's icon tile).
+- **Text:** `#f5f5f4`; body `#d4d4d4`; secondary `#a1a1a1` and `#8a8a8a`; muted `#858585`.
+  - **Changed from the mockups for contrast:** their greys `#5c5c5c`, `#6b6b6b` and `#7a7a7a` are under 4.5:1 on these surfaces. All three become `#858585`, which is 5.3:1 or more on every surface the UI uses.
+- **Primary buttons and pressed filters** are white with black text. White text on the blue accent would be 3.2:1, so the accent is never a button background.
+- **Status chips** (tinted background, light text, each above 7:1): green `#6ee7a0` on `#0f2418` (Active, Ready); blue (Processing, "Text for AI removed"); grey `#bdbdbd` on `#151515` (On hold, Closed, "Read by OCR"); red `#ff8a7a` on `#2a1210` (Failed). Online dot `#4ade80`.
 
-**Type:**
-- **IBM Plex Mono** (400, 500, 600) for all UI text: 14px body, 13px controls and messages, 11–12px labels.
-- **Space Grotesk** (500, 700) for the logo (700, 19px) and the sign-in headline.
-- Both are self-hosted, as `.woff2` files in `web/`.
+**Type:** **Inter** 400, 500 and 600, self-hosted from `@fontsource/inter` (latin and latin-ext). 14px body, 13px controls, 12–12.5px labels; headings 600 with tight tracking.
 
 **Shape:**
-- the frame has a 22px radius and 10px padding;
-- panels have a 14px radius, with an 8px gap between them;
-- cards have a 14px radius and a 1px border;
-- buttons are 36px high, with an 8px radius;
-- pills have a 999px radius.
+- the screen's panel and the sign-in card have a 22px radius;
+- cards and the drop zone have an 18px radius;
+- inputs and tiles have a 12px radius, nav items 10px;
+- every button, filter and chip is a pill (999px).
+
+**Focus:** one rule for everything, a 2px `#4c8dff` outline 2px outside the element. Inputs use the accent border and a soft ring instead, as in the login mockup.
 
 ## Screens
 
