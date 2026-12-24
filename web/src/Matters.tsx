@@ -29,10 +29,13 @@ function MatterCard({ matter }: { matter: Matter }) {
         <Avatars people={matter.members} />
       </div>
       <div className="matter-card-title">{matter.name}</div>
-      <div className="matter-card-description">{matter.description}</div>
+      <div className="matter-card-description">
+        {matter.client && <span className="matter-card-client">{matter.client}</span>}
+        {matter.description}
+      </div>
       <div className="matter-card-footer">
         <span className="with-icon"><Icon name="file" size={13} />{plural(matter.document_count, "document")}</span>
-        <span>{matter.client ? `${matter.client} · ` : ""}last activity {ago(matter.last_activity_at)}</span>
+        <span>Last activity {ago(matter.last_activity_at)}</span>
       </div>
     </Link>
   );

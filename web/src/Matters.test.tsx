@@ -28,7 +28,8 @@ test("lists the user's matters with their details and status counts", async () =
   expect(card).toHaveAttribute("href", "/matters/mehta-lease");
   expect(within(card).getByText("Active")).toBeInTheDocument();
   expect(within(card).getByText("4 documents")).toBeInTheDocument();
-  expect(within(card).getByText("Mehta Traders · last activity Just now")).toBeInTheDocument();
+  expect(within(card).getByText("Mehta Traders")).toBeInTheDocument();
+  expect(within(card).getByText("Last activity Just now")).toBeInTheDocument();
   expect(within(card).getByTitle("A. Iyer")).toHaveTextContent("AI");
   const pills = screen.getByRole("group", { name: "Filter by status" });
   expect(within(pills).getAllByRole("button").map((b) => b.textContent))
