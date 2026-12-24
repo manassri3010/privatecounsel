@@ -68,7 +68,7 @@ export function People({ matterId, me, onChange }: { matterId: string; me: Me; o
               {addable.map((u) => <option key={u.user_id} value={u.user_id}>{u.name}{u.name !== u.email ? ` (${u.email})` : ""}</option>)}
             </select>
           </label>
-          <button type="submit" className="button button-accent" disabled={!chosen}>+ Add person</button>
+          <button type="submit" className="button button-primary" disabled={!chosen}>+ Add person</button>
         </form>
       ) : (
         <p className="footnote">Only your firm's admin can add or remove people.</p>
