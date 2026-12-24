@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useParams } from "react-router";
 import { ApiError, getMatter, type Matter, type Me } from "./api";
 import { Documents } from "./Documents";
-import { Icon } from "./Icon";
 import { People } from "./People";
 import { LAST_MATTER } from "./Shell";
 
@@ -35,19 +34,18 @@ export function MatterPage({ me }: { me: Me }) {
   return (
     <main className="panel main">
       <header className="panel-header">
-        <span className="matter-icon matter-icon-large" aria-hidden="true"><Icon name="folder" colour="#fff" /></span>
-        <h1 className="grow matter-title">{matter.name}</h1>
+        <h1 className="grow">{matter.name}</h1>
+        <nav className="seg" aria-label="Matter sections">
+          <NavLink to={base} end>Ask</NavLink>
+          <NavLink to={`${base}/documents`}>Documents · {matter.document_count}</NavLink>
+          <NavLink to={`${base}/people`}>People · {matter.members.length}</NavLink>
+        </nav>
       </header>
-      <nav className="tabs" aria-label="Matter sections">
-        <NavLink to={base} end>Chat</NavLink>
-        <NavLink to={`${base}/documents`}>Documents · {matter.document_count}</NavLink>
-        <NavLink to={`${base}/people`}>People · {matter.members.length}</NavLink>
-      </nav>
       <div className="tab-body">
         <Routes>
           {/* The chat screen is #89; until then the old page at / answers questions. */}
-          <Route index element={<p className="empty">The chat for this matter arrives with the next release. Until
-            then, ask questions on the <a href="/">classic page</a>.</p>} />
+          <Route index element={<p className="empty">Asking questions in this matter arrives with the next release.
+            Until then, ask them on the <a href="/">classic page</a>.</p>} />
           <Route path="documents" element={<Documents matterId={matter.id} onChange={load} />} />
           <Route path="people" element={<People matterId={matter.id} me={me} onChange={load} />} />
         </Routes>
