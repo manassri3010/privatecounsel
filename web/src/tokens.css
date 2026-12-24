@@ -1,49 +1,57 @@
-/* Design tokens from docs/design (Manas, 23 Dec 2026). Every colour and size the UI uses is named here once. */
-@import "@fontsource/ibm-plex-mono/latin-400.css";
-@import "@fontsource/ibm-plex-mono/latin-ext-400.css";
-@import "@fontsource/ibm-plex-mono/latin-500.css";
-@import "@fontsource/ibm-plex-mono/latin-ext-500.css";
-@import "@fontsource/ibm-plex-mono/latin-600.css";
-@import "@fontsource/ibm-plex-mono/latin-ext-600.css";
-@import "@fontsource/space-grotesk/latin-500.css";
-@import "@fontsource/space-grotesk/latin-ext-500.css";
-@import "@fontsource/space-grotesk/latin-700.css";
-@import "@fontsource/space-grotesk/latin-ext-700.css";
+/* Design tokens from docs/design/app-v3. Every colour and size the UI uses is named here once. */
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-ext-600.css";
 
 :root {
-  --page: #c4b99c;
-  --frame: #151514;
-  --sidebar: #232321;
-  --panel: #efeadf;
-  --card: #faf7f0;
-  --accent: #f26b1d;
-  --accent-soft: #f47a35;
-  --accent-nav-bg: #3a2618;
-  --link: #a8410c;
-  --link-hover: #7d2f07;
+  color-scheme: dark;
 
-  --text: #1d1b17;
-  --text-label: #4a4438;
-  --text-note: #5c5446;
-  --text-muted: #6e6656;
-  --text-on-dark: #f0ebe0;
-  --text-on-dark-muted: #b9b3a6;
+  /* Surfaces, darkest first */
+  --page: #000;
+  --panel: #0a0a0a;
+  --card: #0d0d0d;
+  --raised: #121212;
+  --raised-2: #1d1d1d;
 
-  --line: #ddd6c6;
-  --input-border: #d3cab8;
-  --note-bg: #f3ecdc;
-  --warning: #8a6d1f;
-  --danger: #b3261e;
-  --danger-bg: #f8e1dc;
-  --online: #4fbf6b;
+  /* Lines */
+  --line: #161616;
+  --line-soft: #131313;
+  --line-strong: #262626;
+  --input-border: #232323;
 
-  --font-ui: "IBM Plex Mono", ui-monospace, monospace;
-  --font-display: "Space Grotesk", sans-serif;
+  /* Accent: the focus ring, links, the selected matter, progress */
+  --accent: #4c8dff;
+  --accent-text: #6aa8ff;
+  --accent-bg: #0f1f3d;
+  --accent-nav-bg: #0f1a2e;
+
+  /* Text. The mockups' greys #5c5c5c, #6b6b6b and #7a7a7a are below 4.5:1 on these surfaces;
+     --text-muted replaces all three (5:1 on --raised, more on the darker ones). */
+  --text: #f5f5f4;
+  --text-body: #d4d4d4;
+  --text-soft: #a1a1a1;
+  --text-note: #8a8a8a;
+  --text-muted: #858585;
+
+  /* Status pills: a tinted background with light text, each above 7:1 */
+  --green: #6ee7a0;
+  --green-bg: #0f2418;
+  --red: #ff8a7a;
+  --red-bg: #2a1210;
+  --grey: #bdbdbd;
+  --grey-bg: #151515;
+  --online: #4ade80;
+
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --radius-frame: 22px;
-  --radius-panel: 14px;
-  --radius-control: 9px;
-  --radius-note: 8px;
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-nav: 10px;
+  --radius-pill: 999px;
 }
 
 * { box-sizing: border-box; }
@@ -53,11 +61,14 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
-a { color: var(--link); text-decoration: none; }
-a:hover { color: var(--link-hover); }
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { color: #9cc2ff; }
 button, input, select { font: inherit; }
+::placeholder { color: var(--text-muted); opacity: 1; }
+/* One focus ring for everything: 2px accent, 6:1 against the panels. */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .app-error { max-width: 520px; margin: 15vh auto; padding: 28px; background: var(--panel);
-  border-radius: var(--radius-panel); }
+  border: 1px solid var(--line); border-radius: var(--radius-card); color: var(--text-body); }
