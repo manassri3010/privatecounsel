@@ -25,7 +25,8 @@ function ServerStatus() {
   return (
     <div className="server-status" role="status">
       <div className="server-status-line">
-        <span className="dot" style={{ background: ok ? "var(--online)" : "var(--danger)" }} aria-hidden="true" />
+        <span className={`dot ${ok ? "" : "dot-off"}`} style={{ background: ok ? "var(--online)" : "var(--red)" }}
+          aria-hidden="true" />
         {ok ? "Private server online" : health ? "Server can't reach its database" : "Server not reachable"}
       </div>
       {health && <div>{health.model.split("/").pop()} · runs on your hardware</div>}
@@ -69,24 +70,22 @@ export function Shell({ me, onSignOut, children }: { me: Me; onSignOut: () => vo
   const inMatter = useMatch("/matters/:matterId/*");
   const matterId = inMatter?.params.matterId ?? localStorage.getItem(LAST_MATTER);
   return (
-    <div className="page">
-      <div className="frame">
-        <nav className="sidebar" aria-label="Main">
-          <div className="sidebar-logo"><Logo /></div>
-          <NavLink to="/matters" end className="nav-link"><Icon name="folder" />Matters</NavLink>
-          {matterId ? (
-            <NavLink to={`/matters/${encodeURIComponent(matterId)}/documents`} className="nav-link">
-              <Icon name="file" />Documents
-            </NavLink>
-          ) : (
-            <span className="nav-link nav-link-off" title="Open a matter first"><Icon name="file" />Documents</span>
-          )}
-          <div className="grow" />
-          <UserMenu me={me} onSignOut={onSignOut} />
-          <ServerStatus />
-        </nav>
-        {children}
-      </div>
+    <div className="shell">
+      <nav className="sidebar" aria-label="Main">
+        <div className="sidebar-logo"><Logo /></div>
+        <NavLink to="/matters" end className="nav-link"><Icon name="folder" />Matters</NavLink>
+        {matterId ? (
+          <NavLink to={`/matters/${encodeURIComponent(matterId)}/documents`} className="nav-link">
+            <Icon name="file" />Documents
+          </NavLink>
+        ) : (
+          <span className="nav-link nav-link-off" title="Open a matter first"><Icon name="file" />Documents</span>
+        )}
+        <div className="grow" />
+        <UserMenu me={me} onSignOut={onSignOut} />
+        <ServerStatus />
+      </nav>
+      {children}
     </div>
   );
 }
