@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pagemark: audit log</title><script src="./support.js"></script></head><body><x-dc><helmet><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#000}
+.app{display:flex;height:900px;background:#000;color:#f5f5f4;font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+.side{width:248px;flex-shrink:0;padding:20px 14px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600;letter-spacing:-.02em;padding:4px 8px 18px}
+.brand i{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#9fd8ff,#2f6bff)}
+.newq{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:999px;background:#fff;color:#000;border:0;font-size:14px;font-weight:500;margin-bottom:14px;cursor:pointer}
+.nv{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:10px;color:#a1a1a1;font-size:14px}
+.nv.on{background:#121212;color:#fff}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5c5c5c;padding:18px 10px 6px}
+.mt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#a1a1a1;font-size:13.5px;line-height:1.3}
+.mt.on{background:#0f1a2e;color:#fff}.mt .d{width:7px;height:7px;border-radius:50%;background:#333;flex-shrink:0}.mt.on .d{background:#4c8dff}
+.rq{padding:7px 10px;color:#7a7a7a;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{margin-top:auto;display:flex;align-items:center;gap:9px;padding:12px;border:1px solid #161616;border-radius:14px;font-size:12.5px;color:#8a8a8a}
+.status .g{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.15)}
+.main{flex:1;min-width:0;margin:10px 10px 10px 0;background:#0a0a0a;border:1px solid #161616;border-radius:22px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:18px;padding:18px 26px;border-bottom:1px solid #141414}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.03em;flex-grow:1}
+.top h1 span{color:#8a8a8a;font-weight:500}
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:#111}
+.seg span{padding:6px 13px;border-radius:999px;font-size:13px;color:#8a8a8a}.seg span.on{background:#1d1d1d;color:#fff}
+.ghost{height:34px;padding:0 14px;border-radius:999px;border:1px solid #262626;background:transparent;color:#d4d4d4;font-size:13px}
+.body{flex:1;display:flex;min-height:0}
+.chat{flex:1;min-width:0;display:flex;flex-direction:column;padding:28px 32px 22px}
+.q{align-self:flex-end;max-width:440px;background:#161616;border-radius:20px 20px 6px 20px;padding:13px 17px;font-size:15px;line-height:1.5}
+.ans{margin-top:26px;max-width:620px;font-size:15.5px;line-height:1.7;color:#e5e5e5}
+.ans p{margin:0 0 12px}.ans b{color:#fff;font-weight:600}
+.cite{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin:0 2px;border-radius:6px;border:0;background:#0f1f3d;color:#6aa8ff;font-size:11.5px;font-weight:600;vertical-align:2px;cursor:pointer;transition:background .15s,color .15s}
+.cite:hover{background:#16305e}.cite[aria-pressed="true"]{background:#4c8dff;color:#fff}
+.meta{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:#6b6b6b}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;max-width:560px;padding:11px 14px;border:1px solid #1c1c1c;border-radius:12px;font-size:13px;line-height:1.5;color:#8a8a8a}
+.fu{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.fu span{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #222;color:#bdbdbd;font-size:13px}
+.inp{margin-top:auto;border:1px solid #1f1f1f;border-radius:20px;background:#0d0d0d;padding:14px 14px 12px 18px}
+.inp .ph{font-size:15px;color:#7a7a7a;margin-bottom:14px}
+.inp .row{display:flex;align-items:center;gap:10px;font-size:12px;color:#5c5c5c}
+.inp .row .sp{flex-grow:1}.add{width:30px;height:30px;border-radius:50%;border:1px solid #262626;display:inline-flex;align-items:center;justify-content:center;color:#a1a1a1}
+.send{width:34px;height:34px;border-radius:50%;background:#fff;color:#000;display:inline-flex;align-items:center;justify-content:center}
+.src{width:384px;flex-shrink:0;border-left:1px solid #141414;padding:24px 22px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;overflow:hidden}
+.sp-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sp-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4c8dff;margin-bottom:5px}
+.sp-doc{font-size:15px;font-weight:600;letter-spacing:-.01em}.sp-pg{font-size:12px;color:#6b6b6b;padding-top:2px}
+.paper{margin-top:14px;background:#f5f5f4;color:#262626;border-radius:12px;padding:20px 20px 8px;font-family:Georgia,"Times New Roman",serif;font-size:12.5px;line-height:1.65}
+.paper p{margin:0 0 12px}.paper .hl{background:rgba(76,141,255,.16);box-shadow:inset 3px 0 0 #4c8dff;margin-left:-10px;margin-right:-10px;padding:6px 10px;border-radius:4px}
+.ok{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;color:#a1a1a1}
+.srow{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 12px;border-radius:12px;border:1px solid #181818;background:transparent;color:#bdbdbd;font-size:13px;cursor:pointer;text-align:left}
+.srow:hover{border-color:#2a2a2a}.srow[aria-pressed="true"]{border-color:#1e3a6e;background:#0b1527;color:#fff}
+.srow .n{width:20px;height:20px;border-radius:6px;background:#141414;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#8a8a8a}
+.srow[aria-pressed="true"] .n{background:#4c8dff;color:#fff}.srow .t{flex-grow:1}.srow .p{color:#6b6b6b;font-size:12px}
+
+.pagebody{flex:1;min-height:0;overflow:hidden;padding:26px 30px}
+.btnw{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;background:#fff;color:#000;border:0;font-size:13.5px;font-weight:500;cursor:pointer}
+.field{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:12px;border:1px solid #1f1f1f;background:#0d0d0d;color:#a1a1a1;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.p-blue{background:#0f1f3d;color:#6aa8ff}.p-grey{background:#151515;color:#bdbdbd}.p-red{background:#2a1210;color:#ff8a7a}.p-green{background:#0f2418;color:#6ee7a0}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.tbl th{text-align:left;font-weight:500;font-size:12px;color:#6b6b6b;padding:0 14px 12px;border-bottom:1px solid #161616}
+.tbl td{padding:15px 14px;border-bottom:1px solid #131313;color:#d4d4d4;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.mute{color:#6b6b6b}
+.fch{height:34px;padding:0 14px;border-radius:999px;border:1px solid #222;background:transparent;color:#a1a1a1;font-size:13px;cursor:pointer;transition:all .15s}
+.fch:hover{border-color:#3a3a3a;color:#fff}.fch[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.mc{background:#0d0d0d;border:1px solid #181818;border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:border-color .15s}
+.mc:hover{border-color:#2a2a2a}
+.av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;border:2px solid #0d0d0d;margin-left:-6px}
+.av:first-child{margin-left:0}
+</style></helmet><div class="app"><aside class="side" aria-label="Navigation"><div class="brand"><i></i>Pagemark</div>
+<button type="button" class="newq"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New question</button><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Matters</div><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>Documents</div><div class="nv on"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Audit log</div><div class="nv"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search</div>
+<div class="lbl">Matters</div><div class="mt"><i class="d"></i>Mehta Traders · Lease</div><div class="mt"><i class="d"></i>Rao Constructions · Arbitration</div><div class="mt"><i class="d"></i>Shah &amp; Rao · Partnership</div>
+<div class="status"><i class="g"></i>Private server · Qwen3-8B</div></aside><main class="main">
+<div class="top"><h1>Audit log <span>· every question, document opened, sign-in and access change</span></h1><button class="ghost" style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11M7 11l5 5 5-5"/><path d="M5 19h14"/></svg>Export CSV</button></div>
+<div class="pagebody">
+<div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:24px"><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6b6b6b">Person<span class="field" style="width:150px;justify-content:space-between;color:#d4d4d4">Everyone<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6b6b6b">Matter<span class="field" style="width:170px;justify-content:space-between;color:#d4d4d4">All matters<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6b6b6b">Action<span class="field" style="width:150px;justify-content:space-between;color:#d4d4d4">All actions<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6b6b6b">From<span class="field" style="width:150px;justify-content:space-between;color:#d4d4d4">16 Dec 2026<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label><label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:#6b6b6b">To<span class="field" style="width:150px;justify-content:space-between;color:#d4d4d4">23 Dec 2026<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></label><button class="btnw" style="margin-left:4px">Apply</button></div>
+<div style="border:1px solid #161616;border-radius:18px;padding:18px 8px 6px;background:#0b0b0b">
+<table class="tbl"><thead><tr><th>When</th><th>Person</th><th>Action</th><th>Matter</th><th>Detail</th></tr></thead><tbody><tr><td class="mute" style="white-space:nowrap">23 Dec, 14:32</td><td style="color:#fff">Manas S.</td><td><span class="pill p-blue">Asked a question</span></td><td>Mehta Traders</td><td class="mute">Can the licensee end the agreement early? · cited pp. 4, 5, 6</td></tr><tr><td class="mute" style="white-space:nowrap">23 Dec, 14:30</td><td style="color:#fff">Manas S.</td><td><span class="pill p-grey">Opened document</span></td><td>Mehta Traders</td><td class="mute">Leave and Licence Agreement, p. 4</td></tr><tr><td class="mute" style="white-space:nowrap">23 Dec, 14:12</td><td style="color:#fff">A. Iyer</td><td><span class="pill p-grey">Uploaded document</span></td><td>Mehta Traders</td><td class="mute">Rent receipts 2025 (14 pages)</td></tr><tr><td class="mute" style="white-space:nowrap">23 Dec, 13:58</td><td style="color:#fff">Manas S.</td><td><span class="pill p-grey">Added member</span></td><td>Rao Constructions</td><td class="mute">P. Kulkarni as associate</td></tr><tr><td class="mute" style="white-space:nowrap">23 Dec, 11:04</td><td style="color:#fff">unknown</td><td><span class="pill p-red">Failed sign-in</span></td><td>–</td><td class="mute">a.iyer@firm.local · 3 attempts, then locked for 15 min</td></tr><tr><td class="mute" style="white-space:nowrap">23 Dec, 10:47</td><td style="color:#fff">A. Iyer</td><td><span class="pill p-grey">Signed in</span></td><td>–</td><td class="mute">Office network</td></tr></tbody></table></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12.5px;color:#6b6b6b"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Entries can't be edited or deleted. They're kept for 365 days, then removed automatically.</span><span style="display:flex;gap:8px"><button class="fch">Previous</button><button class="fch">Next</button></span></div>
+</div></main></div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script></body></html>
