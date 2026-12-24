@@ -47,7 +47,9 @@
 /* Narrow screens: the pitch becomes a short card above the form. */
 @media (max-width: 860px) {
   .login-page { flex-direction: column; }
-  .login-pitch { flex: none; min-height: 300px; padding: 28px 24px; }
+  .login-pitch { flex: none; gap: 40px; padding: 28px 24px 30px; }
+  /* The wave would run through the text on a short card. */
+  .login-wave { display: none; }
   .login-headline { font-size: 36px; margin-bottom: 14px; }
   .login-promises { font-size: 13.5px; }
   .login-form-panel { padding: 28px 14px 36px; }
