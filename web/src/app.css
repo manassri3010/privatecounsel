@@ -5,6 +5,8 @@
   padding: 10px; display: flex; flex-wrap: wrap; gap: 8px;
 }
 .grow { flex-grow: 1; }
+.logo { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.logo-mark { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #9fd8ff, #2f6bff); flex-shrink: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .subtle { font-size: 12px; color: var(--text-muted); }
 .muted { color: #8b8372; }

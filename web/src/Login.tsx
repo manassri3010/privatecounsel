@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, logIn, type Me } from "./api";
+import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import "./Login.css";
 
@@ -38,21 +39,33 @@ export function Login({ onLoggedIn, expired = false }: { onLoggedIn: (me: Me) =>
 
   return (
     <div className="login-page">
-      <div className="login-frame">
-        <section className="login-pitch">
-          <Logo size={21} />
-          <div className="grow" />
-          <p className="login-headline">Ask your case files.<br />Get answers that cite the page.</p>
+      <section className="login-pitch">
+        <Logo />
+        <svg className="login-wave" aria-hidden="true" viewBox="0 0 760 900" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="login-wave-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#4c8dff" stopOpacity=".25" />
+              <stop offset="1" stopColor="#4c8dff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M0,520 C160,520 200,330 330,300 C470,268 560,560 760,600 L760,900 L0,900 Z" fill="url(#login-wave-fill)" />
+          <path d="M0,520 C160,520 200,330 330,300 C470,268 560,560 760,600" fill="none" stroke="#4c8dff" strokeWidth="2"
+            vectorEffect="non-scaling-stroke" />
+        </svg>
+        <div className="login-pitch-text">
+          <p className="login-headline">Your server,<br />running your firm.</p>
           <ul className="login-promises">
-            <li>Runs on your firm's own server. Documents never leave it.</li>
-            <li>Each matter is walled off. You only see matters you're added to.</li>
-            <li>Every answer is checked against the page it cites.</li>
+            <li><Icon name="lock" size={15} colour="var(--accent)" />Runs on your firm's own server. Documents never leave it.</li>
+            <li><Icon name="folder" size={15} colour="var(--accent)" />Each matter is walled off. You only see matters you're added to.</li>
+            <li><Icon name="check" size={15} colour="var(--accent)" />Every answer is checked against the page it cites.</li>
           </ul>
-        </section>
-        <section className="login-form-panel">
+        </div>
+      </section>
+      <section className="login-form-panel">
+        <div className="login-form-inner">
           <h1>Sign in</h1>
           <p className="login-sub">Use the account your firm's admin set up for you.</p>
-          {expired && !error && <div role="status" className="login-note login-expired">Your session ended. Sign in again to carry on.</div>}
+          {expired && !error && <div role="status" className="login-expired">Your session ended. Sign in again to carry on.</div>}
           <form onSubmit={submit} noValidate={false}>
             <label>
               Email
@@ -65,19 +78,20 @@ export function Login({ onLoggedIn, expired = false }: { onLoggedIn: (me: Me) =>
                 onChange={(e) => setPassword(e.target.value)} />
             </label>
             {error && <div role="alert" className="login-error">{error}</div>}
-            <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+            <button type="submit" className="login-submit" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
           </form>
-          <div role="note" className="login-note">
+          <p role="note" className="login-note">
             Forgot your password? Ask your firm's admin to reset it. There's no email reset, because nothing here
             talks to the internet.
-          </div>
+          </p>
           <div className="login-footer">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-              aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+            <Icon name="lock" size={13} />
             {window.isSecureContext ? "Secure connection" : "Not a secure connection"} · office network
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }
